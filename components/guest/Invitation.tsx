@@ -1,0 +1,31 @@
+'use client';
+import Link from 'next/link';
+import { useEffect, useState } from 'react';
+import { errorText, fmt } from '@/lib/format';
+import { invited } from '@/lib/invite';
+import { today } from '@/lib/pricing';
+import { store } from '@/lib/store';
+import type { OpenInvite } from '@/lib/types';
+import { Demo, Header, Note, Photo } from './Frame';
+
+/** A personal invitation: a guest to book direct, or an owner to bring their home here. */
+export function Invitation({ id }: { id: string }) {
+  const [i, setI] = useState<OpenInvite | null>(), [error, setError] = useState('');
+  useEffect(() => { store.openInvite(id).then(x => { if (x) invited.set(id); setI(x); }, e => setError(errorText(e))); }, [id]);
+  if (error) return <Note title="Your invitation did not load"><p>{error} Refreshing the page may help.</p></Note>;
+  if (i === undefined) return <><Demo /><Header /><main className="wait" aria-busy="true"><p className="vh" role="status">Opening your invitation</p></main></>;
+  if (!i) return <Note title="This invitation has ended"><p>Ask the person who sent it for a new one. You are still welcome to look around.</p><Link className="btn" href="/">See the site</Link></Note>;
+  const guest = i.kind === 'guest', dated = guest && i.checkin && i.checkout && i.checkin >= today();
+  return <>
+    <Demo />
+    <main className="invite"><div className="art"><Photo shot={i.home?.photo ? { id: 'cover', name: i.home.name, text: '', src: i.home.photo } : undefined} alt="" eager /></div>
+      <div className="letter"><p className="where">{guest ? i.home?.name : 'By invitation'}</p>
+        <h1>{i.name}, {guest ? 'come and stay' : 'bring your home to Cabo’s owners’ circle'}</h1>
+        {i.note && <p className="said">{i.note}</p>}<p className="from">{i.sender}</p>
+        {dated && <p>{fmt(i.checkin!)} to {fmt(i.checkout!)} is suggested. You can choose other dates.</p>}
+        {!guest && <p>A small number of private homes, each chosen with care. One place for every booking, and a private community of owners. You can join the community without renting your home.</p>}
+        <Link className="btn" href={guest ? `/homes/${i.slug}${dated ? `/book?in=${i.checkin}&out=${i.checkout}` : ''}` : '/owners'}>{guest ? dated ? 'See dates and prices' : 'See the home' : 'See how it works'}</Link>
+        <p className="small">{guest ? 'You book direct with the owners.' : 'We look at each home before guests see it.'}</p>
+      </div></main>
+  </>;
+}

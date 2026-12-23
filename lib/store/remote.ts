@@ -1,6 +1,8 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
-import type { Booking, Channel, Done, SiteData, StayResult, SyncResult, Task } from '../types.ts';
+import type { Application, Booking, Channel, Done, GuestStay, Guide, HomeRow, Invite, OpenInvite, Owner, Payout, SiteData, StayResult, SyncResult, Task } from '../types.ts';
 import { shrink } from '../image.ts';
+import { add, today } from '../pricing.ts';
+import { EMPTY_GUIDE, invited } from '../invite.ts';
 import type { Store } from './index.ts';
 
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL ?? '', key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ?? '';
@@ -13,7 +15,7 @@ const sb = () => client ??= import('@supabase/supabase-js').then(m => m.createCl
 type Answer = PromiseLike<{ data: unknown; error: { message: string; code?: string } | null }>;
 async function run<T>(f: (c: SupabaseClient) => Answer): Promise<T> {
   const { data, error } = await f(await sb());
-  if (error) throw new Error(error.code === '23P01' || /no_double_booking/.test(error.message) ? 'Those dates overlap another stay.' : error.message);
+  if (error) throw new Error(error.code === '23P01' || /no_double_booking/.test(error.message) ? 'Those dates overlap another stay.' : error.code === '23505' ? 'That is already here.' : error.message);
   return data as T;
 }
 /** A write that touches no row was refused by the access rules. */
@@ -34,34 +36,76 @@ async function asOwner<T>(path: string, body: unknown, headers = {}): Promise<T>
   return call<T>(path, { authorization: `Bearer ${data.session?.access_token ?? ''}`, ...headers }, body);
 }
 
+/** `blank`: the function answers with nothing. */
+async function ask<T>(fn: string, body: object, blank = false): Promise<T> {
+  const r = await fetch(`${url}/rest/v1/rpc/${fn}`, { method: 'POST', cache: 'no-store', headers: { apikey: key, 'content-type': 'application/json' }, body: JSON.stringify(body) }).catch(() => { throw new Error(RETRY); });
+  const d = await r.json().catch(() => null) as { code?: string; message?: string } | null;
+  if (!r.ok || (d === null && !blank)) throw new Error(d?.code === 'P0001' && d.message ? d.message : RETRY);
+  return d as T;
+}
+const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
+/** Opens a private link. A wrong one and one that no longer exists look the same. */
+const open = <T>(fn: string, k: string) => UUID.test(k) ? ask<T | null>(fn, { p_key: k }, true) : Promise.resolve(null);
+
 export const remoteStore: Store = {
   demo: false,
-  getSite: () => call<SiteData>(`${url}/rest/v1/rpc/get_site`, { apikey: key }, {}),
+  getSites: () => ask<SiteData[]>('get_sites', {}),
+  async getSite(slug) {
+    const r = await fetch(`${url}/rest/v1/rpc/get_site`, { method: 'POST', headers: { apikey: key, 'content-type': 'application/json' }, body: JSON.stringify({ p_slug: slug }) }).catch(() => null);
+    if (!r?.ok) throw new Error(RETRY);
+    return await r.json() as SiteData | null;
+  },
   async request(r, token) {
-    const { settings } = await this.getSite();
-    return call<StayResult>(settings.instantBook ? '/api/checkout' : '/api/request', { 'x-turnstile-token': token }, r);
+    const site = (await this.getSites()).find(s => s.id === r.home);
+    return call<StayResult>(site?.settings.instantBook ? '/api/checkout' : '/api/request', { 'x-turnstile-token': token }, { ...r, invite: invited.get() });
   },
-  async session() { const { data } = await (await sb()).auth.getSession(); return !!data.session && run<boolean>(c => c.rpc('is_admin')); },
-  async signIn(email, password) {
-    await run(c => c.auth.signInWithPassword({ email, password }));
-    if (!await this.session()) { await this.signOut(); throw new Error('This account is not an owner of the home.'); }
+  communityOpen: () => run<boolean>(c => c.rpc('community_open')),
+  apply: async (a, token) => { await call('/api/apply', { 'x-turnstile-token': token }, { ...a, invite: invited.get() }); },
+  guestStay: k => open<GuestStay>('guest_stay', k),
+  guestNote: (k, t) => ask<void>('guest_note', { p_key: k, p_trip: t }, true),
+  openInvite: k => open<OpenInvite>('open_invite', k),
+  invites: home => run<Invite[]>(c => c.from('invites').select('*').eq('home', home).order('created_at', { ascending: false }).limit(100)),
+  invite: async i => (await run<{ key: string }[]>(c => c.from('invites').insert(i).select('key')))[0].key,
+  withdraw: k => one(c => c.from('invites').delete().eq('key', k).select('key')),
+  guide: async home => (await run<Guide[]>(c => c.from('guides').select('address,entry,wifi,help,tips').eq('home', home)))[0] ?? EMPTY_GUIDE,
+  saveGuide: (home, g) => one(c => c.from('guides').upsert({ home, ...g }).select('home')),
+  applications: () => run<Application[]>(c => c.from('applications').select('*').order('created_at')),
+  clearApplication: id => one(c => c.from('applications').delete().eq('id', id).select('id')),
+  async me() {
+    const { data } = await (await sb()).auth.getSession();
+    return data.session && { email: data.session.user.email ?? '', team: await run<boolean>(c => c.rpc('is_admin')) };
   },
+  async signInWithGoogle() { await run(c => c.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: `${location.origin}/admin` } })); },
+  async emailLink(email) { await run(c => c.auth.signInWithOtp({ email, options: { emailRedirectTo: `${location.origin}/admin` } })); },
   async signOut() { await (await sb()).auth.signOut(); },
-  list: () => run<Booking[]>(c => c.from('bookings').select('*').order('checkin', { ascending: false }).limit(1000)),
+  homes: () => run<HomeRow[]>(c => c.from('homes').select('*').order('created_at')),
+  saveHome: (id, p) => one(c => c.from('homes').update(p).eq('id', id).select('id')),
+  addHome: (name, slug) => run<string>(c => c.rpc('add_home', { p_name: name, p_slug: slug })),
+  owners: () => run<Owner[]>(c => c.from('owners').select('home,email,main').order('main', { ascending: false }).order('email')),
+  addOwner: async o => (await asOwner<{ sent: boolean }>('/api/invite', o)).sent,
+  makeMain: o => run<void>(c => c.rpc('make_main', { p_home: o.home, p_email: o.email })),
+  removeOwner: o => one(c => c.from('owners').delete().eq('home', o.home).eq('email', o.email).select('email')),
+  list: home => run<Booking[]>(c => {
+    const q = c.from('bookings').select('*').order('checkin', { ascending: false }).limit(1000);
+    return home ? q.eq('home', home) : q.gte('checkout', add(today(), -14));
+  }),
   update: (id, p) => one(c => c.from('bookings').update(p).eq('id', id).select('id')),
   insert: b => one(c => c.from('bookings').insert(b).select('id')),
-  saveSettings: data => one(c => c.from('settings').update({ data }).eq('id', 1).select('id')),
-  channels: () => run<Channel[]>(c => c.from('channels').select('*').order('sort').order('name')),
+  channels: home => run<Channel[]>(c => { const q = c.from('channels').select('*').order('sort').order('name'); return home ? q.eq('home', home) : q; }),
   updateChannel: (id, p) => one(c => c.from('channels').update(p).eq('id', id).select('id')),
-  addChannel: name => one(c => c.from('channels').insert({ name, sort: 99 }).select('id')),
-  tasks: () => run<Task[]>(c => c.from('tasks').select('*').order('sort')),
-  done: () => run<Done[]>(c => c.from('task_done').select('booking,task').order('done_at', { ascending: false }).limit(1000)),
+  addChannel: (home, name) => one(c => c.from('channels').insert({ home, name, sort: 99 }).select('id')),
+  tasks: home => run<Task[]>(c => { const q = c.from('tasks').select('*').order('sort'); return home ? q.eq('home', home) : q; }),
+  done: async home => (await run<Done[]>(c => { const q = c.from('task_done').select('booking,task,tasks!inner(home)').order('done_at', { ascending: false }).limit(1000); return home ? q.eq('tasks.home', home) : q; })).map(({ booking, task }) => ({ booking, task })),
   addTask: t => one(c => c.from('tasks').insert(t).select('id')),
   removeTask: id => one(c => c.from('tasks').delete().eq('id', id).select('id')),
   // Ticking twice, or unticking what is already clear, is fine: both leave it as asked.
   tick: async (booking, task, on) => { await run(c => on ? c.from('task_done').upsert({ booking, task }, { ignoreDuplicates: true }) : c.from('task_done').delete().eq('booking', booking).eq('task', task)); },
-  sync: () => asOwner<SyncResult[]>('/api/sync', {}),
+  sync: home => asOwner<SyncResult[]>('/api/sync', { home }),
   notify: async id => (await asOwner<{ sent: boolean }>('/api/notify', { id })).sent,
-  assist: async q => (await asOwner<{ text: string }>('/api/assist', q)).text,
-  uploadPhoto: async (room, file) => (await asOwner<{ url: string }>('/api/photos', await shrink(file, 2400), { 'x-room': room })).url,
+  assist: async (home, q) => (await asOwner<{ text: string }>('/api/assist', { home, ...q })).text,
+  uploadPhoto: async (home, file) => (await asOwner<{ url: string }>('/api/photos', await shrink(file, 2400), { 'x-home': home })).url,
+  payouts: home => run<Payout[]>(c => { const q = c.from('payouts').select('*').order('created_at', { ascending: false }).limit(1000); return home ? q.eq('home', home) : q; }),
+  payOwner: async booking => { await asOwner('/api/payout', { booking }); },
+  bankSession: async (home, country) => (await asOwner<{ secret: string }>('/api/bank', { home, country })).secret,
+  bankReady: async home => (await asOwner<{ ready: boolean }>('/api/bank', { home, check: true })).ready,
 };

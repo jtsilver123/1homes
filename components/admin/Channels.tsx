@@ -1,16 +1,17 @@
 import { useState, type FormEvent } from 'react';
 import { usd } from '@/lib/format';
+import { channelFee, kept, ourFee } from '@/lib/money';
 import { exportUrl, store } from '@/lib/store';
 import type { Channel, ChannelInput } from '@/lib/types';
 import { GENERAL, GUIDES } from './guides';
-import { Badge, type ViewProps } from './shared';
+import { Badge, keeps, type ViewProps } from './shared';
 
-export function Channels({ channels, settings, act, say }: ViewProps) {
+export function Channels({ home, mine, channels, settings, act, say }: ViewProps) {
   const [busy, setBusy] = useState(false);
   const sync = async () => {
     setBusy(true);
     let r: Awaited<ReturnType<typeof store.sync>> = [];
-    if (await act(async () => { r = await store.sync(); })) {
+    if (await act(async () => { r = await store.sync(home.id); })) {
       const bad = r.filter(x => !x.ok);
       say(!r.length ? 'Add a calendar link first.' : bad.length ? `Could not read ${bad.map(x => x.name).join(', ')}.` : 'All calendars are up to date.', bad.length > 0);
     }
@@ -18,18 +19,18 @@ export function Channels({ channels, settings, act, say }: ViewProps) {
   };
   const addChannel = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault(); const f = e.currentTarget;
-    if (await act(() => store.addChannel(String(new FormData(f).get('name')).trim()), 'Added')) f.reset();
+    if (await act(() => store.addChannel(home.id, String(new FormData(f).get('name')).trim()), 'Added')) f.reset();
   };
   return <>
     <div className="mh"><h2>Channels</h2><button onClick={sync} disabled={busy}>{busy ? 'Syncing…' : 'Sync now'}</button></div>
-    <p style={{ maxWidth: '44em', marginBottom: 20 }}>A stay booked on any linked channel blocks the dates everywhere. Switch a channel off and its calendar link shows every date as taken, so nobody can book there. Channels pick up changes on their own schedule, often a few hours later.</p>
-    {channels.map(c => <ChannelCard key={c.id} c={c} example={settings.baseRate * 5} act={act} say={say} />)}
+    <p className="lead">A stay booked on any linked channel blocks the dates everywhere. Switch a channel off and its calendar link shows every date as taken, so nobody can book there. Channels pick up changes on their own schedule, often a few hours later.</p>
+    {channels.map(c => <ChannelCard key={c.id} c={c} example={{ total: settings.baseRate * 5, our_pct: home.channel_pct }} keeps={keeps(mine)} act={act} say={say} />)}
     <form className="card" onSubmit={addChannel}><h3>Add a channel</h3><div className="f" style={{ marginTop: 12 }}><label>Name<input name="name" maxLength={60} required placeholder="Booking.com" /></label></div><div className="acts" style={{ marginTop: 12 }}><button>Add</button></div></form>
   </>;
 }
 
-function ChannelCard({ c, example, act, say }: { c: Channel; example: number } & Pick<ViewProps, 'act' | 'say'>) {
-  const link = exportUrl(c), guide = GUIDES[c.name] ?? GENERAL;
+function ChannelCard({ c, example, keeps, act, say }: { c: Channel; example: { total: number; our_pct: number }; keeps: string } & Pick<ViewProps, 'act' | 'say'>) {
+  const link = exportUrl(c), guide = GUIDES[c.name] ?? GENERAL, stay = { ...example, fee_pct: c.fee ?? 0 };
   const save = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     const d = new FormData(e.currentTarget), fee = String(d.get('fee'));
@@ -41,7 +42,7 @@ function ChannelCard({ c, example, act, say }: { c: Channel; example: number } &
   return <form className="card" onSubmit={save}>
     <div className="hd"><h3><Badge name={c.name} /></h3><label className="sw"><input type="checkbox" name="live" key={String(c.live)} defaultChecked={c.live} onChange={e => e.currentTarget.form!.requestSubmit()} />{c.kind === 'manual' ? 'Using it' : 'Open for booking'}</label></div>
     {c.note && <p style={{ marginBottom: 12 }}>{c.note}</p>}
-    <p>{c.fee == null ? 'Add the fee to see what you keep.' : `On a 5-night ${usd(example)} stay, the platform takes ${usd(example * c.fee / 100)} and you keep ${usd(example * (1 - c.fee / 100))}.`}</p>
+    <p>{c.fee == null ? `Add the fee to see what ${keeps === 'you keep' ? keeps : 'the ' + keeps}.` : `On a 5-night ${usd(stay.total)} stay, the platform takes ${usd(channelFee(stay))}${stay.our_pct ? `, our fee is ${usd(ourFee(stay))}` : ''} and ${keeps === 'you keep' ? keeps : 'the ' + keeps} ${usd(kept(stay))}.`}</p>
     {c.kind === 'calendar' && <p className="small">{c.import_url ? 'Calendar connected' : 'Calendar not connected yet'}{c.live ? '' : '. Switched off, so it sees every date as taken'}</p>}
     <details open={!!(c.import_url || c.last_error)}><summary>{c.kind === 'calendar' ? 'Connect the calendar, fee and links' : 'Fee and link'}</summary>
       {c.kind === 'calendar' && <ol className="how">

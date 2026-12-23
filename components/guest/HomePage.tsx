@@ -1,0 +1,57 @@
+'use client';
+import Link from 'next/link';
+import { useEffect, type CSSProperties, type ReactNode } from 'react';
+import { usd } from '@/lib/format';
+import { amenitiesOf, homesAt } from '@/lib/properties';
+import { factsOf, homeOf } from '@/lib/site';
+import type { Shot, SiteData } from '@/lib/types';
+import { Booking } from './Booking';
+import { keepStay } from './Browse';
+import { Page, Photo, Title } from './Frame';
+import { bookFor, caboOf, linksFor, pageOf, placeOf, type PageId } from './pages';
+import { Rooms } from './Rooms';
+import { SiteDataProvider, fromRate } from './SiteData';
+
+const Rows = ({ rows }: { rows: [string, string][] }) => rows.filter(r => r[1]).map(([t, d]) => <div key={t}><dt>{t}</dt><dd>{d}</dd></div>);
+const Door = ({ to, name, text, shot }: { to: string; name: string; text: string; shot?: Shot }) => <Link className={`door ${shot?.src ? '' : 'bare'}`} href={to}><Photo shot={shot} alt="" /><span><b>{name}</b><small>{text}</small></span></Link>;
+/** The way on from each page, so nobody has to go back to the menu. */
+const Next = ({ to, name }: { to: string; name: string }) => <Link className="onward" href={to}><span>Next</span><b>{name}</b><i aria-hidden="true">→</i></Link>;
+
+/** One home, a page at a time. Without `page`, its front. */
+export function HomePage({ site, sites, page }: { site: SiteData; sites: SiteData[]; page?: PageId }) {
+  const { settings: S } = site, h = homeOf(S), place = placeOf(site), [cover, ...rest] = h.photos, facts = factsOf(S), many = homesAt(sites, place).length > 1;
+  const find = (r: RegExp) => rest.find(p => r.test(p.name)) ?? rest[0], view = rest.find(p => /terrace|balcony|patio|beach/i.test(p.name)), may = amenitiesOf(h), cabo = caboOf(place, sites), to = (p: PageId) => pageOf(site, p);
+
+  useEffect(() => { if (page !== 'book') keepStay(site.id); }, [page, site.id]);
+
+  const pages: Record<PageId, () => ReactNode> = {
+    rooms: () => <><Title over={h.name}>The rooms</Title>
+      {rest.length ? <Rooms shots={h.photos} /> : <section className="band slim"><div className="in"><p>Photos are on their way.</p></div></section>}
+      {(h.inside || h.beds) && <section className="band with"><div className="in"><div><h2>Private to you</h2><dl><Rows rows={[['Beds', h.beds], ['In the home', h.inside]]} /></dl></div></div></section>}
+      <Next to={to('building')} name="Pools and building" /></>,
+    building: () => <><Title over={h.name}>Pools and building</Title>
+      <section className={`place ${view ? '' : 'alone'}`}>{view && <div className="side"><Photo shot={view} /></div>}
+        <div className="g-words"><h2>{h.placeTitle || h.area}</h2>{h.placeText && <p>{h.placeText}</p>}<dl><Rows rows={[['What you can use', may], ['The building', h.building], ['Nearby', h.nearby], ['Getting here', h.gettingHere]]} /></dl>{may && <p className="small">Shared with others who live or stay there.</p>}</div></section>
+      <Next to={cabo} name="Cabo" /></>,
+    book: () => <><Title over={h.name}>Dates and prices</Title><Booking />
+      <section className="band know"><div className="in"><h2>Before you book</h2><dl><Rows rows={[['Arrival and departure', h.arrival], ['House rules', h.rules], ['Booking direct', 'You book with the people who own the home, and they answer your questions.']]} /></dl></div></section></>,
+  };
+  return <SiteDataProvider site={site}>
+    <Page place={place} sites={sites} mark={many ? undefined : h.name} clear={!page && !!cover?.src} links={linksFor(place, sites, site)} book={page === 'book' ? undefined : bookFor(place, sites, site)} foot={{ place: h.area, email: S.contactEmail }}>
+      {page ? pages[page]() : <>
+        <section className={`hero ${cover?.src ? '' : 'plain'}`}>
+          <div className="art"><Photo shot={cover} alt={`${h.name}: ${cover?.name}`} eager /></div>
+          <div className="t"><div><p className="where">{h.area}</p><h1>{h.name}</h1></div><div>{h.tagline && <p>{h.tagline}</p>}<Link className="btn" href={to('book')}>Book your stay</Link><p className="direct">From {usd(fromRate(S))} a night, direct with the owners.</p></div></div>
+        </section>
+        <section className="band intro"><div className="in">
+          {h.headline && <h2>{h.headline}</h2>}{h.intro && <p>{h.intro}</p>}
+          {!!facts.length && <dl className="facts" style={{ '--n': facts.length } as CSSProperties}>{facts.map(([n, w]) => <div key={w}><dt>{w}</dt><dd>{n}</dd></div>)}</dl>}
+        </div></section>
+        <section className="doors" aria-label="Look around">
+          <Door to={to('rooms')} name="The rooms" text={h.photos.length ? `${h.photos.length} photos` : h.beds} shot={find(/king|bed/i)} />
+          <Door to={to('building')} name="Pools and building" text="What you can use" shot={find(/pool/i)} />
+          <Door to={cabo} name="Cabo" text="What to do, and when to come" shot={{ id: 'arch', name: 'The arch', text: '', src: '/cabo/arch.webp' }} />
+        </section></>}
+    </Page>
+  </SiteDataProvider>;
+}

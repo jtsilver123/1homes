@@ -1,38 +1,62 @@
 import type { Home, Settings } from './types.ts';
 
-export const ROOMS = { hero: 'Opening view', living: 'Living room', dining: 'Dining table', kitchen: 'Kitchen', terrace: 'Terrace', pool: 'Plunge pool', primary: 'King bedroom, bay view', king2: 'King bedroom, marina view', twin: 'Third bedroom', bath: 'Bathroom with a tub', bath2: 'Bathroom with a shower' };
-export type Room = keyof typeof ROOMS;
+/** The site's own name. A plain working name until the owners choose one. */
+export const BRAND = 'Homes in Cabo';
+/** Logos for the admin, only with permission, e.g. { Airbnb: '/logos/airbnb.svg' }. Colored initials show otherwise. */
+export const LOGOS: Record<string, string> = {};
 
-interface SiteConfig {
-  home: Home;
-  logos: Record<string, string>;
-  demo: Settings;
-}
+const BLANK: Home = {
+  name: 'Untitled home', area: 'Cabo San Lucas', headline: '', tagline: '', intro: '', bedrooms: 0, bedCount: 0, bathrooms: 0, sqft: 0, beds: '', inside: '', building: '', amenities: '',
+  placeTitle: '', placeText: '', nearby: '', gettingHere: '', arrival: '', rules: '', photos: [],
+};
+/** A home's details: what its owners saved, with blanks for the rest. */
+export const homeOf = (s: Settings): Home => ({ ...BLANK, ...s.home });
+/** "3 bedrooms, 4 beds, 3.5 bathrooms, 7 guests", leaving out what is not known. */
+export const factsOf = (s: Settings): [string, string][] => {
+  const h = homeOf(s), one = (n: number, w: string): [string, string][] => n ? [[n.toLocaleString('en-US'), n === 1 ? w : w + 's']] : [];
+  return [...one(h.bedrooms, 'bedroom'), ...one(h.bedCount, 'bed'), ...one(h.bathrooms, 'bathroom'), ...one(s.maxGuests, 'guest'), ...(h.sqft ? [[h.sqft.toLocaleString('en-US'), 'square feet'] as [string, string]] : [])];
+};
+export const slugOf = (name: string) => name.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 60);
 
-export const SITE: SiteConfig = {
-  // Shown until the owners save their own under Home in the admin. The name is a working name; beds, pool and amenities need confirming.
-  home: {
-    name: 'Casa Arco',
-    beds: 'Two king rooms and a third with two doubles.',
-    amenities: 'Three pools, a spa, a gym, beachfront access and a beachside food truck.',
-    pool: true,
-    photos: { hero: '/home/hero.webp', living: '/home/living.webp', dining: '/home/dining.webp', kitchen: '/home/kitchen.webp', terrace: '/home/terrace.webp', pool: '/home/pool.webp', primary: '/home/primary.webp', king2: '/home/king2.webp', twin: '/home/twin.webp', bath: '/home/bath.webp', bath2: '/home/bath2.webp' },
-  },
-
-  // Logos for the admin, only with permission, e.g. { Airbnb: '/logos/airbnb.svg' }. Colored initials show otherwise.
-  logos: {},
-
-  // Demo-mode settings. Once Supabase is connected, the admin's Rates page takes over.
-  demo: {
-    baseRate: 1450, cleaningFee: 350, taxRate: 0, minNights: 4, maxGuests: 7, maxAdvanceDays: 540,
-    seasons: [
-      { name: 'Festive', from: '12-20', to: '01-04', rate: 3200, minNights: 7 },
-      { name: 'High season', from: '01-05', to: '04-30', rate: 1950, minNights: 4 },
-    ],
-    cancellation: 'Full refund up to 60 days before arrival, half up to 30 days, none after that.',
-    contactEmail: '', instantBook: false, sample: true,
-  },
+/** The first home. The same details are the starting row in supabase/migrations/0006_homes.sql. The name is a working name; the amenities need confirming. */
+const FIRST: Home = {
+  property: 'one', name: 'Médano Residence', area: 'Médano Beach, Cabo San Lucas',
+  headline: 'A private home, with pools and the beach downstairs',
+  tagline: 'A three-bedroom condo above Médano Beach, facing Land’s End across the bay.',
+  intro: 'Three bedrooms, a full kitchen and a covered terrace, finished in timber, local stone and hand-applied stucco. It is a private condo in a larger building with hotel-style amenities. Médano is the swimmable beach in Cabo San Lucas, and the marina is next door. You book with the people who own the home.',
+  bedrooms: 3, bedCount: 4, bathrooms: 3.5, sqft: 3473,
+  beds: 'Two king rooms and a third with two doubles.',
+  inside: 'A plunge pool on the terrace, full kitchen, washer and dryer, WiFi, TVs, Bluetooth speaker and Nespresso machine.',
+  building: 'A private condo in a larger building with hotel-style amenities.',
+  amenities: 'There is a beachside food truck.',
+  placeTitle: 'Médano Beach, on foot',
+  placeText: 'Most of the coast here is for looking at: the surf is too strong to swim. Médano faces the calm bay. Leave the car, walk to dinner, and take a water taxi out to the arch.',
+  nearby: 'The marina, for fishing charters, whale trips and boats to Land’s End.',
+  gettingHere: 'Los Cabos International (SJD) is about 45 minutes by road.',
+  arrival: 'Check in from 3 pm, check out by 12 pm.',
+  rules: 'No pets; service animals are welcome. The home is smoke-free.',
+  photos: [
+    { id: 'hero', name: 'Living room', text: 'The glass folds back and the room becomes part of the terrace.', src: '/home/hero.webp' },
+    { id: 'living', name: 'The sofa', text: 'A wraparound sofa faces the arch, so nobody argues about seats.', src: '/home/living.webp' },
+    { id: 'dining', name: 'Dining table', text: 'A long table under clay lamps, for the fish you caught that morning.', src: '/home/dining.webp' },
+    { id: 'kitchen', name: 'Kitchen', text: 'A full kitchen with a stone island to gather around.', src: '/home/kitchen.webp' },
+    { id: 'terrace', name: 'Terrace', text: 'Covered for the middle of the day, open to the breeze, with deep sofas and the water in front of you.', src: '/home/terrace.webp' },
+    { id: 'pool', name: 'Plunge pool', text: 'A private plunge pool, with the bay behind it. Good before breakfast and better after the beach.', src: '/home/pool.webp' },
+    { id: 'primary', name: 'King bedroom, bay view', text: 'A king bed, cotton sheets and Land’s End in the window. Wake up and check the water from bed.', src: '/home/primary.webp' },
+    { id: 'king2', name: 'King bedroom, marina view', text: 'A second king room, with a balcony that looks over the marina.', src: '/home/king2.webp' },
+    { id: 'twin', name: 'Third bedroom', text: 'Two double beds, for kids or for friends who travel well together.', src: '/home/twin.webp' },
+    { id: 'bath', name: 'Bathroom with a tub', text: 'A deep soaking tub between glass showers, with a sink on each side.', src: '/home/bath.webp' },
+    { id: 'bath2', name: 'Bathroom with a shower', text: 'A rain shower, a long stone sink and robes to come back to.', src: '/home/bath2.webp' },
+  ],
 };
 
-/** The home's details: what the owners saved, over the defaults above. */
-export const homeOf = (s: Settings): Home => ({ ...SITE.home, ...s.home });
+/** Sample settings: demo mode, and what the price tests compare against the database's starting row. */
+export const SAMPLE: Settings = {
+  baseRate: 1450, cleaningFee: 350, taxRate: 0, minNights: 4, maxGuests: 7, maxAdvanceDays: 540,
+  seasons: [
+    { name: 'Festive', from: '12-20', to: '01-04', rate: 3200, minNights: 7 },
+    { name: 'High season', from: '01-05', to: '04-30', rate: 1950, minNights: 4 },
+  ],
+  cancellation: 'Full refund up to 60 days before arrival, half up to 30 days, none after that.',
+  contactEmail: '', instantBook: false, sample: true, home: FIRST,
+};

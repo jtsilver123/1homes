@@ -1,6 +1,6 @@
-# Direct booking site for our Cabo home
+# Direct booking for homes in Cabo
 
-A guest site at `/` and an owner admin at `/admin`. Next.js on Cloudflare Workers (through vinext), with Supabase for the database and owner sign-in.
+While one home is live, `/` is that home. Once two are, guests browse them at `/` and book each at `/homes/<name>`. Owners run theirs at `/admin`, where Superadmins see every home. Next.js on Cloudflare Workers (through vinext), with Supabase for the database and owner sign-in.
 
 With no Supabase address set, the site runs as a **demo** and saves only in the visitor's browser. Do not share it with guests in that state: their requests would not reach you.
 
@@ -17,34 +17,50 @@ npm run dev
 
 ## Where things are
 
-- `app/`, `components/`: the pages. `lib/site.ts` holds the starting details and demo settings; owners change the name, photos, beds and amenities under Home in the admin.
-- `lib/pricing.ts`: the price a guest sees. It must match `quote()` in `supabase/migrations/0001_booking.sql`.
+- `app/`, `components/`: the pages. `lib/site.ts` holds the site's name, the first home's starting details and the demo settings; owners change their home's details under Home in the admin.
+- `lib/pricing.ts`: the price a guest sees. It must match `quote()` in `supabase/migrations/0006_homes.sql`.
+- `lib/money.ts`: the platform's fee, our fee and what the owner keeps
 - `lib/store/`: every data call the pages make, with a demo version and a Supabase version.
 - `lib/server/`: code that holds secret keys, behind these addresses:
   - `/api/request` and `/api/checkout`: a guest's request or card payment, after the Turnstile check
+  - `/api/apply`: an owner asking to join, after the Turnstile check
   - `/api/stripe-webhook`: Stripe reports a payment
   - `/api/sync`: reads channel calendars
   - `/api/notify`: emails a guest whose stay was approved
   - `/api/assist`: AI help for owners
   - `/api/photos`: photo uploads from the admin
+  - `/api/invite`: adds an owner to a home and emails them (Superadmins only)
+  - `/api/bank`: opens Stripe's bank forms inside the admin
+  - `/api/payout`: sends an owner their share of a stay (Superadmins only)
   - `/calendar/<key>.ics`: the link channels read
 - `worker.ts`: the site plus the 15-minute calendar schedule.
 - `lib/checklist.ts`: which jobs are due for each stay
-- `supabase/migrations/`: prices, bookings, channels, checklist and who may see what.
+- `supabase/migrations/`: homes, owners, prices, bookings, channels, checklist, payouts and who may see what. `testing/db.js` runs them for the tests.
+- `docs/community.md`: the plan for the owners' community
 
 ## Go live
 
-1. **Supabase.** Create a project, then run `npx supabase link` and `npx supabase db push`. Turn off public sign-ups in Authentication, add your own user, then run in the SQL editor:
+1. **Supabase.** Create a project, then run `npx supabase link` and `npx supabase db push`. Under Authentication, add your site's `/admin` address to the redirect URLs, keep email sign-in on, and turn on Google (it needs a client ID and secret from Google Cloud). Leave sign-ups on: a new owner's first sign-in creates their account, and an account that is not on a home sees nothing. Set up your own email sender there too, because Supabase's built-in one is only meant for testing. Sign in once at `/admin`, then make yourself part of a Superadmin in the SQL editor:
    `insert into admins select id from auth.users where email = 'you@example.com';`
 2. **Turnstile.** Create a widget for your domain in the Cloudflare dashboard.
 3. **Settings.** Copy `.env.example` to `.env.production.local` and fill it in with real values. Use a long random value for `SYNC_KEY`. Leave the Stripe lines empty for now.
-4. **Photos.** Create an R2 bucket named `cabo-direct-photos` in the dashboard. After you deploy, add photos under Home in the admin.
+4. **Photos.** Create an R2 bucket named `cabo-direct-photos` in the dashboard. After you deploy, add photos under Home in the admin, for each home.
 5. **Deploy.** Sign in with `npx cf auth login`, then run `npm run deploy`. Add your domain to the Worker. The calendar sync then runs every 15 minutes.
-6. Sign in at `/admin`, open Rates, enter real rates, tax and terms, and tick the box saying they are real.
+6. Sign in at `/admin`, open the home, then Rates; enter real rates, tax and terms, and tick the box saying they are real.
 
 ### Card payment
 
 Fill in `STRIPE_SECRET_KEY` and `STRIPE_WEBHOOK_SECRET`, turn on their two lines in `cloudflare.config.ts`, and deploy. In Stripe, add a webhook to `/api/stripe-webhook` for `checkout.session.completed`. Test with Stripe test keys, then turn on online payment under Rates.
+
+### More homes and owners
+
+In the admin, choose All homes, then Add a home. It starts as a draft that guests cannot see, with its own rates, channels, checklist and calendar links. Under Setup, add its owners by email and make it live when it is ready. Owners sign in with Google or an emailed link, using that address. Only a Superadmin can change a home's web address, status, fees or online payment.
+
+### Paying owners
+
+Turn on Connect in Stripe and accept its platform terms. Set `NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY`, then build and deploy again. Owners with a US or Canadian bank connect it under Payouts without leaving the admin; Stripe keeps their bank and identity details, and may open a small window to confirm who they are. Once a guest has arrived, a Superadmin presses Pay owner: the card payment, less Stripe's charge and our fee, goes to the owner's Stripe balance and then their bank. Payouts cover stays paid for by card here. Airbnb and the others pay owners themselves, so our fee on those stays is worked out but not collected.
+
+Refund a guest before paying the owner. After a payout, get the money back in Stripe by reversing the transfer. If a home changes hands, clear its `stripe_account` and `payouts_on` in the database first, or the new owner would open the old owner's bank details.
 
 ### Email alerts
 
@@ -61,3 +77,4 @@ Each channel card in the admin has its steps. In short: paste the channel's iCal
 ## Not built yet
 
 - Pushing prices or listings to channels, which needs a channel manager.
+- Collecting our fee on stays booked on other platforms.

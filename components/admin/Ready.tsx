@@ -1,0 +1,26 @@
+import { homeOf } from '@/lib/site';
+import type { Channel, HomeRow, Owner } from '@/lib/types';
+import type { Tab, ViewProps } from './shared';
+
+/** What a home needs before guests can book it well. */
+export function steps(home: HomeRow, channels: Channel[], owners: Owner[]): { name: string; why: string; tab: Tab; done: boolean }[] {
+  const h = homeOf(home.data);
+  return [
+    { name: 'Describe the home', why: 'Headline, introduction, bedrooms and what is inside', tab: 'Home', done: !!(h.headline && h.intro && h.bedrooms && h.inside) },
+    { name: 'Add photos', why: 'Five or more, best one first', tab: 'Home', done: h.photos.length >= 5 },
+    { name: 'Set real rates', why: 'Then tick that they are real', tab: 'Rates', done: !home.data.sample },
+    { name: 'Connect a channel', why: 'So a stay sold on Airbnb or Vrbo blocks the dates here', tab: 'Channels', done: channels.some(c => c.live && c.import_url) },
+    { name: 'Add the owner', why: 'They sign in with that email', tab: 'People', done: owners.some(o => o.home === home.id) },
+    { name: 'Connect the bank', why: 'To be paid for stays booked here', tab: 'Payouts', done: home.payouts_on },
+  ];
+}
+
+export function Ready({ home, channels, owners, me, mine, go }: Pick<ViewProps, 'home' | 'channels' | 'owners' | 'me' | 'mine' | 'go'>) {
+  const list = steps(home, channels, owners).filter(s => (me.team && !mine) || s.tab !== 'People'), done = list.filter(s => s.done).length;
+  if (done === list.length) return null;
+  return <section className="card ready" aria-label="Get this home ready">
+    <div className="hd"><h3>Get this home ready</h3><span className="small">{done} of {list.length} done</span></div>
+    <div className="meter" aria-hidden="true"><i style={{ width: `${done / list.length * 100}%` }} /></div>
+    <ul>{list.map(s => <li key={s.name} className={s.done ? 'ok' : ''}><button type="button" onClick={() => go(s.tab)}><i className="dot" aria-hidden="true" /><span><b>{s.name}</b>{!s.done && <span className="small">{s.why}</span>}</span><span className="small">{s.done ? 'Done' : `Open ${s.tab}`}</span></button></li>)}</ul>
+  </section>;
+}

@@ -1,0 +1,63 @@
+'use client';
+import Link from 'next/link';
+import { usePathname } from 'next/navigation';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { placesOf, type Property, type PropertyId } from '@/lib/properties';
+import { BRAND } from '@/lib/site';
+import { store } from '@/lib/store';
+import type { Shot, SiteData } from '@/lib/types';
+
+/** A home's photo, or a plain linen block until there is one. */
+export const Photo = ({ shot, eager, alt }: { shot?: Shot; eager?: boolean; alt?: string }) => shot?.src
+  ? <img className="ph" src={shot.src} alt={alt ?? shot.name} loading={eager ? 'eager' : 'lazy'} fetchPriority={eager ? 'high' : undefined} decoding="async" />
+  : <div className="ph blank" />;
+
+/** The colours and mood of one property. They reach everything inside. */
+export const Look = ({ at, children }: { at?: PropertyId; children: ReactNode }) => <div className="g-look" data-at={at}>{children}</div>;
+
+let was: PropertyId | undefined;
+/** Moves between properties. Each side has its own address, so it can be shared and found in search. The marker slides over from the side just left. */
+export function Switch({ places, at }: { places: Property[]; at: PropertyId }) {
+  const [from, setFrom] = useState('');
+  useEffect(() => { if (was && was !== at) setFrom(places.findIndex(p => p.id === was) < places.findIndex(p => p.id === at) ? 'left' : 'right'); was = at; }, [at, places]);
+  return <nav className="g-switch" aria-label="Homes at"><div>{places.map((p, i) => <Link key={p.id} href={i ? p.path : '/'} aria-current={p.id === at ? 'true' : undefined} className={p.id === at ? from : ''}>{p.name}</Link>)}</div></nav>;
+}
+
+/** Everything around a guest page: the look, the switch, the header and the footer. */
+export function Page({ place, sites, mark, clear, links, book, foot, children }: { place: Property; sites: SiteData[]; mark?: string; clear?: boolean; links: [string, string][]; book?: string; foot?: { place?: string; email?: string }; children: ReactNode }) {
+  const places = placesOf(sites);
+  return <Look at={place.id}>{places.length > 1 && <Switch places={places} at={place.id} />}<Demo /><Header mark={mark} home={places.length > 1 ? place.path : '/'} clear={clear} links={links} book={book} /><main>{children}</main><Footer mark={mark} note={place.note} {...foot} /></Look>;
+}
+/** The top of an inner page. */
+export const Title = ({ over, children }: { over: string; children: ReactNode }) => <div className="g-title"><p className="where">{over}</p><h1>{children}</h1></div>;
+
+/** `clear` lets the header sit over a dark photo until the visitor scrolls. */
+export function Header({ mark = BRAND, home = '/', clear, links = [], book }: { mark?: string; home?: string; clear?: boolean; links?: [string, string][]; book?: string }) {
+  const [down, setDown] = useState(false), here = usePathname(), menu = useRef<HTMLDetailsElement>(null);
+  useEffect(() => {
+    const f = () => setDown(scrollY > 80);
+    f(); addEventListener('scroll', f, { passive: true });
+    return () => removeEventListener('scroll', f);
+  }, []);
+  return <header className={`top ${clear && !down ? '' : 'solid'}`}>
+    <nav aria-label="Main">{links.map(([href, name]) => <Link key={href} href={href} aria-current={here === href ? 'page' : undefined}>{name}</Link>)}</nav>
+    {!!links.length && <details className="g-menu" ref={menu} onKeyDown={e => { if (e.key === 'Escape' && menu.current?.open) { menu.current.open = false; menu.current.querySelector('summary')?.focus(); } }}><summary aria-label="Menu"><i /><i /></summary><nav aria-label="Menu" onClick={() => { menu.current!.open = false; }}>{links.map(([href, name]) => <Link key={href} href={href} aria-current={here === href ? 'page' : undefined}>{name}</Link>)}<Link href="/owners">For owners</Link></nav></details>}
+    <Link className="mark" href={home}>{mark}</Link>
+    <div className="g-end">{links.length > 0 && <Link className="own" href="/owners">For owners</Link>}{book && <Link className="btn" href={book}>Book your stay</Link>}</div>
+  </header>;
+}
+
+export const Demo = () => store.demo ? <div className="g-demo">Preview: rates and terms are samples, and requests are saved only in this browser. <Link href="/admin">Open the owner side</Link></div> : null;
+
+export function Footer({ mark = BRAND, place, note, email }: { mark?: string; place?: string; note?: string; email?: string }) {
+  return <footer className="g-foot"><div className="in"><div className="mark">{mark}</div><div className="row2">
+    <p>{place && `${place}. `}Privately owned and rented by its owners.{note && ` ${note}`}</p>
+    <nav aria-label="Footer">{email && <a href={`mailto:${email}`}>{email}</a>}<Link href="/owners">For owners</Link><Link href="/admin">Owner sign-in</Link></nav>
+  </div></div></footer>;
+}
+
+/** A calm page for when there is nothing else to show. */
+export const Note = ({ title, children }: { title: string; children?: ReactNode }) => <>
+  <Demo /><Header />
+  <main className="note"><h1>{title}</h1>{children}</main>
+</>;

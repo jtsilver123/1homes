@@ -1,11 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import fs from 'node:fs';
-import { PGlite } from '@electric-sql/pglite';
+import { database, id } from '../testing/db.js';
 import { dueNow, jobs } from '../lib/checklist.ts';
 
-const stay = (id, checkin, checkout, status = 'confirmed', channel = null) => ({ id, checkin, checkout, status, channel });
-const tasks = [{ id: 'a', name: 'Details', anchor: 'checkin', days: -7, sort: 1 }, { id: 'c', name: 'Clean', anchor: 'checkout', days: 0, sort: 2 }];
+const stay = (id, checkin, checkout, status = 'confirmed', channel = null) => ({ id, home: 'h', checkin, checkout, status, channel });
+const tasks = [{ id: 'a', home: 'h', name: 'Details', anchor: 'checkin', days: -7, sort: 1 }, { id: 'c', home: 'h', name: 'Clean', anchor: 'checkout', days: 0, sort: 2 }, { id: 'z', home: 'elsewhere', name: 'Not ours', anchor: 'checkin', days: 0, sort: 1 }];
 
 test('every sold stay gets the jobs, from any channel; blocks and cancelled stays do not', () => {
   const list = jobs([stay('1', '2027-03-10', '2027-03-15'), stay('2', '2027-03-15', '2027-03-20', 'confirmed', 'airbnb'), stay('3', '2027-04-01', '2027-04-05', 'blocked'), stay('4', '2027-05-01', '2027-05-05', 'cancelled')], tasks, [{ booking: '1', task: 'a' }]);
@@ -16,17 +15,8 @@ test('every sold stay gets the jobs, from any channel; blocks and cancelled stay
 });
 
 test('only owners can see or tick the checklist', async () => {
-  const db = new PGlite(), owner = '00000000-0000-0000-0000-000000000001', other = '00000000-0000-0000-0000-000000000002';
-  await db.exec(`create role anon; create role authenticated; create role service_role bypassrls; create schema auth;
-    create table auth.users (id uuid primary key, email text);
-    create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('app.uid', true), '')::uuid $$;
-    grant usage on schema auth, public to anon, authenticated, service_role;
-    alter default privileges in schema public grant all on tables to anon, authenticated, service_role;`);
-  const dir = new URL('../supabase/migrations/', import.meta.url);
-  for (const f of fs.readdirSync(dir).sort()) await db.exec(fs.readFileSync(new URL(f, dir), 'utf8'));
-  await db.exec(`insert into auth.users values ('${owner}'), ('${other}'); insert into admins values ('${owner}')`);
-  const b = (await db.query(`insert into bookings (status, checkin, checkout) values ('confirmed', '2027-03-10', '2027-03-15') returning id`)).rows[0].id;
-  const as = async (role, uid, sql) => { await db.exec(`set role ${role}; set app.uid = '${uid}'`); try { return (await db.query(sql)).rows; } finally { await db.exec('reset role'); } };
+  const owner = id(1), other = id(2), { db, as } = await database({ people: { a: [owner, 'us@x.com'], b: [other, 'who@x.com'] }, team: [owner] });
+  const b = (await db.query(`insert into bookings (home, status, checkin, checkout) values ((select id from homes), 'confirmed', '2027-03-10', '2027-03-15') returning id`)).rows[0].id;
   for (const t of ['tasks', 'task_done']) await assert.rejects(as('anon', '', `select * from ${t}`), /permission denied/);
   assert.equal((await as('authenticated', other, 'select * from tasks')).length, 0);
   const task = (await as('authenticated', owner, 'select id from tasks order by sort')); assert.equal(task.length, 7);

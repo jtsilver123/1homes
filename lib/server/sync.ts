@@ -1,5 +1,5 @@
 import 'server-only';
-import { db, env, isOwner, reply } from './db.ts';
+import { db, env, refused, reply, runs } from './db.ts';
 import { calendarDown, clashes } from './email.ts';
 import type { Channel, SyncResult } from '../types.ts';
 
@@ -31,15 +31,15 @@ export function parse(text: string): CalendarEvent[] {
   return [...new Map(out.map(x => [x.uid, x])).values()];
 }
 
-/** The schedule sends SYNC_KEY; the Sync button sends the signed-in owner's token. */
-const allowed = async (req: Request) => (!!env('SYNC_KEY') && req.headers.get('x-sync-key') === env('SYNC_KEY')) || isOwner(req);
 const HOURS = 36e5;
 
-/** Reads each channel's iCal link into the bookings table. */
+/** Reads channels' iCal links into the bookings table. The schedule sends SYNC_KEY and covers every home; an owner's Sync button covers theirs. */
 export async function handler(req: Request) {
-  if (!(await allowed(req))) return reply({ error: 'Sign in as an owner to sync.' }, 403);
-  let list: Pick<Channel, 'id' | 'name' | 'import_url' | 'last_sync' | 'alerted_at'>[];
-  try { list = await db('channels?import_url=neq.&select=id,name,import_url,last_sync,alerted_at', 'GET'); }
+  const scheduled = !!env('SYNC_KEY') && req.headers.get('x-sync-key') === env('SYNC_KEY');
+  const home = scheduled ? null : (await req.json().catch(() => null) as { home?: string } | null)?.home;
+  if (!scheduled && !(await runs(req, home))) return refused();
+  let list: Pick<Channel, 'id' | 'home' | 'name' | 'import_url' | 'last_sync' | 'alerted_at'>[];
+  try { list = await db(`channels?import_url=neq.${home ? `&home=eq.${home}` : ''}&select=id,home,name,import_url,last_sync,alerted_at`, 'GET'); }
   catch (e) { console.error(e); return reply({ error: 'The channel list did not load. Please try again.' }, 502); }
   const results: SyncResult[] = [];
   for (const c of list) {

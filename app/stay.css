@@ -1,0 +1,38 @@
+/* The guest's own page, and invitations. Built on guest.css. */
+.stay .hello { position: relative; min-height: min(74svh, 720px); display: grid; align-items: end; color: #fff; background: var(--ink); }
+.stay .hello .art { position: absolute; inset: 0; overflow: hidden; }
+.stay .hello .ph { width: 100%; height: 100%; object-fit: cover; }
+.stay .hello .art::after { content: ''; position: absolute; inset: 0; background: linear-gradient(#0002, #0000 30%, #000a); }
+.stay .hello .t { position: relative; padding: 120px max(5vw, 20px) clamp(32px, 6vw, 80px); display: grid; gap: 16px; justify-items: start; }
+.stay .hello h1 { font-size: clamp(34px, 6vw, 80px); max-width: 14em; text-wrap: balance; }
+.stay .hello p { font-size: clamp(18px, 1.5vw, 21px); max-width: 34em; }
+.stay .cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 440px), 1fr)); gap: clamp(56px, 7vw, 104px) clamp(40px, 7vw, 112px); padding: clamp(64px, 9vw, 136px) max(5vw, 20px); box-sizing: content-box; }
+.stay .in.small { padding: 0 max(5vw, 20px) 80px; box-sizing: content-box; }
+.stay h2 { font-size: clamp(24px, 2.6vw, 34px); margin-bottom: 24px; }
+.stay dl { display: grid; }
+.stay dl > div { display: grid; grid-template-columns: 9em 1fr; gap: 16px; padding: 16px 0; border-top: 1px solid var(--line); }
+.stay dt { color: var(--mute); }
+.stay dd { margin: 0; overflow-wrap: anywhere; }
+.stay .guide dd { white-space: pre-line; }
+.stay section > .link, .stay [role=status] > .link { margin-top: 16px; }
+.stay section > p { max-width: 34em; margin-bottom: 20px; }
+.stay .about { background: #fff; border-radius: calc(var(--r) + 6px); padding: clamp(24px, 3vw, 44px); }
+.stay .about form { display: grid; gap: 16px; }
+.stay .link { background: none; border: 0; border-radius: 6px; padding: 0; min-height: 44px; color: inherit; font: inherit; text-transform: none; letter-spacing: 0; text-decoration: underline; text-underline-offset: 4px; }
+.stay .link:hover { text-decoration-thickness: 2px; }
+
+.invite { min-height: 100svh; display: grid; grid-template-columns: 1.1fr 1fr; }
+.invite .art { position: relative; min-height: 38svh; margin: 14px; border-radius: calc(var(--r) + 10px); overflow: hidden; background: var(--line); }
+.invite .art .ph { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.letter { align-self: center; display: grid; gap: 22px; justify-items: start; padding: clamp(40px, 7vw, 112px) max(5vw, 24px); }
+.letter h1 { font-size: clamp(30px, 3.8vw, 56px); text-wrap: balance; }
+.letter .said { font-size: clamp(19px, 1.7vw, 24px); line-height: 1.6; white-space: pre-line; max-width: 30em; }
+.letter .from { letter-spacing: .04em; }
+.letter .from::before { content: ''; display: inline-block; width: 36px; height: 1px; background: currentColor; vertical-align: middle; margin-right: 14px; }
+@media (max-width: 820px) { .invite { grid-template-columns: 1fr; } .stay dl > div { grid-template-columns: 7em 1fr; } }
+@media (prefers-reduced-motion: no-preference) {
+  .stay .hello h1, .stay .hello .t > :not(h1), .letter > * { animation: s-settle .9s cubic-bezier(.2, .8, .3, 1) both; }
+  .stay .hello .t > :not(h1) { animation-delay: .12s; }
+  .letter > :nth-child(3) { animation-delay: .1s; } .letter > :nth-child(n + 4) { animation-delay: .2s; }
+  @keyframes s-settle { from { opacity: 0; transform: translateY(14px); } }
+}

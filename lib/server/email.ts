@@ -1,9 +1,9 @@
 import 'server-only';
-import { db, env } from './db.ts';
+import { db, env, row, siteUrl } from './db.ts';
 import { homeOf } from '../site.ts';
 import { confirmation, confirmedSubject, received } from '../messages.ts';
 import { fmt, usd } from '../format.ts';
-import type { Booking, SiteData } from '../types.ts';
+import type { Application, Booking, Channel, HomeRow } from '../types.ts';
 
 export interface Mail { to: string | string[]; subject: string; text: string; replyTo?: string }
 
@@ -19,15 +19,20 @@ export const mailer = {
 
 /** Alerts must never undo or block the booking they report. */
 const quietly = async (what: string, f: () => Promise<unknown>) => { try { await f(); } catch (e) { console.error(`${what} email not sent:`, (e as Error).message); } };
-const site = async () => { const { settings } = await db<SiteData>('rpc/get_site', 'POST', {}); return { settings, home: homeOf(settings).name }; };
-const booking = async (id: string) => (await db<Booking[]>(`bookings?id=eq.${encodeURIComponent(id)}&select=*`, 'GET'))?.[0];
+const site = async (id: string) => { const h = await row<HomeRow>('homes', id); if (!h) throw new Error('That home was not found.'); return { settings: h.data, home: homeOf(h.data) }; };
+const booking = (id: string) => row<Booking>('bookings', id);
 const dates = (b: Booking) => `${fmt(b.checkin)} to ${fmt(b.checkout, { month: 'short', day: 'numeric', year: 'numeric' })}`;
-const admin = () => `${env('SITE_URL').replace(/\/$/, '')}/admin`;
+/** The guest's own page. Whoever has the link can open it. */
+export const stayUrl = (key: string) => `${siteUrl()}/stay/${key}`;
+/** Notes which invitation brought someone here. Never worth failing a request over. */
+export const viaInvite = (key: unknown, what: { p_booking?: string; p_application?: string }) => key ? quietly('Invitation', () => db('rpc/use_invite', 'POST', { p_key: key, ...what })) : undefined;
+const admin = () => `${siteUrl()}/admin`;
 
-async function owners(subject: string, text: string, replyTo?: string) {
-  const to = await db<string[]>('rpc/owner_emails', 'POST', {});
+/** Tells a home's owners and us, naming the home. */
+async function owners(home: string, subject: string, text: string, replyTo?: string) {
+  const [to, { home: { name } }] = await Promise.all([db<string[]>('rpc/owner_emails', 'POST', { p_home: home }), site(home)]);
   if (!to?.length) throw new Error('No owner has an email address.');
-  await mailer.send({ to, subject, text: `${text}\n\n${admin()}`, ...(replyTo && { replyTo }) });
+  await mailer.send({ to, subject: `${name}: ${subject}`, text: `${text}\n\n${admin()}`, ...(replyTo && { replyTo }) });
 }
 
 /** A guest asked for dates: tell the owners, and tell the guest it arrived. */
@@ -35,9 +40,9 @@ export async function requested(id: string) {
   await quietly('New request', async () => {
     const b = await booking(id);
     if (!b) return;
-    await quietly('Owner', () => owners(`New request: ${dates(b)}`, `${b.name} would like ${dates(b)}, ${b.guests} guests, ${usd(Number(b.total))}.\nEmail: ${b.email}${b.phone ? `\nPhone: ${b.phone}` : ''}${b.message ? `\n\n“${b.message}”` : ''}\n\nApprove or decline:`, b.email));
-    const { settings, home } = await site();
-    if (settings.contactEmail) await mailer.send({ to: b.email, subject: `We have your request for ${home}`, text: received(b, home), replyTo: settings.contactEmail });
+    await quietly('Owner', () => owners(b.home, `New request: ${dates(b)}`, `${b.name} would like ${dates(b)}, ${b.guests} guests, ${usd(Number(b.total))}.\nEmail: ${b.email}${b.phone ? `\nPhone: ${b.phone}` : ''}${b.message ? `\n\n“${b.message}”` : ''}\n\nApprove or decline:`, b.email));
+    const { settings, home } = await site(b.home);
+    if (settings.contactEmail) await mailer.send({ to: b.email, subject: `We have your request for ${home.name}`, text: received(b, home.name, stayUrl(b.guest_key)), replyTo: settings.contactEmail });
   });
 }
 
@@ -45,9 +50,9 @@ export async function requested(id: string) {
 export async function confirmed(id: string) {
   const b = await booking(id);
   if (!b || b.status !== 'confirmed' || !b.email) throw new Error('Only a confirmed stay with an email address can be emailed.');
-  const { settings, home } = await site();
+  const { settings, home } = await site(b.home);
   if (!settings.contactEmail) throw new Error('Add a contact email under Rates first, so guests can reply.');
-  await mailer.send({ to: b.email, subject: confirmedSubject(home), text: confirmation(b, home), replyTo: settings.contactEmail });
+  await mailer.send({ to: b.email, subject: confirmedSubject(home.name), text: confirmation(b, home.name, home.arrival, stayUrl(b.guest_key)), replyTo: settings.contactEmail });
 }
 
 const done = (table: string, id: string) => db(`${table}?id=eq.${id}`, 'PATCH', { alerted_at: new Date().toISOString() });
@@ -57,7 +62,7 @@ export async function paid(id: string) {
   await quietly('Payment', async () => {
     const b = await booking(id);
     if (!b || b.alerted_at || b.status !== 'confirmed') return;
-    await owners(`Booked and paid: ${dates(b)}`, `${b.name} paid ${usd(Number(b.paid))} for ${dates(b)}, ${b.guests} guests. The dates are blocked.`, b.email);
+    await owners(b.home, `Booked and paid: ${dates(b)}`, `${b.name} paid ${usd(Number(b.paid))} for ${dates(b)}, ${b.guests} guests. The dates are blocked.`, b.email);
     await done('bookings', id);
     await confirmed(id);
   });
@@ -67,16 +72,33 @@ export async function paid(id: string) {
 export async function clashes() {
   await quietly('Double booking', async () => {
     for (const b of await db<Booking[]>('bookings?status=eq.conflict&alerted_at=is.null&select=*', 'GET') ?? []) {
-      await owners(`Double booked: ${dates(b)}`, `${b.name || 'A guest'} has ${dates(b)}, which overlaps another stay.${Number(b.paid) > 0 ? ` They paid ${usd(Number(b.paid))}.` : ''} Move or cancel one of them.`);
+      await owners(b.home, `Double booked: ${dates(b)}`, `${b.name || 'A guest'} has ${dates(b)}, which overlaps another stay.${Number(b.paid) > 0 ? ` They paid ${usd(Number(b.paid))}.` : ''} Move or cancel one of them.`);
       await done('bookings', b.id);
     }
   });
 }
 
 /** A calendar that has been unreadable for hours, so new bookings there are not reaching us. */
-export async function calendarDown(c: { id: string; name: string }, error: string) {
+export async function calendarDown(c: Pick<Channel, 'id' | 'home' | 'name'>, error: string) {
   await quietly('Calendar', async () => {
-    await owners(`${c.name} calendar is not syncing`, `We have not been able to read the ${c.name} calendar for over 3 hours, so a booking there may not block your other channels.\n\nReason: ${error}\n\nCheck the link under Channels:`);
+    await owners(c.home, `${c.name} calendar is not syncing`, `We have not been able to read the ${c.name} calendar for over 3 hours, so a booking there may not block your other channels.\n\nReason: ${error}\n\nCheck the link under Channels:`);
     await done('channels', c.id);
+  });
+}
+
+/** Tells someone they can now run a home here. False when it could not be sent. */
+export async function invited(home: string, email: string) {
+  try {
+    const { home: { name } } = await site(home);
+    await mailer.send({ to: email, subject: `You can now manage ${name}`, text: `Hello,\n\nYou have been added as an owner of ${name}. Sign in with this email address, using Google or a link we send you:\n\n${admin()}\n\nIf you were not expecting this, you can ignore it.` });
+    return true;
+  } catch (e) { console.error('Invitation not sent:', (e as Error).message); return false; }
+}
+
+/** An owner asked to join. The site keeps their details even if this email fails. */
+export async function applied(a: Partial<Application>) {
+  await quietly('Owner application', async () => {
+    const to = await db<string[]>('rpc/team_emails', 'POST', {});
+    if (to?.length) await mailer.send({ to, replyTo: a.email, subject: `An owner would like to join: ${a.name}`, text: `${a.name} (${a.email}) would like to ${{ rent: 'list a home', community: 'join the community', both: 'list a home and join the community' }[a.wants!]}.\nWhere: ${a.place || 'not given'}${a.note ? `\n\n“${a.note}”` : ''}\n\n${admin()}` });
   });
 }

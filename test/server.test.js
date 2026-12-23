@@ -1,30 +1,23 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import fs from 'node:fs';
-import { PGlite } from '@electric-sql/pglite';
+import { database } from '../testing/db.js';
 import { refuseBots } from '../lib/server/turnstile.ts';
 import { calendar } from '../lib/server/calendar.ts';
 import { handler as sync } from '../lib/server/sync.ts';
 import { handler as request } from '../lib/server/request.ts';
 
 Object.assign(process.env, { NEXT_PUBLIC_SUPABASE_URL: 'https://db', NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: 'pub', SUPABASE_SERVICE_ROLE_KEY: 'svc', SYNC_KEY: 'cron' });
+const HOME = '00000000-0000-0000-0000-0000000000aa', OTHER = '00000000-0000-0000-0000-0000000000bb';
 const post = (headers = {}, body = '{}') => new Request('https://site/x', { method: 'POST', headers, body });
 const stub = (t, f) => t.mock.method(globalThis, 'fetch', async (u, o) => f(String(u), o));
 
 test('the database refuses requests that skip our server', async () => {
-  const db = new PGlite();
-  await db.exec(`create role anon; create role authenticated; create role service_role bypassrls; create schema auth;
-    create table auth.users (id uuid primary key);
-    create function auth.uid() returns uuid language sql stable as $$ select null::uuid $$;
-    grant usage on schema auth, public to anon, authenticated, service_role;
-    alter default privileges in schema public grant all on functions to anon, authenticated, service_role;`);
-  const dir = new URL('../supabase/migrations/', import.meta.url);
-  for (const f of fs.readdirSync(dir).sort()) await db.exec(fs.readFileSync(new URL(f, dir), 'utf8'));
-  const ask = `select request_stay(current_date + 200, current_date + 210, 2, 'Guest', 'g@x.com')`;
+  const { db } = await database();
+  const ask = `select request_stay((select id from homes), current_date + 200, current_date + 210, 2, 'Guest', 'g@x.com')`;
   for (const role of ['anon', 'authenticated']) {
     await db.exec(`set role ${role}`);
     await assert.rejects(db.query(ask), /permission denied/);
-    await db.query('select get_site()');
+    await db.query('select get_sites()');
     await db.exec('reset role');
   }
   await db.exec('set role service_role');
@@ -72,23 +65,26 @@ test('calendar link: dates only, and an error is never an empty calendar', async
 });
 
 test('sync runs for the schedule or an owner, and one bad calendar does not stop the rest', async t => {
-  let owner = false; const calls = [];
+  let mine = []; const calls = [];
   stub(t, (u, o) => {
     calls.push([u, o]);
-    if (u.endsWith('is_admin')) return Response.json(owner);
-    if (u.includes('channels?import_url')) return Response.json([{ id: '1', name: 'Bad', import_url: 'https://bad' }, { id: '2', name: 'Good', import_url: 'https://good' }]);
+    if (u.endsWith('my_homes')) return Response.json(mine);
+    if (u.includes('channels?import_url')) return Response.json([{ id: '1', home: HOME, name: 'Bad', import_url: 'https://bad' }, { id: '2', home: HOME, name: 'Good', import_url: 'https://good' }]);
     if (u === 'https://bad') return new Response('<html>Sign in</html>');
     if (u === 'https://good') return new Response('BEGIN:VCALENDAR\r\nEND:VCALENDAR');
     return new Response(null, { status: 204 });
   });
   assert.equal((await sync(post())).status, 403);
   assert.equal((await sync(post({ 'x-sync-key': 'wrong' }))).status, 403);
-  assert.equal((await sync(post({ authorization: 'Bearer stranger' }))).status, 403);
+  assert.equal((await sync(post({ authorization: 'Bearer stranger' }, JSON.stringify({ home: HOME })))).status, 403);
   assert.ok(calls.every(([, o]) => o.headers.apikey !== 'svc')); // nobody above reached the service role key
-  owner = true;
+  mine = [HOME];
+  assert.equal((await sync(post({ authorization: 'Bearer owner' }, JSON.stringify({ home: OTHER })))).status, 403);
+  assert.equal((await sync(post({ authorization: 'Bearer owner' }))).status, 403);
   for (const h of [{ 'x-sync-key': 'cron' }, { authorization: 'Bearer owner' }]) {
-    const r = await (await sync(post(h))).json();
+    const r = await (await sync(post(h, JSON.stringify({ home: HOME })))).json();
     assert.deepEqual(r.map(x => [x.name, x.ok]), [['Bad', false], ['Good', true]]);
   }
+  assert.equal(calls.filter(([u]) => u.includes(`&home=eq.${HOME}`)).length, 1); // the schedule covers every home, the button just theirs
   assert.ok(calls.some(([u, o]) => u.includes('channels?id=eq.1') && /did not return a calendar/.test(o.body)));
 });

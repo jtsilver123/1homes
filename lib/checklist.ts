@@ -14,10 +14,10 @@ export interface Job { task: Task; booking: Booking; due: string; done: boolean;
 /** Every job for the given sold stays, soonest first. Owner blocks have no guest, so they have no jobs. */
 export function jobs(bookings: Booking[], tasks: Task[], done: Done[]): Job[] {
   const ticked = new Set(done.map(d => d.booking + d.task)), sold = bookings.filter(b => b.status === 'confirmed');
-  const arrivals = new Set(sold.map(b => b.checkin));
-  return sold.flatMap(b => tasks.map(t => ({
+  const arrivals = new Set(sold.map(b => b.home + b.checkin));
+  return sold.flatMap(b => tasks.filter(t => t.home === b.home).map(t => ({
     task: t, booking: b, due: add(t.anchor === 'checkin' ? b.checkin : b.checkout, t.days), done: ticked.has(b.id + t.id),
-    nextArrival: t.anchor === 'checkout' && t.days === 0 && arrivals.has(b.checkout), // a guest arrives the same day
+    nextArrival: t.anchor === 'checkout' && t.days === 0 && arrivals.has(b.home + b.checkout), // a guest arrives the same day
   }))).sort((a, b) => a.due < b.due ? -1 : a.due > b.due ? 1 : a.task.sort - b.task.sort);
 }
 

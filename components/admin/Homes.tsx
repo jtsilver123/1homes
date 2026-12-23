@@ -1,0 +1,79 @@
+import { Applications } from './Applications';
+import { useState, type FormEvent } from 'react';
+import { fmt, usd } from '@/lib/format';
+import { ourFee } from '@/lib/money';
+import { today } from '@/lib/pricing';
+import { homeOf, slugOf } from '@/lib/site';
+import { store } from '@/lib/store';
+import type { HomeRow, Me, Owner } from '@/lib/types';
+import { steps } from './Ready';
+import { Empty, HOME_STATUS, Pill, clashesOf, dates, dueCount, payState, pickHome, requestsOf, sourceOf, sum, type Data, type Tab, type ViewProps } from './shared';
+
+type Props = Data & { me: Me; homes: HomeRow[]; owners: Owner[]; act: ViewProps['act']; open(id: string, tab?: Tab): Promise<void> };
+const s = (n: number, w: string) => `${n} ${w}${n === 1 ? '' : 's'}`;
+
+/** The team's first page: what needs doing anywhere, then every home. */
+export function Homes({ homes, owners, act, open, ...all }: Props) {
+  const now = today();
+  const rows = homes.map(h => {
+    const d = pickHome(all, h.id), sold = d.bookings.filter(b => b.status === 'confirmed');
+    const paid = d.bookings.filter(b => b.card_paid > 0).map(b => ({ b, state: payState(b, h, d.payouts) }));
+    return { h, d, name: homeOf(h.data).name, next: sold.find(b => b.checkin >= now), inside: sold.find(b => b.checkin < now && b.checkout > now), requests: requestsOf(d.bookings), clashes: clashesOf(d.bookings), due: dueCount(d),
+      pay: paid.filter(x => x.state === 'ready').map(x => x.b), bank: paid.filter(x => x.state === 'bank').map(x => x.b), broken: d.channels.filter(c => c.live && c.last_error), left: steps(h, d.channels, owners).filter(x => !x.done).length };
+  });
+  const todo: { key: string; home: HomeRow; name: string; kind: string; label: string; text: string; tab: Tab }[] = rows.flatMap(({ h, d, name, ...r }) => {
+    const item = (key: string, kind: string, label: string, text: string, tab: Tab) => ({ key: h.id + key, home: h, name, kind, label, text, tab });
+    return [
+      ...r.clashes.map(b => item(b.id, 'bad', 'Double booked', `${b.name || 'Guest'} from ${sourceOf(b, d.channels)}, ${dates(b)}`, 'Bookings')),
+      ...r.requests.map(b => item(b.id, 'warm', 'Request', `${b.name}, ${dates(b)}, ${usd(b.total)}`, 'Bookings')),
+      ...r.broken.map(c => item(c.id, 'bad', 'Calendar problem', `${c.name} could not be read`, 'Channels')),
+      ...r.pay.length ? [item('pay', 'good', 'Pay owner', `${s(r.pay.length, 'stay')} ready to pay out`, 'Payouts')] : [],
+      ...r.bank.length ? [item('bank', 'warm', 'Bank needed', `Guests paid ${usd(sum(r.bank, b => b.card_paid))} here and the owner’s bank is not connected`, 'Payouts')] : [],
+      ...r.due ? [item('due', '', 'Checklist', `${s(r.due, 'job')} due now`, 'Checklist')] : [],
+    ];
+  }).sort((a, b) => +(b.kind === 'bad') - +(a.kind === 'bad'));
+  const year = now.slice(0, 4), stays = all.bookings.filter(b => b.status === 'confirmed' && b.checkin.startsWith(year)), total = sum(stays, b => b.total), direct = sum(stays.filter(b => !b.channel), b => b.total);
+  return <>
+    <h2>Needs attention</h2>
+    {todo.length ? <div className="todo">{todo.map(t => <button key={t.key} className="need" onClick={() => open(t.home.id, t.tab)}><Pill kind={t.kind}>{t.label}</Pill><span>{t.text}</span><span className="small">{t.name}</span></button>)}</div>
+      : <Empty>All caught up. Requests, double bookings and jobs due at any home appear here.</Empty>}
+    <h2>The business in {year}</h2>
+    <div className="st">
+      <div><b>{usd(total)}</b>booked across all homes</div>
+      <div><b>{usd(sum(stays, ourFee))}</b>our fees on those stays</div>
+      <div><b>{stays.length}</b>{stays.length === 1 ? 'stay' : 'stays'} this year</div>
+      <div><b>{total ? Math.round(direct / total * 100) : 0}%</b>of that booked direct</div>
+    </div>
+    <p className="small">By arrival date. Platform stays count once their price is added.</p>
+    <div className="mh"><h2>All homes</h2><span className="small">{s(homes.length, 'home')}, {homes.filter(h => h.status === 'live').length} live</span></div>
+    {rows.length ? <div className="homes">{rows.map(({ h, name, next, inside, ...r }) => {
+      const cover = homeOf(h.data).photos[0]?.src, mine = owners.filter(o => o.home === h.id);
+      return <article className="card hm" key={h.id}>
+        <div className="cover">{cover ? <img src={cover} alt="" loading="lazy" /> : <span className="small">No photos yet</span>}<Pill kind={h.status}>{HOME_STATUS[h.status]}</Pill></div>
+        <h3><button onClick={() => open(h.id)}>{name}</button></h3>
+        <p>{inside ? `Guest here until ${fmt(inside.checkout)}. ` : ''}{next ? `Next arrival ${fmt(next.checkin)}` : inside ? '' : 'No stays booked'}</p>
+        <ul className="nums"><li className={r.requests.length ? 'on' : ''}><b>{r.requests.length}</b> {r.requests.length === 1 ? 'request' : 'requests'}</li><li className={r.clashes.length ? 'bad' : ''}><b>{r.clashes.length}</b> double booked</li><li className={r.due ? 'on' : ''}><b>{r.due}</b> {r.due === 1 ? 'job' : 'jobs'} due</li></ul>
+        <p className="small">{mine.length ? mine.map(o => o.email).join(', ') : 'No owner added'}<br />{h.payouts_on ? 'Bank connected' : 'Bank not connected'}{r.left > 0 && `. ${s(r.left, 'setup step')} left`}</p>
+      </article>;
+    })}</div> : <Empty>No homes yet. Add the first one below.</Empty>}
+    <Applications act={act} />
+    <AddHome act={act} open={open} start={!homes.length} />
+  </>;
+}
+
+export function AddHome({ act, open, start = false, label = 'Add a home' }: Pick<Props, 'act' | 'open'> & { start?: boolean; label?: string }) {
+  const [show, setShow] = useState(start), [name, setName] = useState(''), [slug, setSlug] = useState<string>(), [busy, setBusy] = useState(false);
+  const save = async (e: FormEvent) => {
+    e.preventDefault(); setBusy(true); let id = '';
+    if (await act(async () => { id = await store.addHome(name.trim(), slug ?? slugOf(name)); }, 'Home added. It stays private until you set it live.')) await open(id);
+    setBusy(false);
+  };
+  if (!show) return <button className="ghost" style={{ marginTop: 6 }} onClick={() => setShow(true)}>{label}</button>;
+  return <form className="card" onSubmit={save}><h3>{label}</h3>
+    <p className="small" style={{ margin: '4px 0 14px' }}>It starts as a private draft with the usual channels and checklist.</p>
+    <div className="f"><label>Name<input required maxLength={60} pattern=".*\S.*" autoFocus={!start} value={name} onChange={e => setName(e.target.value)} /></label><SlugField value={slug ?? slugOf(name)} set={setSlug} /></div>
+    <div className="acts" style={{ marginTop: 14 }}><button disabled={busy}>{busy ? 'Adding…' : 'Add home'}</button>{!start && <button type="button" className="ghost" onClick={() => setShow(false)}>Cancel</button>}</div>
+  </form>;
+}
+
+export const SlugField = ({ value, set }: { value: string; set(v: string): void }) => <label>Web address<span className="pre"><span aria-hidden="true">/homes/</span><input required maxLength={60} pattern="[a-z0-9]+(-[a-z0-9]+)*" title="Small letters, numbers and single dashes" autoCapitalize="none" spellCheck={false} value={value} onChange={e => set(e.target.value.toLowerCase().replace(/\s+/g, '-'))} /></span></label>;

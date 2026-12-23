@@ -1,34 +1,72 @@
 // One data interface for the site and admin: Supabase when connected, this browser when not.
-import type { Room } from '../site.ts';
-import type { Booking, BookingInput, Channel, ChannelInput, Done, Settings, SiteData, StayRequest, StayResult, SyncResult, Task } from '../types.ts';
+import type { Application, Booking, BookingInput, Channel, ChannelInput, Done, GuestStay, Guide, HomePatch, HomeRow, Invite, InviteInput, Me, OpenInvite, Owner, Payout, SiteData, StayRequest, StayResult, SyncResult, Task, Trip } from '../types.ts';
 import { demoStore } from './demo.ts';
 import { remoteStore } from './remote.ts';
 
+/** Reads marked `home?` return every home the person runs when it is left out: for bookings, stays that end from two weeks ago onward. */
 export interface Store {
   demo: boolean;
-  getSite(): Promise<SiteData>;
+  getSites(): Promise<SiteData[]>;
+  /** null when the home is not live. */
+  getSite(slug: string): Promise<SiteData | null>;
   request(r: StayRequest, turnstileToken: string): Promise<StayResult>;
-  session(): Promise<boolean>;
-  signIn(email: string, password: string): Promise<void>;
+  /** Whether owners of a second home have joined, so there is somebody to meet. */
+  communityOpen(): Promise<boolean>;
+  apply(a: Omit<Application, 'id' | 'created_at' | 'invited_by'>, turnstileToken: string): Promise<void>;
+  /** The guest's own page. null when the link is wrong. */
+  guestStay(key: string): Promise<GuestStay | null>;
+  guestNote(key: string, t: Trip): Promise<void>;
+  /** null when it was withdrawn or is too old. */
+  openInvite(key: string): Promise<OpenInvite | null>;
+  invites(home: string): Promise<Invite[]>;
+  /** Returns the key for its link. */
+  invite(i: InviteInput): Promise<string>;
+  withdraw(key: string): Promise<void>;
+  guide(home: string): Promise<Guide>;
+  saveGuide(home: string, g: Guide): Promise<void>;
+  /** Us only. */
+  applications(): Promise<Application[]>;
+  clearApplication(id: string): Promise<void>;
+  /** null when nobody is signed in. */
+  me(): Promise<Me | null>;
+  /** Leaves for Google, then comes back to /admin. */
+  signInWithGoogle(): Promise<void>;
+  /** Emails a link that signs them in. */
+  emailLink(email: string): Promise<void>;
   signOut(): Promise<void>;
-  list(): Promise<Booking[]>;
+  homes(): Promise<HomeRow[]>;
+  saveHome(id: string, p: HomePatch): Promise<void>;
+  /** Us only. Returns the new home's id. */
+  addHome(name: string, slug: string): Promise<string>;
+  owners(): Promise<Owner[]>;
+  /** Adds an owner and emails them. A main owner may add one other person. False when the email could not be sent. */
+  addOwner(o: Omit<Owner, 'main'>): Promise<boolean>;
+  makeMain(o: Owner): Promise<void>;
+  removeOwner(o: Owner): Promise<void>;
+  list(home?: string): Promise<Booking[]>;
   update(id: string, p: Partial<BookingInput>): Promise<void>;
   insert(b: BookingInput): Promise<void>;
-  saveSettings(s: Settings): Promise<void>;
-  channels(): Promise<Channel[]>;
+  channels(home?: string): Promise<Channel[]>;
   updateChannel(id: string, p: ChannelInput): Promise<void>;
-  addChannel(name: string): Promise<void>;
-  tasks(): Promise<Task[]>;
-  done(): Promise<Done[]>;
+  addChannel(home: string, name: string): Promise<void>;
+  tasks(home?: string): Promise<Task[]>;
+  done(home?: string): Promise<Done[]>;
   addTask(t: Omit<Task, 'id'>): Promise<void>;
   removeTask(id: string): Promise<void>;
   tick(booking: string, task: string, on: boolean): Promise<void>;
-  sync(): Promise<SyncResult[]>;
+  sync(home: string): Promise<SyncResult[]>;
   /** Emails the guest that their stay is confirmed. False when there is nothing to send it with. */
   notify(id: string): Promise<boolean>;
-  /** AI help: answers a question, or drafts a reply when given a stay. */
-  assist(q: { turns?: { role: 'user' | 'assistant'; content: string }[]; id?: string; note?: string }): Promise<string>;
-  uploadPhoto(room: Room, file: File): Promise<string>;
+  /** AI help: answers a question about a home, or drafts a reply when given a stay. */
+  assist(home: string, q: { turns?: { role: 'user' | 'assistant'; content: string }[]; id?: string; note?: string }): Promise<string>;
+  uploadPhoto(home: string, file: File): Promise<string>;
+  payouts(home?: string): Promise<Payout[]>;
+  /** Us only. Sends the owner their share of a stay guests paid for here. */
+  payOwner(booking: string): Promise<void>;
+  /** The secret Stripe's own forms need to show this home's bank details and payouts. The country is needed the first time. */
+  bankSession(home: string, country?: 'US' | 'CA'): Promise<string>;
+  /** Asks Stripe whether the bank can be paid yet, and saves the answer. */
+  bankReady(home: string): Promise<boolean>;
 }
 
 export const store: Store = process.env.NEXT_PUBLIC_SUPABASE_URL ? remoteStore : demoStore;

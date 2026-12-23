@@ -1,6 +1,18 @@
-import type { Room } from './site.ts';
-
-export interface Home { name: string; beds: string; amenities: string; pool: boolean; photos: Partial<Record<Room, string>> }
+import type { PropertyId } from './properties.ts';
+/** One photo with the words beside it. The first is the cover. */
+export interface Shot { id: string; name: string; text: string; src: string }
+/** What guests read about a home. Blank text and zero counts are left off the page. */
+export interface Home {
+  /** Where the home is, from lib/properties.ts. Sets the look of the owner's side. */
+  property?: PropertyId;
+  name: string; area: string; headline: string; tagline: string; intro: string;
+  bedrooms: number; bedCount: number; bathrooms: number; sqft: number;
+  beds: string; inside: string;
+  /** For a condo: the building it is in. `amenities` are the building's or property's, shared with others. */
+  building: string; amenities: string;
+  placeTitle: string; placeText: string; nearby: string; gettingHere: string;
+  arrival: string; rules: string; photos: Shot[];
+}
 export interface Season { name: string; from: string; to: string; rate: number; minNights: number }
 export interface Settings {
   baseRate: number; cleaningFee: number; taxRate: number; minNights: number; maxGuests: number; maxAdvanceDays: number;
@@ -8,26 +20,58 @@ export interface Settings {
   home?: Partial<Home>;
 }
 export interface Block { start: string; end: string }
-export interface SiteData { settings: Settings; blocks: Block[] }
+/** A home as any visitor may see it. */
+export interface SiteData { id: string; slug: string; settings: Settings; blocks: Block[] }
 
 export type Status = 'request' | 'hold' | 'confirmed' | 'blocked' | 'declined' | 'cancelled' | 'expired' | 'conflict';
 export interface Booking {
-  id: string; status: Status; checkin: string; checkout: string; guests: number | null;
+  id: string; home: string; status: Status; checkin: string; checkout: string; guests: number | null;
   name: string; email: string; phone: string; message: string; notes: string;
-  total: number; paid: number; channel: string | null; uid?: string | null; fee_pct: number; created_at: string; alerted_at?: string | null;
+  total: number; paid: number; channel: string | null; uid?: string | null; fee_pct: number; our_pct: number; card_paid: number; created_at: string; alerted_at?: string | null;
+  /** Opens the guest's own page. */
+  guest_key: string; trip: Partial<Trip>; invite?: string | null;
 }
-export type BookingInput = Omit<Booking, 'id' | 'uid' | 'message' | 'created_at' | 'alerted_at'>;
+/** What a guest tells the owners before they arrive. */
+export interface Trip { arriving: string; occasion: string; wishes: string }
+/** Private notes for guests with a confirmed stay, shown from a week before arrival. */
+export interface Guide { address: string; entry: string; wifi: string; help: string; tips: string }
+/** A stay as the guest sees it. Money is left out for stays booked on another platform. */
+export interface GuestStay {
+  status: Status; checkin: string; checkout: string; guests: number | null; today: string; name: string; direct: boolean; total: number | null; paid: number | null;
+  trip: Partial<Trip>; slug: string | null; home: Partial<Home>; email: string; cancellation: string; opens: string; guide: Guide | null;
+}
+export interface InviteInput { kind: 'guest' | 'owner'; home: string; sender: string; name: string; note: string; checkin: string | null; checkout: string | null }
+export interface Invite extends InviteInput { key: string; opened_at: string | null; used_at: string | null; created_at: string }
+/** An invitation as the person invited sees it. */
+export interface OpenInvite { kind: 'guest' | 'owner'; sender: string; name: string; note: string; checkin: string | null; checkout: string | null; slug: string; home: { name: string; photo?: string } | null }
+export type BookingInput = Omit<Booking, 'guest_key' | 'trip' | 'invite' | 'id' | 'uid' | 'message' | 'our_pct' | 'card_paid' | 'created_at' | 'alerted_at'>;
+
+export type HomeStatus = 'draft' | 'live' | 'paused';
+/** A home as the people who run it see it. Owners cannot change the slug, status, fees or Stripe fields. */
+export interface HomeRow {
+  id: string; slug: string; status: HomeStatus; data: Settings; direct_pct: number; channel_pct: number;
+  stripe_account: string | null; payouts_on: boolean; created_at: string;
+}
+export type HomePatch = Partial<Pick<HomeRow, 'slug' | 'status' | 'data' | 'direct_pct' | 'channel_pct'>>;
+/** `main`: looks after the bank and who has access. One for each home. */
+export interface Owner { home: string; email: string; main: boolean }
+/** One stay's payout. net = gross - card_fee - our_fee. */
+export interface Payout { booking: string; home: string; gross: number; card_fee: number; our_fee: number; net: number; transfer: string; created_at: string }
+/** An owner asking to list a home or join the community. */
+export interface Application { id: string; name: string; email: string; place: string; wants: 'rent' | 'community' | 'both'; note: string; created_at: string; invited_by: string }
+/** Who is signed in. `team` is us, the superadmins. */
+export interface Me { email: string; team: boolean }
 
 export interface Channel {
-  id: string; name: string; kind: 'calendar' | 'manual'; live: boolean; fee: number | null;
+  id: string; home: string; name: string; kind: 'calendar' | 'manual'; live: boolean; fee: number | null;
   listing_url: string; import_url: string; export_key: string; last_sync: string | null; last_error: string; note: string; sort: number; alerted_at?: string | null;
 }
 export type ChannelInput = Partial<Pick<Channel, 'live' | 'fee' | 'listing_url' | 'import_url'>>;
 
 /** A job every sold stay needs, due some days before or after arrival or departure. */
-export interface Task { id: string; name: string; anchor: 'checkin' | 'checkout'; days: number; sort: number }
+export interface Task { id: string; home: string; name: string; anchor: 'checkin' | 'checkout'; days: number; sort: number }
 export interface Done { booking: string; task: string }
 
-export interface StayRequest { checkin: string; checkout: string; guests: number; name: string; email: string; phone: string; message: string }
-export interface StayResult { total?: number; url?: string }
+export interface StayRequest { home: string; checkin: string; checkout: string; guests: number; name: string; email: string; phone: string; message: string; invite?: string }
+export interface StayResult { total?: number; url?: string; key?: string }
 export interface SyncResult { name: string; ok: boolean; error?: string }

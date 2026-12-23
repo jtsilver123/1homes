@@ -1,7 +1,9 @@
-# Direct booking for our Cabo home
+# Direct booking for homes in Cabo
 
-Guests explore the home and book direct. Owners get one admin that brings Airbnb, Vrbo and other channels together, with AI helping to run it.
+Guests browse homes and book direct. Owners get one admin that brings Airbnb, Vrbo and other channels together, with AI helping to run it. We run it as a managed service and see every home.
 Feel: calm, natural and clean, with natural materials, large imagery and uppercase sans headings. Delightful to use. It may share the mood of nature-led hotels such as 1 Hotels, but it is its own brand: never copy their name, logo, photos, wording or layouts.
+
+Luxury homes only, by invitation: we approve each home before guests see it. Wording and design stay understated and high-end, with no bargain language. Say what is true rather than calling it luxurious. Guests must see at once that they can book here; owners get a quieter `/owners` page to list a home or join the private community.
 
 This repo is public. Keep addresses, guest details, keys, real calendar links and owner contact details out of it.
 
@@ -11,11 +13,30 @@ This repo is public. Keep addresses, guest details, keys, real calendar links an
 - Supabase: Postgres, owner sign-in, access rules
 - Cloudflare: Workers through vinext (Cloudflare's recommended way to run Next.js; settings in `cloudflare.config.ts`), R2 for photos, Cron Triggers for calendar sync, Turnstile on the request form, DNS
 
+## The story
+
+- Homes at two properties: 1 Homes, and Hacienda Beach Club & Residences. Each side of the site, and each owner's admin, has its own look (`lib/properties.ts`, `[data-at]` in `app/guest.css`, `[data-property]` in `app/admin/admin.css`). The looks are ours: name the property in plain text, never use its logo, photos or branding, and keep the "not affiliated" line in the footer.
+- Guests start on 1 Homes. The toggle to Hacienda appears by itself once a home on each side is live.
+- What a guest may use is set per property. 1 Homes guests: 1 Homes' pools and beach, and Hacienda's spa and gym. Hacienda guests: Hacienda's pool, beach, spa and gym.
+- Each part of a home is its own page (`/homes/<name>/rooms`, `/building`, `/book`) and Cabo has `/cabo`, not one long scroll. Every page leads on to the next and to booking.
+- Shapes are soft: pill buttons, rounded cards, arches on the Hacienda side. Small interactions should mean something, such as the calendar's ribbon of nights, and stop when the visitor asks for less motion.
+- Guests want to book fast, understand everything and feel expected. A confirmed or requested stay has a private page at `/stay/<key>`; door codes and similar show there only near arrival.
+- Owners want little to do. The admin opens on Today: who is there, what is waiting, what comes next.
+- Every home has one main owner, who alone handles the bank and who else has access, and may have a second owner. A couple shares one profile in the community with both names on it.
+- Owners can invite a guest to book direct or another owner to list. They send the link themselves.
+
 ## Decisions to keep
 
-- The database sets prices and blocks overlaps. `quote()` exists in both `supabase/migrations/0001_booking.sql` and `lib/pricing.ts`; change them together. `test/db.test.js` compares the two and must keep passing.
+- The database sets prices and blocks overlaps. `quote()` exists in both `supabase/migrations/0006_homes.sql` and `lib/pricing.ts`; change them together. `test/db.test.js` compares the two and must keep passing.
 - Guests request dates and an owner approves. Instant card payment is a switch under Rates.
 - A sold stay on any channel blocks those dates everywhere. Channel calendars import sold stays only; owners block dates in the admin, not on a channel.
+- Every booking, channel, job, payout and calendar link belongs to one home, and the database decides who may touch it. `admins` are us, called Superadmins in the admin. `owners` lists each home's owners by sign-in email; only a confirmed email counts. Keep `test/homes.test.js` passing.
+- Only we change a home's status, web address, fees, online payment and Stripe fields. New homes start as drafts, which guests cannot see.
+- We start as the only superadmins with the only home, so one live home is the whole site: `/` is that home and the admin opens straight into it. The browse page, home switcher and all-homes view appear by themselves at two homes.
+- Superadmins can see and remove anything posted in the owners' community, and members are told so. Trip dates an owner has not shared stay private from us too.
+- Sign-in is Google or an emailed link. No passwords.
+- Our fee is saved on each stay when it is booked. A payout is the card payment less refunds, Stripe's charge and our fee, sent by us after the guest arrives, once.
+- Owners connect a bank inside our admin with Stripe's embedded forms, styled as ours. We never store bank or identity details.
 - Turning a channel off makes our calendar link show two years as taken. It does not remove the listing.
 - Each stay shows its source, the platform fee and what we keep. The fee % is saved on the booking.
 - The Supabase service role key and Stripe keys stay on the server. Keep the Stripe signature check.
@@ -30,20 +51,18 @@ This repo is public. Keep addresses, guest details, keys, real calendar links an
 
 ## Still open
 
-- Placeholders: the name "Casa Arco", rates, channel fees, minimum stay, cancellation terms, tax. Owners set the name, photos, beds and amenities under Home in the admin.
-- Confirmed by the owner: 3 bedrooms, 4 beds, 3.5 bathrooms. They own the home and say they are allowed to use its photos from the 1 Homes listing. `public/home/` holds the 11 they picked: two king rooms, a room with two beds, a plunge pool. The listing also shows a second home with turquoise cushions and a firepit; it is not this one, so do not use it. Still to confirm: whether direct guests can use the pools, spa, gym and beach access.
-- Not tested: real Supabase, owner sign-in, real Stripe, live Airbnb, Vrbo and Booking.com calendars, real emails, AI help with a real key.
+- Placeholders: the site name "Homes in Cabo", the home name "Médano Residence", rates, channel fees, minimum stay, cancellation terms, tax. Owners set the name, photos, beds and amenities under Home in the admin.
+- Confirmed by the owner: it is a private condo in a larger building with hotel-style amenities, so keep what is private and what is shared apart, and never call it a house. 3 bedrooms, 4 beds, 3.5 bathrooms. They own the home and say they are allowed to use its photos from the 1 Homes listing. `public/home/` holds the 11 they picked: two king rooms, a room with two beds, a plunge pool. The listing also shows a second home with turquoise cushions and a firepit; it is not this one, so do not use it.
+- Not tested: real Supabase, Google and email sign-in, real Stripe payments, bank forms and payouts, live Airbnb, Vrbo and Booking.com calendars, real emails, AI help with a real key.
 - Not built: pushing prices or listings to channels, which needs a channel manager.
 
-## Next: more owners (planned, not built)
+## Owners and money
 
-- We run it as a managed service: owners list here and on the big platforms, we guide the account setup, and every stay lands in one admin with its checklist. Connecting platforms automatically (prices, messages, listings) needs a channel manager with an API, such as Channex; not chosen yet.
-- Three roles: superadmins see everything; an owner runs only their own home; guests browse all homes.
-- Every setting, booking, channel, photo and calendar link needs a home id, with access rules in the database. Today the code assumes one home.
-- Guests pay by card on the site. Stripe Connect pays each owner after our fee, and owners link their bank through Stripe's own bank sign-in. Each payout shows what the guest paid, our fee and what reached the bank.
-- The fee is a setting, and the rate is saved on each booking. It is not decided yet.
-- Stripe's self-serve cross-border payouts do not list Mexico, and its bank sign-in is for US banks. Owners paid in Mexico need another route; ask Stripe before building it.
+- Owners are typically one person or a couple, from the US or Canada. Some only stay in their home and do not rent.
+- Not decided: our fee, and how to collect it on stays booked on other platforms, which pay owners themselves.
 - Ask a Mexican tax adviser whether we must withhold tax on owners' payouts.
+- Connecting platforms automatically (prices, messages, listings) needs a channel manager with an API, such as Channex; not chosen yet.
+- Owners' community (profiles, chat, events, who is in Cabo): the plan is in `docs/community.md`.
 
 ## Order of work
 
