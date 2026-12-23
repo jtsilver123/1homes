@@ -243,8 +243,8 @@ begin
   if jsonb_typeof(new.data->'seasons') is distinct from 'array' or jsonb_typeof(new.data->'baseRate') is distinct from 'number' or (new.data->>'baseRate')::numeric <= 0 then
     raise exception 'Please add a rate of $1 or more.';
   end if;
-  if (new.created_at, new.id, new.slug, new.status, new.direct_pct, new.channel_pct, new.stripe_account, new.payouts_on, new.data->'instantBook', new.data->'payOnline')
-     is distinct from (old.created_at, old.id, old.slug, old.status, old.direct_pct, old.channel_pct, old.stripe_account, old.payouts_on, old.data->'instantBook', old.data->'payOnline') then
+  if (new.created_at, new.id, new.slug, new.status, new.direct_pct, new.stripe_account, new.payouts_on, new.data->'instantBook', new.data->'payOnline')
+     is distinct from (old.created_at, old.id, old.slug, old.status, old.direct_pct, old.stripe_account, old.payouts_on, old.data->'instantBook', old.data->'payOnline') then
     raise exception 'Only our team can change that.';
   end if;
   return new;

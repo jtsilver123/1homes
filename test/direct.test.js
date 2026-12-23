@@ -132,9 +132,9 @@ test('rate advice comes from this home’s own calendar and changes nothing by i
 });
 
 test('matching rates leave the owner at least the direct amount', () => {
-  const home = { direct_pct: 10, channel_pct: 5 }, { keep, list } = matching(1450, home, [{ name: 'Airbnb', fee: 16 }, { name: 'Vrbo', fee: 12 }, { name: 'Google', fee: 0 }, { name: 'New', fee: null }]);
+  const home = { direct_pct: 10 }, { keep, list } = matching(1450, home, [{ name: 'Airbnb', fee: 16 }, { name: 'Vrbo', fee: 12 }, { name: 'Google', fee: 0 }, { name: 'New', fee: null }]);
   assert.equal(keep, 1305); assert.deepEqual(list.map(c => c.name), ['Airbnb', 'Vrbo']);
-  for (const c of list) { const left = c.rate * (1 - (c.fee + 5) / 100); assert.ok(left >= keep && left < keep + 5, c.name); }
+  for (const c of list) { const left = c.rate * (1 - c.fee / 100); assert.ok(left >= keep && left < keep + 5, c.name); }
 });
 
 test('open weeks: free dates only, and gaps too short to book say so', () => {

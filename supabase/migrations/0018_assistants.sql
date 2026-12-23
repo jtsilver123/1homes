@@ -112,7 +112,7 @@ begin
   select * into h from homes where id = p_home and id in (select assistant_reach());
   if h.id is null then raise exception 'That home was not found.'; end if;
   return jsonb_build_object(
-    'home', jsonb_build_object('id', h.id, 'name', h.data->'home'->>'name', 'status', h.status, 'direct_pct', h.direct_pct, 'channel_pct', h.channel_pct),
+    'home', jsonb_build_object('id', h.id, 'name', h.data->'home'->>'name', 'status', h.status, 'direct_pct', h.direct_pct),
     'settings', h.data - 'home' - 'contactEmail',
     'channels', coalesce((select jsonb_agg(jsonb_build_object('id', c.id, 'name', c.name, 'live', c.live, 'fee', c.fee, 'linked', c.import_url <> '', 'last_sync', c.last_sync, 'last_error', c.last_error) order by c.sort) from channels c where c.home = h.id), '[]'),
     'tasks', coalesce((select jsonb_agg(to_jsonb(t) - 'created_at' order by t.sort) from tasks t where t.home = h.id), '[]'),

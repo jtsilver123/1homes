@@ -48,7 +48,7 @@ export function Homes({ homes, owners, act, open, reports, monitor, answered, ..
       <div><b>{usd(coming)}</b>our fees to come from every stay already paid for here, before any credit</div>
       <div><b>{stays.length}</b>{stays.length === 1 ? 'stay' : 'stays'} this year{total > 0 && `, ${Math.round(direct / total * 100)}% of it booked direct`}</div>
     </div>
-    <p className="small">Bookings and stays are counted by arrival date. Platform stays count once their price is added.{sum(stays.filter(b => b.channel), ourFee) > 0 && ` Our fee on platform stays comes to ${usd(sum(stays.filter(b => b.channel), ourFee))}. It is not collected here, since platforms pay owners themselves.`}</p>
+    <p className="small">Bookings and stays are counted by arrival date. Platform stays count once their price is added.</p>
     <div className="mh"><h2>All homes</h2><span className="small">{s(homes.length, 'home')}, {homes.filter(h => h.status === 'live').length} live</span></div>
     {rows.length ? <div className="homes">{rows.map(({ h, name, next, inside, ...r }) => {
       const cover = homeOf(h.data).photos[0]?.src, mine = owners.filter(o => o.home === h.id);

@@ -53,9 +53,9 @@ export function rateAdvice(S: Settings, bookings: Stay[], hushed: string[], now:
 }
 
 /** The rate to list on each platform so the owner keeps what a direct night leaves them. */
-export const matching = (rate: number, home: Pick<HomeRow, 'direct_pct' | 'channel_pct'>, channels: Channel[]) => {
+export const matching = (rate: number, home: Pick<HomeRow, 'direct_pct'>, channels: Channel[]) => {
   const keep = rate * (1 - Number(home.direct_pct) / 100);
-  return { keep, list: channels.filter(c => Number(c.fee) > 0).map(c => ({ name: c.name, fee: Number(c.fee), rate: Math.ceil(keep / (1 - (Number(c.fee) + Number(home.channel_pct)) / 100) / 5) * 5 })).filter(c => c.rate > 0) };
+  return { keep, list: channels.filter(c => Number(c.fee) > 0).map(c => ({ name: c.name, fee: Number(c.fee), rate: Math.ceil(keep / (1 - Number(c.fee) / 100) / 5) * 5 })).filter(c => c.rate > 0) };
 };
 
 const ALSO: Record<string, string> = { 'Humpback whales': 'whale season', 'Marlin season': 'marlin season' };

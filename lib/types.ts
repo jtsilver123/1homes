@@ -67,10 +67,10 @@ export type BookingInput = Omit<Booking, 'refunded_at' | 'guest_key' | 'trip' | 
 export type HomeStatus = 'draft' | 'live' | 'paused';
 /** A home as the people who run it see it. Owners cannot change the slug, status, fees or Stripe fields. */
 export interface HomeRow {
-  id: string; slug: string; status: HomeStatus; data: Settings; direct_pct: number; channel_pct: number;
+  id: string; slug: string; status: HomeStatus; data: Settings; direct_pct: number;
   stripe_account: string | null; payouts_on: boolean; created_at: string;
 }
-export type HomePatch = Partial<Pick<HomeRow, 'slug' | 'status' | 'data' | 'direct_pct' | 'channel_pct'>>;
+export type HomePatch = Partial<Pick<HomeRow, 'slug' | 'status' | 'data' | 'direct_pct'>>;
 /** `main`: looks after the bank and who has access. One for each home. */
 export interface Owner { home: string; email: string; main: boolean }
 /** One stay's payout. net = gross - card_fee - our_fee. */

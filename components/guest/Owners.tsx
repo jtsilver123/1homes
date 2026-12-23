@@ -111,7 +111,7 @@ export function Owners({ sites }: { sites?: SiteData[] | null }) {
 
       <section className="band o-one" id="renting"><div className="in"><div><h2>Stay, or rent?</h2><p className="g-lead">Go when it is quiet and rent when it is busy. Pick any dates and see what guests would bring you, with a quieter week nearby if there is one. Then hold the dates for yourself, or leave them open.</p></div><StayOrRent /></div></section>
 
-      <section className="band o-one"><div className="in"><div><h2>Rent it here, there or both</h2><p className="g-lead">Guests can book with you directly on this site. Already on Airbnb or Vrbo? Keep them, and look after those stays here too. A stay booked in one place closes those nights in the others. We show you how to connect them, step by step.</p></div><OneCalendar /></div></section>
+      <section className="band o-one"><div className="in"><div><h2>Rent it here, there or both</h2><p className="g-lead">Guests can book with you directly on this site. Already on Airbnb or Vrbo? Keep them, and look after those stays here too, free. A stay booked in one place closes those nights in the others. We show you how to connect them, step by step.</p></div><OneCalendar /></div></section>
 
       <Savings />
 

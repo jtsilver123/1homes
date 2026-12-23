@@ -16,7 +16,7 @@ export function EditStay({ b, channels, home: at, mine, me, jobs, toast, say, re
   const [fee, setFee] = useState(String(b.fee_pct ?? 0)), [total, setTotal] = useState(String(b.total ?? '')), [channel, setChannel] = useState(b.channel ?? ''), id = b.id, home = homeOf(at.data).name;
   // Our rate stays as booked unless the source changes, which is how the database sets it.
   const [comm, setComm] = useState(String(b.advisor_fee ?? 0)), [agent, setAgent] = useState(!!b.advisor?.name);
-  const split = { total: +total || 0, fee_pct: +fee || 0, our_pct: id && channel === (b.channel ?? '') ? b.our_pct ?? 0 : Number(channel ? at.channel_pct : at.direct_pct), advisor_fee: agent && !channel ? +comm || 0 : 0 }, fixed = !!b.uid || Number(b.card_paid ?? 0) > 0;
+  const split = { total: +total || 0, fee_pct: +fee || 0, our_pct: id && channel === (b.channel ?? '') ? b.our_pct ?? 0 : channel ? 0 : Number(at.direct_pct), advisor_fee: agent && !channel ? +comm || 0 : 0 }, fixed = !!b.uid || Number(b.card_paid ?? 0) > 0;
   useEffect(() => { const d = ref.current!; if (!d.open) { d.showModal(); if (b.id) title.current?.focus(); } }, [b.id]);
 
   const [ask, setAsk] = useState<{ text: string; yes: string; no: string }>(), form = useRef<HTMLFormElement>(null), sure = useRef(''), typed = useRef(false), [leaving, setLeaving] = useState(false);

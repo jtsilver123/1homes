@@ -8,7 +8,6 @@ create table public.homes (
   status text not null default 'draft' check (status in ('draft','live','paused')), -- guests see live homes only
   data jsonb not null,                                            -- rates, terms and the details guests read. All public once live.
   direct_pct numeric(5,2) not null default 0 check (direct_pct between 0 and 100),   -- our fee on stays booked here
-  channel_pct numeric(5,2) not null default 0 check (channel_pct between 0 and 100), -- our fee on stays from other platforms
   stripe_account text,
   payouts_on boolean not null default false,                      -- Stripe says this owner's bank can be paid
   created_at timestamptz not null default now()
@@ -39,7 +38,7 @@ select 'medano-residence', 'live', jsonb_build_object('home', '{ "property": "on
 drop table public.settings cascade;
 
 alter table public.bookings add home uuid references public.homes (id) on delete restrict,
-  add our_pct numeric(5,2) not null default 0 check (our_pct between 0 and 100), -- our fee when this stay was booked
+  add our_pct numeric(5,2) not null default 0 check (our_pct between 0 and 100), -- our fee when this stay was booked. Always 0 on stays from other platforms.
   add refunded_at timestamptz,                                                     -- we sent a cancelled stay's card payment back; only we can say so
   add card_paid numeric(12,2) not null default 0,                                 -- what Stripe collected; owners cannot edit it
   add guest_key uuid not null unique default gen_random_uuid();                   -- opens the guest's own page, so it is only for that guest
@@ -74,8 +73,8 @@ create table public.payouts (
 create function public.guard_home() returns trigger language plpgsql security definer set search_path = public as $$
 begin
   if is_us() then return new; end if;
-  if (new.id, new.slug, new.status, new.direct_pct, new.channel_pct, new.stripe_account, new.payouts_on, new.data->'instantBook')
-     is distinct from (old.id, old.slug, old.status, old.direct_pct, old.channel_pct, old.stripe_account, old.payouts_on, old.data->'instantBook') then
+  if (new.id, new.slug, new.status, new.direct_pct, new.stripe_account, new.payouts_on, new.data->'instantBook')
+     is distinct from (old.id, old.slug, old.status, old.direct_pct, old.stripe_account, old.payouts_on, old.data->'instantBook') then
     raise exception 'Only our team can change that.';
   end if;
   return new;
@@ -86,7 +85,7 @@ create function public.guard_booking() returns trigger language plpgsql security
 begin
   if new.channel is not null and not exists (select 1 from channels c where c.id = new.channel and c.home = new.home) then raise exception 'That channel belongs to another home.'; end if;
   if tg_op = 'INSERT' then
-    select case when new.channel is null then direct_pct else channel_pct end into new.our_pct from homes where id = new.home;
+    select case when new.channel is null then direct_pct else 0 end into new.our_pct from homes where id = new.home;
     if not is_us() then new.card_paid := 0; new.stripe_session := null; new.refunded_at := null; end if;
     return new;
   end if;
@@ -95,7 +94,7 @@ begin
   if not is_us() then new.card_paid := old.card_paid; new.stripe_session := old.stripe_session; new.refunded_at := old.refunded_at; new.our_pct := old.our_pct; end if;
   if new.channel is distinct from old.channel then
     if old.card_paid > 0 then raise exception 'This stay was paid here, so its source cannot change.'; end if;
-    select case when new.channel is null then direct_pct else channel_pct end into new.our_pct from homes where id = new.home;
+    select case when new.channel is null then direct_pct else 0 end into new.our_pct from homes where id = new.home;
   end if;
   return new;
 end $$;

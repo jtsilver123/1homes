@@ -20,7 +20,7 @@ export const requestsOf = (l: Booking[]) => l.filter(b => b.status === 'request'
 export const clashesOf = (l: Booking[]) => l.filter(b => b.status === 'conflict');
 export const keeps = (mine: boolean) => mine ? 'you keep' : 'owner keeps';
 /** Whether we take a fee here. Without one, it is left out of every breakdown. */
-export const hasFee = (h: HomeRow, l: Pick<Booking, 'our_pct'>[] = []) => +h.direct_pct > 0 || +h.channel_pct > 0 || l.some(b => b.our_pct > 0);
+export const hasFee = (h: HomeRow, l: Pick<Booking, 'our_pct'>[] = []) => +h.direct_pct > 0 || l.some(b => b.our_pct > 0);
 /** A timestamp as the day it was in Cabo. */
 export const day = (at: string) => fmt(add(new Date(Date.parse(at) - 7 * 36e5).toISOString().slice(0, 10), 0), { month: 'short', day: 'numeric', year: 'numeric' });
 

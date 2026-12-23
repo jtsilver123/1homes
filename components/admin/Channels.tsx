@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { usd } from '@/lib/format';
-import { channelFee, kept, ourFee } from '@/lib/money';
+import { channelFee, kept } from '@/lib/money';
 import { exportUrl, store } from '@/lib/store';
 import type { Channel, ChannelInput } from '@/lib/types';
 import { GENERAL, GUIDES } from './guides';
@@ -25,14 +25,14 @@ export function Channels({ home, mine, channels, settings, act, say }: ViewProps
   return <>
     <div className="mh"><h2>Booking sites</h2><button onClick={sync} disabled={busy}>{busy ? 'Checking…' : 'Check for new bookings'}</button></div>
     <p className="lead">Connect Airbnb, Vrbo and others here. A stay booked on one closes those dates on the rest. Other sites can take a few hours to catch up. If you turn a site off, it shows every date as taken.</p>
-    {channels.map(c => <ChannelCard key={c.id} c={c} example={{ total: settings.baseRate * 5, our_pct: home.channel_pct }} keeps={keeps(mine)} act={act} say={say} />)}
+    {channels.map(c => <ChannelCard key={c.id} c={c} total={settings.baseRate * 5} keeps={keeps(mine)} act={act} say={say} />)}
     {!more ? <button className="ghost" onClick={() => setMore(true)}>Add another booking site</button> :
     <form className="card" onSubmit={addChannel}><h3>Add a booking site</h3><div className="f" style={{ marginTop: 12 }}><label>Name<input name="name" maxLength={60} required placeholder="Booking.com" /></label></div><div className="acts" style={{ marginTop: 12 }}><button>Add</button></div></form>}
   </>;
 }
 
-function ChannelCard({ c, example, keeps, act, say }: { c: Channel; example: { total: number; our_pct: number }; keeps: string } & Pick<ViewProps, 'act' | 'say'>) {
-  const link = exportUrl(c), guide = GUIDES[c.name] ?? GENERAL, stay = { ...example, fee_pct: c.fee ?? 0 };
+function ChannelCard({ c, total, keeps, act, say }: { c: Channel; total: number; keeps: string } & Pick<ViewProps, 'act' | 'say'>) {
+  const link = exportUrl(c), guide = GUIDES[c.name] ?? GENERAL, stay = { total, our_pct: 0, fee_pct: c.fee ?? 0 };
   const [bad, setBad] = useState(''), [busy, setBusy] = useState(false);
   const save = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault(); setBad('');
@@ -55,7 +55,7 @@ function ChannelCard({ c, example, keeps, act, say }: { c: Channel; example: { t
   return <form className="card" onSubmit={save}>
     <div className="hd"><h3><Badge name={c.name} /></h3><label className="sw"><input type="checkbox" name="live" key={String(c.live)} defaultChecked={c.live} aria-label={c.kind === 'manual' ? `Using ${c.name}` : `${c.name}, open for booking`} onChange={e => turn(e.currentTarget.checked)} />{c.live ? 'On' : 'Off'}</label></div>
     {c.note && <p style={{ marginBottom: 12 }}>{c.note}</p>}
-    <p>{c.fee == null ? `Add the fee to see what ${keeps === 'you keep' ? keeps : 'the ' + keeps}.` : `On a 5-night ${usd(stay.total)} stay, the platform takes ${usd(channelFee(stay))}${stay.our_pct ? `, our fee is ${usd(ourFee(stay))}` : ''} and ${keeps === 'you keep' ? keeps : 'the ' + keeps} ${usd(kept(stay))}.`}</p>
+    <p>{c.fee == null ? `Add the fee to see what ${keeps === 'you keep' ? keeps : 'the ' + keeps}.` : `On a 5-night ${usd(stay.total)} stay, the platform takes ${usd(channelFee(stay))}, we take nothing and ${keeps === 'you keep' ? keeps : 'the ' + keeps} ${usd(kept(stay))}.`}</p>
     {c.kind === 'calendar' && <p className="small">{!c.import_url ? 'Calendar not connected yet' : c.last_error ? 'We could not read its calendar' : c.last_sync ? 'Calendar connected' : 'Calendar link saved, not checked yet'}{c.live ? '' : '. Turned off, so it shows every date as taken'}</p>}
     <details open={!!(c.import_url || c.last_error)}><summary>{c.kind === 'calendar' ? 'Connect the calendar, fee and links' : 'Fee and link'}</summary>
       {c.kind === 'calendar' && <ol className="how">

@@ -13,8 +13,8 @@ Object.assign(process.env, { NEXT_PUBLIC_SUPABASE_URL: 'https://db', NEXT_PUBLIC
 const post = (headers = {}, body = '{}') => new Request('https://site/x', { method: 'POST', headers, body });
 const OWNER = { authorization: 'Bearer owner' };
 const HOME = id(10), STAY = id(11);
-const home = { id: HOME, slug: 'x', status: 'live', data: { ...SAMPLE, contactEmail: 'hello@home.example' }, direct_pct: 10, channel_pct: 10 };
-const stay = { id: STAY, home: HOME, status: 'confirmed', checkin: '2027-03-01', checkout: '2027-03-08', guests: 4, name: 'Ana Guest', email: 'ana@guest.example', phone: '555-0100', message: 'Is there a crib?', notes: '', total: 7000, paid: 0, channel: 'c1', fee_pct: 10, our_pct: 10 };
+const home = { id: HOME, slug: 'x', status: 'live', data: { ...SAMPLE, contactEmail: 'hello@home.example' }, direct_pct: 10 };
+const stay = { id: STAY, home: HOME, status: 'confirmed', checkin: '2027-03-01', checkout: '2027-03-08', guests: 4, name: 'Ana Guest', email: 'ana@guest.example', phone: '555-0100', message: 'Is there a crib?', notes: '', total: 7000, paid: 0, channel: 'c1', fee_pct: 10, our_pct: 0 };
 
 /** A small stand-in: owner check, site, owners, one stay. */
 function world(t, { booking = stay, contactEmail = 'hello@home.example', other = () => new Response(null, { status: 204 }) } = {}) {
@@ -140,7 +140,7 @@ test('AI help: owners only, and contact details and calendar links never leave',
   assert.equal(body, undefined);
   assert.deepEqual(await (await assist(post(OWNER, ask))).json(), { text: 'Busy.' });
   assert.match(body, /crib/);
-  assert.match(body, /\\"kept\\":5600/);
+  assert.match(body, /\\"kept\\":6300/);
   assert.doesNotMatch(body, /ana@guest|555-0100|secret-calendar|secret-key|hello@home/);
   assert.equal(headers.get('authorization'), 'Bearer key');
   assert.equal((await assist(post(OWNER, JSON.stringify({ home: HOME, id: 'nope' })))).status, 404);

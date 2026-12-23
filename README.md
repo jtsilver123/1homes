@@ -103,7 +103,6 @@ Each channel card in the admin has its steps. In short: paste the channel's iCal
 ## Not built yet
 
 - Pushing prices or listings to channels, which needs a channel manager.
-- Collecting our fee on stays booked on other platforms.
 
 ### Owners' own assistants
 

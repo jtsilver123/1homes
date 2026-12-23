@@ -9,7 +9,7 @@ import type { Connected } from '../assistants.ts';
 import type { Store } from './index.ts';
 
 interface Data { assistants?: Connected[]; homes: HomeRow[]; owners: Owner[]; payouts: Payout[]; applications: Application[]; guides: Record<string, Guide>; invites: Invite[]; channels: Channel[]; bookings: Booking[]; tasks: Task[]; done: Done[]; hushed: { home: string; key: string; until: string }[]; credits: Credit[]; terms: number | null }
-const KEY = 'homes-demo-6';
+const KEY = 'homes-demo-7';
 let mem: Data | undefined;
 
 /** Who is looking at the preview: us, an owner who is not a Superadmin, or nobody signed in. */
@@ -24,7 +24,7 @@ const taken = (s: Status) => s === 'hold' || s === 'confirmed' || s === 'blocked
 
 function seed(): Data {
   const S = { ...structuredClone(SAMPLE), payOnline: true, advisorPct: 10 }, day = (n: number) => add(today(), n);
-  const home = (id: string, slug: string, data: HomeRow['data'], payouts_on: boolean, status: HomeRow['status'] = 'live'): HomeRow => ({ id, slug, status, data, direct_pct: 10, channel_pct: 10, stripe_account: null, payouts_on, created_at: id });
+  const home = (id: string, slug: string, data: HomeRow['data'], payouts_on: boolean, status: HomeRow['status'] = 'live'): HomeRow => ({ id, slug, status, data, direct_pct: 10, stripe_account: null, payouts_on, created_at: id });
   const homes = [home('h1', 'medano-residence', S, true), home('h2', 'sample-hacienda', { ...S, baseRate: 4200, cleaningFee: 600, minNights: 4, maxGuests: 10, seasons: [], home: { property: 'hacienda',
     name: 'Sample Hacienda', area: 'Cabo San Lucas', headline: 'A sample home, to show the Hacienda side', tagline: 'Not a real place. It is here so you can see how a Hacienda home will feel.',
     intro: 'Every detail here is made up. The first real Hacienda home brings its own photos and words.', bedrooms: 5, bedCount: 5, bathrooms: 5.5, beds: 'Five king bedrooms.', arrival: 'Check in from 4 pm, check out by 11 am.', photos: [],
@@ -44,7 +44,7 @@ function seed(): Data {
   const b = (status: Status, a: number, n: number, name: string, channel: string | null, paid: boolean, message = '', at = 'h1'): Booking => {
     const total = status === 'blocked' ? 0 : quote(free, day(a), day(a + n), 4, day(-30)).total ?? 0;
     const card = paid && !channel ? total : 0;
-    return { id: uid(), home: at, status, checkin: day(a), checkout: day(a + n), guests: 4, name, email: status === 'blocked' ? '' : name.split(' ')[0].toLowerCase() + '@example.com', phone: '', message, notes: '', total, paid: paid ? total : 0, channel, fee_pct: channels.find(c => c.id === channel)?.fee ?? 0, our_pct: status === 'blocked' ? 0 : 10, card_paid: card, created_at: new Date().toISOString(), guest_key: channel || status === 'blocked' ? uid() : `sample-${name.split(' ')[0].toLowerCase()}`, trip: name === 'Dana Whitlock' ? { arriving: 'AA 1385, lands 1:40 pm', occasion: 'Our tenth anniversary', wishes: 'A quiet table for two on the first night would be lovely.' } : {} };
+    return { id: uid(), home: at, status, checkin: day(a), checkout: day(a + n), guests: 4, name, email: status === 'blocked' ? '' : name.split(' ')[0].toLowerCase() + '@example.com', phone: '', message, notes: '', total, paid: paid ? total : 0, channel, fee_pct: channels.find(c => c.id === channel)?.fee ?? 0, our_pct: channel || status === 'blocked' ? 0 : 10, card_paid: card, created_at: new Date().toISOString(), guest_key: channel || status === 'blocked' ? uid() : `sample-${name.split(' ')[0].toLowerCase()}`, trip: name === 'Dana Whitlock' ? { arriving: 'AA 1385, lands 1:40 pm', occasion: 'Our tenth anniversary', wishes: 'A quiet table for two on the first night would be lovely.' } : {} };
   };
   const jobs: [string, Task['anchor'], number][] = [
     ['Send arrival details to the guest', 'checkin', -7], ['Book the cleaner for departure day', 'checkin', -7], ['Check the home, pool and air conditioning', 'checkin', -1], ['Stock water, coffee and toiletries', 'checkin', -1],
@@ -144,7 +144,7 @@ export const demoStore: Store = {
   async addHome(name, slug) {
     const d = load(), id = uid(), from = (x: { home: string }) => x.home === 'h2';
     if (d.homes.some(h => h.slug === slug)) throw new Error('Another home already uses that web address.');
-    d.homes.push({ id, slug, status: 'draft', direct_pct: 0, channel_pct: 0, stripe_account: null, payouts_on: false, created_at: new Date().toISOString(),
+    d.homes.push({ id, slug, status: 'draft', direct_pct: 0, stripe_account: null, payouts_on: false, created_at: new Date().toISOString(),
       data: { ...SAMPLE, baseRate: 1000, cleaningFee: 300, minNights: 3, maxGuests: 6, seasons: [], cancellation: '', home: { name } } });
     d.channels.push(...d.channels.filter(from).map(c => ({ ...c, id: uid(), home: id, live: false, export_key: uid() })));
     d.tasks.push(...d.tasks.filter(from).map(t => ({ ...t, id: uid(), home: id }))); save();
@@ -161,7 +161,7 @@ export const demoStore: Store = {
   async list(home) { const old = add(today(), -14), year = yearOf(today()); return structuredClone(load().bookings.filter(b => home ? b.home === home : b.checkin >= year || b.checkout >= old || b.card_paid > 0)); },
   async update(id, p, was) { const d = load(), i = d.bookings.findIndex(b => b.id === id); if (was && d.bookings[i].status !== was) throw new Error('This was already answered. Here is how it stands now.'); const n = { ...d.bookings[i], ...p }; clash(n); d.bookings[i] = n; save(); },
   async scheduleLink(home, fresh) { return `sample-${home}${fresh ? '-new' : ''}`; },
-  async insert(b) { const h = load().homes.find(h => h.id === b.home)!, n: Booking = { id: uid(), message: '', card_paid: 0, our_pct: b.channel ? h.channel_pct : h.direct_pct, created_at: new Date().toISOString(), guest_key: uid(), trip: {}, ...b }; clash(n); load().bookings.push(n); save(); return n.id; },
+  async insert(b) { const h = load().homes.find(h => h.id === b.home)!, n: Booking = { id: uid(), message: '', card_paid: 0, our_pct: b.channel ? 0 : h.direct_pct, created_at: new Date().toISOString(), guest_key: uid(), trip: {}, ...b }; clash(n); load().bookings.push(n); save(); return n.id; },
   async channels(home) { return structuredClone(load().channels.filter(x => !home || x.home === home)); },
   async updateChannel(id, p) { Object.assign(load().channels.find(c => c.id === id)!, p); save(); },
   async addChannel(home, name) {

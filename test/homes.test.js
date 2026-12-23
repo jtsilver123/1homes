@@ -16,7 +16,7 @@ async function world() {
   const { db, as } = await database({ people, team: [us] });
   const first = (await db.query('select id from homes')).rows[0].id;
   const second = (await as('authenticated', us, `select add_home('Second', 'second') h`))[0].h;
-  await db.query(`update homes set status = 'live', direct_pct = 8, channel_pct = 15`);
+  await db.query(`update homes set status = 'live', direct_pct = 8`);
   await db.query(`insert into owners values ($1, 'ana@x.com'), ($2, 'ben@x.com')`, [first, second]);
   const stay = async (home, a, b, x = '') => (await as('service_role', null, `insert into bookings (home, status, checkin, checkout, name, total${x && ', channel'}) values ($1, 'confirmed', $2, $3, 'Guest', 1000${x && `, '${x}'`}) returning id`, [home, D(a), D(b)]))[0].id;
   return { db, as, first, second, stay };
@@ -66,7 +66,7 @@ test('owners cannot make themselves owners, go live, or touch fees and card mone
   assert.equal((await A('delete from owners returning home')).length, 0);
   await assert.rejects(A(`insert into admins values ($1)`, [ana]), /permission denied|row-level security/);
   await assert.rejects(A(`select add_home('Mine', 'mine')`), /Only our team/);
-  for (const set of [`status = 'paused'`, `slug = 'new'`, 'direct_pct = 0', 'channel_pct = 0', `stripe_account = 'acct_x'`, 'payouts_on = true', `data = data || '{"instantBook":true}'`]) await assert.rejects(A(`update homes set ${set}`), /Only our team/, set);
+  for (const set of [`status = 'paused'`, `slug = 'new'`, 'direct_pct = 0', `stripe_account = 'acct_x'`, 'payouts_on = true', `data = data || '{"instantBook":true}'`]) await assert.rejects(A(`update homes set ${set}`), /Only our team/, set);
   assert.equal((await A(`update homes set data = data || '{"baseRate":999}' returning id`)).length, 1);
   await A(`update bookings set our_pct = 0, card_paid = 5000, stripe_session = 'cs_x' where id = $1`, [b]);
   const row = (await A('select our_pct, card_paid, stripe_session from bookings where id = $1', [b]))[0];
@@ -77,12 +77,12 @@ test('owners cannot make themselves owners, go live, or touch fees and card mone
   await assert.rejects(A(`insert into payouts values ('${b}', '${first}', 1, 0, 0, 1, 't')`), /permission denied/);
 });
 
-test('our fee is fixed when a stay is booked, by where it came from', async () => {
+test('our fee is fixed when a stay is booked, and stays from other platforms are free', async () => {
   const { as, first, stay } = await world(), channel = (await as('service_role', null, 'select id from channels where home = $1 order by sort limit 1', [first]))[0].id;
   const direct = await stay(first, 20, 24), air = await stay(first, 30, 34, channel);
-  await as('authenticated', us, 'update homes set direct_pct = 50, channel_pct = 50');
+  await as('authenticated', us, 'update homes set direct_pct = 50');
   const pct = async b => +(await as('service_role', null, 'select our_pct from bookings where id = $1', [b]))[0].our_pct;
-  assert.deepEqual([await pct(direct), await pct(air)], [8, 15]);
+  assert.deepEqual([await pct(direct), await pct(air)], [8, 0]); // other platforms are free
 });
 
 test('guests see live homes only, and no fees or guests', async () => {
