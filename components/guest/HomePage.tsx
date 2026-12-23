@@ -2,7 +2,7 @@
 import Link from 'next/link';
 import { useEffect, type CSSProperties, type ReactNode } from 'react';
 import { usd } from '@/lib/format';
-import { amenitiesOf, homesAt } from '@/lib/properties';
+import { amenitiesOf, homesAt, isShared } from '@/lib/properties';
 import { factsOf, homeOf } from '@/lib/site';
 import type { Shot, SiteData } from '@/lib/types';
 import { Booking } from './Booking';
@@ -19,14 +19,24 @@ const Next = ({ to, name }: { to: string; name: string }) => <Link className="on
 
 /** One home, a page at a time. Without `page`, its front. */
 export function HomePage({ site, sites, page }: { site: SiteData; sites: SiteData[]; page?: PageId }) {
-  const { settings: S } = site, h = homeOf(S), place = placeOf(site), [cover, ...rest] = h.photos, facts = factsOf(S), many = homesAt(sites, place).length > 1;
-  const find = (r: RegExp) => rest.find(p => r.test(p.name)) ?? rest[0], view = rest.find(p => /terrace|balcony|patio|beach/i.test(p.name)), may = amenitiesOf(h), cabo = caboOf(place, sites), to = (p: PageId) => pageOf(site, p);
+  const { settings: S } = site, h = homeOf(S), place = placeOf(site), own = h.photos.filter(p => !isShared(p)), [cover, ...rest] = own.length ? own : h.photos, facts = factsOf(S), many = homesAt(sites, place).length > 1;
+  const find = (r: RegExp) => rest.find(p => r.test(p.name)) ?? rest[0], view = h.photos.find(isShared), may = amenitiesOf(h), cabo = caboOf(place, sites), to = (p: PageId) => pageOf(site, p);
 
   useEffect(() => { if (page !== 'book') keepStay(site.id); }, [page, site.id]);
 
+  // Once the front has loaded, fetch the rooms' photos quietly, so they are there when the visitor walks in. Not on a data-saving connection.
+  const ahead = page ? '' : own.map(p => p.src).join('\n');
+  useEffect(() => {
+    if (!ahead || (navigator as { connection?: { saveData?: boolean } }).connection?.saveData) return;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const go = () => { timer = setTimeout(() => ahead.split('\n').forEach(src => { const i = new Image(); i.fetchPriority = 'low'; i.src = src; }), 600); };
+    if (document.readyState === 'complete') go(); else addEventListener('load', go, { once: true });
+    return () => { clearTimeout(timer); removeEventListener('load', go); };
+  }, [ahead]);
+
   const pages: Record<PageId, () => ReactNode> = {
     rooms: () => <><Title over={h.name}>The rooms</Title>
-      {rest.length ? <Rooms shots={h.photos} /> : <section className="band slim"><div className="in"><p>Photos are on their way.</p></div></section>}
+      {rest.length ? <Rooms shots={own} /> : <section className="band slim"><div className="in"><p>Photos are on their way.</p></div></section>}
       {(h.inside || h.beds) && <section className="band with"><div className="in"><div><h2>Private to you</h2><dl><Rows rows={[['Beds', h.beds], ['In the home', h.inside]]} /></dl></div></div></section>}
       <Next to={to('building')} name="Pools and building" /></>,
     building: () => <><Title over={h.name}>Pools and building</Title>
@@ -48,8 +58,8 @@ export function HomePage({ site, sites, page }: { site: SiteData; sites: SiteDat
           {!!facts.length && <dl className="facts" style={{ '--n': facts.length } as CSSProperties}>{facts.map(([n, w]) => <div key={w}><dt>{w}</dt><dd>{n}</dd></div>)}</dl>}
         </div></section>
         <section className="doors" aria-label="Look around">
-          <Door to={to('rooms')} name="The rooms" text={h.photos.length ? `${h.photos.length} photos` : h.beds} shot={find(/king|bed/i)} />
-          <Door to={to('building')} name="Pools and building" text="What you can use" shot={find(/pool/i)} />
+          <Door to={to('rooms')} name="The rooms" text={own.length ? `${own.length} photos` : h.beds} shot={find(/king|bed/i)} />
+          <Door to={to('building')} name="Pools and building" text="What you can use" shot={view} />
           <Door to={cabo} name="Cabo" text="What to do, and when to come" shot={{ id: 'arch', name: 'The arch', text: '', src: '/cabo/arch.webp' }} />
         </section></>}
     </Page>

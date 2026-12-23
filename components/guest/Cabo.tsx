@@ -1,5 +1,6 @@
 'use client';
 import { SIGHTS, YEAR } from '@/lib/cabo';
+import { softly } from './Frame';
 
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 
@@ -9,7 +10,7 @@ export function Cabo() {
     <h2 className="g-vh">What to see</h2>
     <div className="sights">{SIGHTS.map(s => <article key={s.name} className={s.photo ? 'has' : ''}>
       {s.photo && <figure>
-        <div className="frame"><img className="ph" src={s.photo.src} width={s.photo.w} height={s.photo.h} alt={s.photo.alt} loading="lazy" decoding="async" /></div>
+        <div className="frame"><img className="ph" src={s.photo.src} width={s.photo.w} height={s.photo.h} alt={s.photo.alt} loading="lazy" decoding="async" style={softly(s.photo.src)} /></div>
         <figcaption>Photo: <a href={s.photo.page}>{s.photo.by}</a>, <a href={s.photo.licenceUrl} rel="license">{s.photo.licence}</a>, {s.photo.changes}</figcaption>
       </figure>}
       <div><h3>{s.name}</h3><p>{s.text}</p></div>

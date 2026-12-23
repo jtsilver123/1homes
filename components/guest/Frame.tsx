@@ -4,12 +4,15 @@ import { usePathname } from 'next/navigation';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { placesOf, type Property, type PropertyId } from '@/lib/properties';
 import { BRAND } from '@/lib/site';
+import { SOFT } from '@/lib/soft';
 import { store } from '@/lib/store';
 import type { Shot, SiteData } from '@/lib/types';
 
+/** A soft preview behind a photo until it arrives. */
+export const softly = (src: string) => SOFT[src] ? { backgroundImage: `url(${SOFT[src]})` } : undefined;
 /** A home's photo, or a plain linen block until there is one. */
 export const Photo = ({ shot, eager, alt }: { shot?: Shot; eager?: boolean; alt?: string }) => shot?.src
-  ? <img className="ph" src={shot.src} alt={alt ?? shot.name} loading={eager ? 'eager' : 'lazy'} fetchPriority={eager ? 'high' : undefined} decoding="async" />
+  ? <img className="ph" src={shot.src} alt={alt ?? shot.name} loading={eager ? 'eager' : 'lazy'} fetchPriority={eager ? 'high' : undefined} decoding="async" style={softly(shot.src)} />
   : <div className="ph blank" />;
 
 /** The colours and mood of one property. They reach everything inside. */

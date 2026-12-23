@@ -20,3 +20,5 @@ export const homesAt = <T extends Placed>(sites: T[], p?: Property) => sites.fil
 export const placesOf = (sites: Placed[]) => PROPERTIES.filter(p => homesAt(sites, p).length);
 /** Where a home lives: its property's front page while it is the only one there, or its own page. */
 export const pathOf = (s: SiteData, sites: SiteData[]) => homesAt(sites, at(s)).length > 1 ? `/homes/${s.slug}` : placesOf(sites).length > 1 ? at(s).path : '/';
+/** Photos of what is shared with the building. Everything else in a home's photos, its own pool and terrace included, is private and belongs with the rooms. */
+export const isShared = (p: { name: string }) => /\b(shared|building|beach club|lobby|gym|spa)\b/i.test(p.name);

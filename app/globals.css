@@ -28,7 +28,7 @@ label > * { margin-top: 4px; }
 :focus-visible { outline: 3px solid var(--sea); outline-offset: 2px; }
 .err { color: #9d2b16; }
 .small { font-size: 15px; color: var(--mute); }
-.ph { display: block; width: 100%; height: 100%; object-fit: cover; }
+.ph { display: block; width: 100%; height: 100%; object-fit: cover; background: #d9cfbf center / cover; }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }

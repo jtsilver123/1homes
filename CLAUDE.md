@@ -18,6 +18,7 @@ This repo is public. Keep addresses, guest details, keys, real calendar links an
 - Homes at two properties: 1 Homes, and Hacienda Beach Club & Residences. Each side of the site, and each owner's admin, has its own look (`lib/properties.ts`, `[data-at]` in `app/guest.css`, `[data-property]` in `app/admin/admin.css`). The looks are ours: name the property in plain text, never use its logo, photos or branding, and keep the "not affiliated" line in the footer.
 - Guests start on 1 Homes. The toggle to Hacienda appears by itself once a home on each side is live.
 - What a guest may use is set per property. 1 Homes guests: 1 Homes' pools and beach, and Hacienda's spa and gym. Hacienda guests: Hacienda's pool, beach, spa and gym.
+- A home's own plunge pool and terrace are private: show them with the rooms, never under Pools and building. Only photos named as shared (such as "Shared pool") go there.
 - Each part of a home is its own page (`/homes/<name>/rooms`, `/building`, `/book`) and Cabo has `/cabo`, not one long scroll. Every page leads on to the next and to booking.
 - Shapes are soft: pill buttons, rounded cards, arches on the Hacienda side. Small interactions should mean something, such as the calendar's ribbon of nights, and stop when the visitor asks for less motion.
 - Guests want to book fast, understand everything and feel expected. A confirmed or requested stay has a private page at `/stay/<key>`; door codes and similar show there only near arrival.

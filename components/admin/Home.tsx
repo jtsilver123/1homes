@@ -101,7 +101,7 @@ function Photos({ home, photos, act, say }: { photos: Shot[] } & Pick<ViewProps,
   const pick = (label: string, go: (l: File[]) => void, many = false, say?: string, kind = 'ghost') => <label className={`btn file ${kind} ${busy ? 'off' : ''}`}>{label}<input type="file" accept="image/*" multiple={many} aria-label={say} disabled={!!busy} onChange={e => { const l = [...e.target.files ?? []]; e.target.value = ''; if (l.length) go(l); }} /></label>;
   return <>
     <div className="mh"><h2>Photos</h2><span className="small" role="status">{busy}</span>{pick('Add photos', add, true, undefined, '')}</div>
-    <p className="lead">The first photo is the cover. Wide photos in natural light work best. Names and descriptions save when you leave the box.</p>
+    <p className="lead">The first photo is the cover. Wide photos in natural light work best. Names and descriptions save when you leave the box. For a photo of the building or its pools, start the name with “Shared”, such as “Shared pool”: guests then see it under Pools and building, not with your rooms.</p>
     {shown.length ? <ol className="shots" ref={list}>{shown.map((x, i) => { const n = x.name || `photo ${i + 1}`; return <li className="card" key={x.id} data-id={x.id}>
       <div className="cover"><img src={x.src} alt={x.name || `Photo ${i + 1}, not named yet`} loading="lazy" />{i === 0 && <span className="pill live">Cover</span>}</div>
       <label>Name<input maxLength={60} placeholder="Terrace" defaultValue={x.name} onBlur={e => { const v = e.target.value.trim(); if (v !== x.name) edit(x.id, { name: v }, 'Name saved'); }} /></label>

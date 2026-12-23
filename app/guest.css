@@ -235,6 +235,7 @@ figcaption a { text-underline-offset: 3px; text-decoration-color: #9a9184; }
 .doors { display: flex; gap: 14px; padding: 0 max(3vw, 14px) clamp(56px, 7vw, 104px); }
 .door { flex: 1 1 0; height: clamp(380px, 46vw, 660px); position: relative; overflow: hidden; border-radius: calc(var(--r) + 10px); color: #fff; text-decoration: none; display: flex; align-items: end; background: var(--wood); transition: flex-grow .8s var(--ease); }
 .door .ph { position: absolute; inset: 0; }
+.door.bare .ph { background: repeating-radial-gradient(circle at 50% 34%, #ffffff17 0 1.5px, #0000 1.5px 26px), linear-gradient(160deg, #6f9190, #2f4d4f); }
 .door::after { content: ''; position: absolute; inset: 40% 0 0; background: linear-gradient(#0000, #14110ed9); }
 .door span { position: relative; z-index: 1; display: grid; padding: clamp(20px, 2.4vw, 36px); }
 .door b { font-weight: 400; font-size: clamp(23px, 2.1vw, 32px); line-height: 1.2; }
