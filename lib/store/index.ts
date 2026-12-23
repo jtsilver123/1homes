@@ -1,6 +1,6 @@
 // One data interface for the site and admin: Supabase when connected, this browser when not.
 import type { Room } from '../site.ts';
-import type { Booking, BookingInput, Channel, ChannelInput, Settings, SiteData, StayRequest, StayResult, SyncResult } from '../types.ts';
+import type { Booking, BookingInput, Channel, ChannelInput, Done, Settings, SiteData, StayRequest, StayResult, SyncResult, Task } from '../types.ts';
 import { demoStore } from './demo.ts';
 import { remoteStore } from './remote.ts';
 
@@ -18,6 +18,11 @@ export interface Store {
   channels(): Promise<Channel[]>;
   updateChannel(id: string, p: ChannelInput): Promise<void>;
   addChannel(name: string): Promise<void>;
+  tasks(): Promise<Task[]>;
+  done(): Promise<Done[]>;
+  addTask(t: Omit<Task, 'id'>): Promise<void>;
+  removeTask(id: string): Promise<void>;
+  tick(booking: string, task: string, on: boolean): Promise<void>;
   sync(): Promise<SyncResult[]>;
   /** Emails the guest that their stay is confirmed. False when there is nothing to send it with. */
   notify(id: string): Promise<boolean>;

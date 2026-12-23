@@ -45,7 +45,7 @@ function ChannelCard({ c, example, act, say }: { c: Channel; example: number } &
     {c.kind === 'calendar' && <p className="small">{c.import_url ? 'Calendar connected' : 'Calendar not connected yet'}{c.live ? '' : '. Switched off, so it sees every date as taken'}</p>}
     <details open={!!(c.import_url || c.last_error)}><summary>{c.kind === 'calendar' ? 'Connect the calendar, fee and links' : 'Fee and link'}</summary>
       {c.kind === 'calendar' && <ol className="how">
-        <li>List the home on {c.name}. The Home page here has text you can paste.</li>
+        <li>{guide.start ?? `Create an owner account on ${c.name} and list the home.`} The Home page here has text you can paste.{guide.join && <> <a href={guide.join} target="_blank" rel="noopener">Start on {c.name}</a></>}</li>
         <li>{guide.theirs} Paste it below as their calendar link, then save.</li>
         <li>Copy your calendar link below. {guide.ours}</li>
         <li>Switch on Open for booking above, then choose Sync now.</li>

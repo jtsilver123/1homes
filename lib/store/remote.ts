@@ -1,5 +1,5 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
-import type { Booking, Channel, SiteData, StayResult, SyncResult } from '../types.ts';
+import type { Booking, Channel, Done, SiteData, StayResult, SyncResult, Task } from '../types.ts';
 import { shrink } from '../image.ts';
 import type { Store } from './index.ts';
 
@@ -54,6 +54,12 @@ export const remoteStore: Store = {
   channels: () => run<Channel[]>(c => c.from('channels').select('*').order('sort').order('name')),
   updateChannel: (id, p) => one(c => c.from('channels').update(p).eq('id', id).select('id')),
   addChannel: name => one(c => c.from('channels').insert({ name, sort: 99 }).select('id')),
+  tasks: () => run<Task[]>(c => c.from('tasks').select('*').order('sort')),
+  done: () => run<Done[]>(c => c.from('task_done').select('booking,task').order('done_at', { ascending: false }).limit(1000)),
+  addTask: t => one(c => c.from('tasks').insert(t).select('id')),
+  removeTask: id => one(c => c.from('tasks').delete().eq('id', id).select('id')),
+  // Ticking twice, or unticking what is already clear, is fine: both leave it as asked.
+  tick: async (booking, task, on) => { await run(c => on ? c.from('task_done').upsert({ booking, task }, { ignoreDuplicates: true }) : c.from('task_done').delete().eq('booking', booking).eq('task', task)); },
   sync: () => asOwner<SyncResult[]>('/api/sync', {}),
   notify: async id => (await asOwner<{ sent: boolean }>('/api/notify', { id })).sent,
   assist: async q => (await asOwner<{ text: string }>('/api/assist', q)).text,

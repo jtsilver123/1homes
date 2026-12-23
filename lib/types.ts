@@ -24,6 +24,10 @@ export interface Channel {
 }
 export type ChannelInput = Partial<Pick<Channel, 'live' | 'fee' | 'listing_url' | 'import_url'>>;
 
+/** A job every sold stay needs, due some days before or after arrival or departure. */
+export interface Task { id: string; name: string; anchor: 'checkin' | 'checkout'; days: number; sort: number }
+export interface Done { booking: string; task: string }
+
 export interface StayRequest { checkin: string; checkout: string; guests: number; name: string; email: string; phone: string; message: string }
 export interface StayResult { total?: number; url?: string }
 export interface SyncResult { name: string; ok: boolean; error?: string }

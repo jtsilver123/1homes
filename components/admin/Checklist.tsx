@@ -1,0 +1,65 @@
+import { useState, type FormEvent, type ReactNode } from 'react';
+import { WHEN, dueNow, jobs, whenKey, whenLabel, type Job } from '@/lib/checklist';
+import { fmt } from '@/lib/format';
+import { add, today } from '@/lib/pricing';
+import { store } from '@/lib/store';
+import type { Booking, Task } from '@/lib/types';
+import { Badge, dates, sourceOf, type ViewProps } from './shared';
+
+type Tick = Pick<ViewProps, 'act' | 'channels'>;
+
+export function Checklist({ bookings, channels, tasks, done, act, edit }: ViewProps) {
+  const now = today(), all = jobs(bookings, tasks, done), late = dueNow(all, now);
+  const soon = all.filter(j => j.due > now && j.due <= add(now, 14)), ticked = all.filter(j => j.done && j.due <= now && j.booking.checkout >= add(now, -14));
+  const group = (title: string, list: Job[], empty?: string) => (list.length > 0 || empty) && <><h2>{title}</h2>
+    {list.length ? <div className="todo">{list.map(j => <Item key={j.booking.id + j.task.id} j={j} now={now} act={act} channels={channels} open={() => edit(j.booking)} />)}</div> : <p>{empty}</p>}</>;
+  const addTask = async (e: FormEvent<HTMLFormElement>) => {
+    e.preventDefault(); const f = e.currentTarget, d = new FormData(f), [anchor, days] = String(d.get('when')).split(':');
+    if (await act(() => store.addTask({ name: String(d.get('name')).trim(), anchor: anchor as Task['anchor'], days: +days, sort: Math.max(0, ...tasks.map(t => t.sort)) + 1 }), 'Added to every stay')) f.reset();
+  };
+  return <>
+    {group('To do now', late, 'Nothing is due. Jobs appear here on the day they are needed.')}
+    {group('Next two weeks', soon)}
+    {ticked.length > 0 && <details style={{ marginTop: 20 }}><summary>Done lately ({ticked.length})</summary><div className="todo">{ticked.map(j => <Item key={j.booking.id + j.task.id} j={j} now={now} act={act} channels={channels} open={() => edit(j.booking)} />)}</div></details>}
+    <h2>Jobs for every stay</h2>
+    <p style={{ maxWidth: '44em', marginBottom: 16 }}>Each confirmed stay gets this list, whether it was booked here, on Airbnb or anywhere else. If the dates change, the due days move with them.</p>
+    <div className="card">
+      {tasks.map(t => <div className="job" key={t.id}><span>{t.name}<br /><span className="small">{whenLabel(t)}</span></span>
+        <Remove name={t.name} go={() => act(() => store.removeTask(t.id), 'Removed')} /></div>)}
+      <form className="f" style={{ marginTop: 18, alignItems: 'end' }} onSubmit={addTask}>
+        <label>New job<input name="name" required maxLength={120} pattern=".*\S.*" placeholder="Water the plants" /></label>
+        <label>When<select name="when" defaultValue={whenKey({ anchor: 'checkout', days: 0 })}>{Object.entries(WHEN).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></label>
+        <button>Add job</button>
+      </form>
+    </div>
+  </>;
+}
+
+/** Asks once more, since the ticks go too. */
+function Remove({ name, go }: { name: string; go(): void }) {
+  const [sure, setSure] = useState(false);
+  return sure ? <span className="acts"><button className="ghost" onClick={go}>Remove from every stay</button><button className="link" onClick={() => setSure(false)}>Keep</button></span>
+    : <button className="link" aria-label={`Remove ${name}`} onClick={() => setSure(true)}>Remove</button>;
+}
+
+function Item({ j, now, act, channels, open }: { j: Job; now: string; open(): void } & Tick) {
+  const late = !j.done && j.due < now;
+  return <div className={`job ${j.done ? 'done' : ''}`}>
+    <Check j={j} act={act}>{j.task.name}</Check>
+    <span className={late ? 'err' : ''}>{j.due === now ? 'Today' : `${late ? 'Was due ' : ''}${fmt(j.due, { weekday: 'short', month: 'short', day: 'numeric' })}`}{j.nextArrival && <><br /><b className="small">Next guest arrives the same day</b></>}</span>
+    <button className="link" onClick={open}><Badge name={sourceOf(j.booking, channels)} /> <span>{j.booking.name || 'Guest'}, {dates(j.booking)}</span></button>
+  </div>;
+}
+
+function Check({ j, act, children }: { j: Job; act: ViewProps['act']; children: ReactNode }) {
+  return <label className="sw"><input type="checkbox" checked={j.done} onChange={() => act(() => store.tick(j.booking.id, j.task.id, !j.done))} />{children}</label>;
+}
+
+/** The same list inside one stay. */
+export function StayJobs({ booking, bookings, tasks, done, act }: { booking: Booking } & Pick<ViewProps, 'bookings' | 'tasks' | 'done' | 'act'>) {
+  const list = jobs(bookings, tasks, done).filter(j => j.booking.id === booking.id);
+  if (!list.length) return null;
+  return <details><summary>Checklist, {list.filter(j => j.done).length} of {list.length} done</summary>
+    {list.map(j => <div className={`job ${j.done ? 'done' : ''}`} key={j.task.id}><Check j={j} act={act}>{j.task.name}</Check><span className="small">{fmt(j.due)}</span></div>)}
+  </details>;
+}

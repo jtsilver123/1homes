@@ -1,4 +1,4 @@
-import type { Booking, Channel, Settings, Status } from '@/lib/types';
+import type { Booking, Channel, Done, Settings, Status, Task } from '@/lib/types';
 import { fmt, usd } from '@/lib/format';
 import { SITE } from '@/lib/site';
 
@@ -17,7 +17,7 @@ export type Draft = Partial<Booking> & Pick<Booking, 'status' | 'checkin' | 'che
 export type Say = (text: string, bad?: boolean, undo?: () => void) => void;
 
 export interface ViewProps {
-  bookings: Booking[]; channels: Channel[]; settings: Settings;
+  bookings: Booking[]; channels: Channel[]; settings: Settings; tasks: Task[]; done: Done[];
   edit(b: Draft): void;
   say: Say;
   /** Runs a change, reloads everything, and reports the result. */

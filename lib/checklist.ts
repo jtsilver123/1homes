@@ -1,0 +1,25 @@
+import { add } from './pricing.ts';
+import type { Booking, Done, Task } from './types.ts';
+
+/** When a job can fall due, as offered in the admin. The key is "anchor:days". */
+export const WHEN: Record<string, string> = {
+  'checkin:-14': 'Two weeks before arrival', 'checkin:-7': 'A week before arrival', 'checkin:-3': 'Three days before arrival', 'checkin:-1': 'The day before arrival',
+  'checkin:0': 'Arrival day', 'checkin:1': 'The day after arrival', 'checkout:-1': 'The day before departure', 'checkout:0': 'Departure day', 'checkout:1': 'The day after departure',
+};
+export const whenKey = (t: Pick<Task, 'anchor' | 'days'>) => `${t.anchor}:${t.days}`;
+export const whenLabel = (t: Task) => WHEN[whenKey(t)] ?? `${Math.abs(t.days)} days ${t.days < 0 ? 'before' : 'after'} ${t.anchor === 'checkin' ? 'arrival' : 'departure'}`;
+
+export interface Job { task: Task; booking: Booking; due: string; done: boolean; nextArrival: boolean }
+
+/** Every job for the given sold stays, soonest first. Owner blocks have no guest, so they have no jobs. */
+export function jobs(bookings: Booking[], tasks: Task[], done: Done[]): Job[] {
+  const ticked = new Set(done.map(d => d.booking + d.task)), sold = bookings.filter(b => b.status === 'confirmed');
+  const arrivals = new Set(sold.map(b => b.checkin));
+  return sold.flatMap(b => tasks.map(t => ({
+    task: t, booking: b, due: add(t.anchor === 'checkin' ? b.checkin : b.checkout, t.days), done: ticked.has(b.id + t.id),
+    nextArrival: t.anchor === 'checkout' && t.days === 0 && arrivals.has(b.checkout), // a guest arrives the same day
+  }))).sort((a, b) => a.due < b.due ? -1 : a.due > b.due ? 1 : a.task.sort - b.task.sort);
+}
+
+/** Jobs still to do that were due by today, for stays that ended in the last two weeks or are still ahead. */
+export const dueNow = (list: Job[], now: string) => list.filter(j => !j.done && j.due <= now && j.booking.checkout >= add(now, -14));

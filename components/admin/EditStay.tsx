@@ -7,7 +7,7 @@ import { LABEL, sourceOf, type Draft, type Say } from './shared';
 
 const CHOICES: Status[] = ['request', 'confirmed', 'blocked', 'declined', 'cancelled'];
 
-export function EditStay({ b, channels, home, toast, say, saved, close }: { b: Draft; channels: Channel[]; home: string; toast: ReactNode; say: Say; saved(): Promise<void>; close(): void }) {
+export function EditStay({ b, channels, home, jobs, toast, say, saved, close }: { b: Draft; channels: Channel[]; home: string; jobs: ReactNode; toast: ReactNode; say: Say; saved(): Promise<void>; close(): void }) {
   const ref = useRef<HTMLDialogElement>(null), [error, setError] = useState(''), [busy, setBusy] = useState(false);
   const [fee, setFee] = useState(String(b.fee_pct ?? 0)), id = b.id;
   useEffect(() => { const d = ref.current!; if (!d.open) d.showModal(); }, []);
@@ -47,6 +47,7 @@ export function EditStay({ b, channels, home, toast, say, saved, close }: { b: D
       {reply && <><label>Check it before you send it<textarea rows={8} value={reply} onChange={e => setReply(e.target.value)} /></label>
         <div className="acts"><a className="btn" href={mailto(b.email, `Your stay at ${home}`, reply)}>Open in email</a><button type="button" className="ghost" onClick={() => copy(reply)}>Copy</button></div></>}
     </div></details>}
+    {jobs}
     {b.uid && <p className="small">Dates and status follow the channel’s calendar. Change or cancel the stay there.</p>}
     <p className="err" role="alert">{error}</p>
     <div className="acts"><button disabled={busy}>Save</button><button type="button" className="ghost" onClick={close}>Close</button>{b.status === 'confirmed' && b.email && <><a className="btn ghost" href={mailto(b.email, confirmedSubject(home), confirmation(b, home))}>Email the guest</a><button type="button" className="ghost" onClick={() => copy(confirmation(b, home))}>Copy confirmation email</button></>}</div>

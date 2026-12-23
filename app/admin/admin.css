@@ -79,3 +79,12 @@ summary{cursor:pointer;padding:12px 0}
 .talk .user{background:var(--stone);justify-self:end}
 .talk .wait{color:var(--mute)}
 .talk:not(:empty){margin-bottom:20px}
+.todo{background:#fff;border:1px solid var(--line);padding:0 20px}
+.job{display:grid;grid-template-columns:1.4fr .8fr 1.4fr;gap:6px 18px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
+.job:last-child{border-bottom:0}
+.card .job,dialog .job{grid-template-columns:1fr auto}
+.job .sw{min-height:44px;margin:0}
+.job .sw input{flex:none}
+.job.done .sw{color:var(--mute);text-decoration:line-through}
+.job .link{display:flex;justify-content:flex-start;flex-wrap:wrap;gap:4px 10px;align-items:center;background:none;color:inherit;border:0;padding:0;min-height:44px;font-weight:400;text-align:left;text-decoration:underline;text-underline-offset:4px}
+@media(max-width:700px){.todo .job{grid-template-columns:1fr}.todo .job>span,.todo .job>.link{margin-left:32px}}

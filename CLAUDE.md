@@ -20,6 +20,7 @@ This repo is public. Keep addresses, guest details, keys, real calendar links an
 - Each stay shows its source, the platform fee and what we keep. The fee % is saved on the booking.
 - The Supabase service role key and Stripe keys stay on the server. Keep the Stripe signature check.
 - Booking.com labels real bookings "CLOSED - Not available", so everything in its calendar counts as sold.
+- Every confirmed stay gets the same checklist, whichever channel it came from. Due days follow the stay's dates. The jobs live in their own table, not in settings, because guests can read settings.
 - AI help reads the records and never changes or sends anything. Guest emails, phone numbers and calendar links are not sent to it.
 - A failed email must never fail the booking it reports.
 - Read public values as `process.env.NEXT_PUBLIC_X`, written out in full. They are filled in at build time, so a lookup by name is empty once deployed.
@@ -36,6 +37,7 @@ This repo is public. Keep addresses, guest details, keys, real calendar links an
 
 ## Next: more owners (planned, not built)
 
+- We run it as a managed service: owners list here and on the big platforms, we guide the account setup, and every stay lands in one admin with its checklist. Connecting platforms automatically (prices, messages, listings) needs a channel manager with an API, such as Channex; not chosen yet.
 - Three roles: superadmins see everything; an owner runs only their own home; guests browse all homes.
 - Every setting, booking, channel, photo and calendar link needs a home id, with access rules in the database. Today the code assumes one home.
 - Guests pay by card on the site. Stripe Connect pays each owner after our fee, and owners link their bank through Stripe's own bank sign-in. Each payout shows what the guest paid, our fee and what reached the bank.

@@ -1,11 +1,11 @@
 import { shrink } from '../image.ts';
 import { add, overlaps, quote, today } from '../pricing.ts';
 import { SITE } from '../site.ts';
-import type { Booking, Channel, Settings, Status } from '../types.ts';
+import type { Booking, Channel, Done, Settings, Status, Task } from '../types.ts';
 import type { Store } from './index.ts';
 
-interface Data { settings: Settings; channels: Channel[]; bookings: Booking[] }
-const KEY = 'casa-demo-3';
+interface Data { settings: Settings; channels: Channel[]; bookings: Booking[]; tasks: Task[]; done: Done[] }
+const KEY = 'casa-demo-4';
 let mem: Data | undefined;
 
 const uid = () => crypto.randomUUID?.() ?? 'x' + Math.random().toString(36).slice(2) + Date.now();
@@ -31,7 +31,14 @@ function seed(): Data {
     const total = status === 'blocked' ? 0 : quote(free, day(a), day(a + n), 4).total ?? 0;
     return { id: uid(), status, checkin: day(a), checkout: day(a + n), guests: 4, name, email: status === 'blocked' ? '' : name.split(' ')[0].toLowerCase() + '@example.com', phone: '', message, notes: '', total, paid: paid ? total : 0, channel, fee_pct: channels.find(c => c.id === channel)?.fee ?? 0, created_at: new Date().toISOString() };
   };
-  return { settings: S, channels, bookings: [
+  const jobs: [string, Task['anchor'], number][] = [
+    ['Send arrival details to the guest', 'checkin', -7], ['Book the cleaner for departure day', 'checkin', -7], ['Check the home, pool and air conditioning', 'checkin', -1], ['Stock water, coffee and toiletries', 'checkin', -1],
+    ['Clean the home and change the linens', 'checkout', 0], ['Check for damage and lost items', 'checkout', 0], ['Thank the guest and ask for a review', 'checkout', 1],
+  ];
+  const tasks = jobs.map(([name, anchor, days], i): Task => ({ id: 't' + i, name, anchor, days, sort: i }));
+  const here = b('confirmed', -3, 5, 'Airbnb guest', 'c0', true);
+  return { settings: S, channels, tasks, done: ['t0', 't1', 't2', 't3'].map(task => ({ booking: here.id, task })), bookings: [
+    here, b('confirmed', 2, 5, 'Vrbo guest', 'c1', true),
     b('confirmed', 9, 6, 'Dana Whitlock', null, true), b('confirmed', 19, 7, 'Airbnb guest', 'c0', true), b('blocked', 31, 5, 'Owner stay', null, false),
     b('confirmed', 44, 8, 'Vrbo guest', 'c1', true), b('request', 58, 7, 'Priya Raman', null, false, 'Two couples and a toddler. Is there a crib?'), b('request', 62, 6, 'Tom Okafor', null, false),
   ] };
@@ -68,6 +75,11 @@ export const demoStore: Store = {
     if (d.channels.some(c => c.name.toLowerCase() === name.toLowerCase())) throw new Error('That channel is already here.');
     d.channels.push({ id: uid(), name, kind: 'calendar', note: '', fee: null, live: false, listing_url: '', import_url: '', export_key: uid(), last_sync: null, last_error: '', sort: d.channels.length }); save();
   },
+  async tasks() { return structuredClone(load().tasks); },
+  async done() { return structuredClone(load().done); },
+  async addTask(t) { load().tasks.push({ id: uid(), ...t }); save(); },
+  async removeTask(id) { const d = load(); d.tasks = d.tasks.filter(t => t.id !== id); d.done = d.done.filter(x => x.task !== id); save(); },
+  async tick(booking, task, on) { const d = load(); d.done = d.done.filter(x => x.booking !== booking || x.task !== task); if (on) d.done.push({ booking, task }); save(); },
   async sync() { throw new Error('Calendar sync starts once Supabase is connected.'); },
   async notify() { return false; },
   async assist() { throw new Error('AI help starts once Supabase and an Anthropic key are connected.'); },

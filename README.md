@@ -29,7 +29,8 @@ npm run dev
   - `/api/photos`: photo uploads from the admin
   - `/calendar/<key>.ics`: the link channels read
 - `worker.ts`: the site plus the 15-minute calendar schedule.
-- `supabase/migrations/`: prices, bookings, channels and who may see what.
+- `lib/checklist.ts`: which jobs are due for each stay
+- `supabase/migrations/`: prices, bookings, channels, checklist and who may see what.
 
 ## Go live
 

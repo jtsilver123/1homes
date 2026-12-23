@@ -1,22 +1,24 @@
 'use client';
 import Link from 'next/link';
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
+import { dueNow, jobs } from '@/lib/checklist';
 import { errorText } from '@/lib/format';
 import { today } from '@/lib/pricing';
 import { homeOf } from '@/lib/site';
 import { store } from '@/lib/store';
-import type { Booking, Channel, Settings } from '@/lib/types';
+import type { Booking, Channel, Done, Settings, Task } from '@/lib/types';
 import { Assistant } from './Assistant';
 import { Bookings } from './Bookings';
 import { Calendar } from './Calendar';
 import { Channels } from './Channels';
+import { Checklist, StayJobs } from './Checklist';
 import { EditStay } from './EditStay';
 import { Home } from './Home';
 import { Rates } from './Rates';
 import type { Draft, Say, ViewProps } from './shared';
 
-const TABS = { Bookings, Calendar, Channels, Rates, Home, Assistant };
-interface Data { bookings: Booking[]; channels: Channel[]; settings: Settings }
+const TABS = { Bookings, Calendar, Checklist, Channels, Rates, Home, Assistant };
+interface Data { bookings: Booking[]; channels: Channel[]; settings: Settings; tasks: Task[]; done: Done[] }
 
 export function AdminApp() {
   const [state, setState] = useState<'loading' | 'out' | 'in'>('loading'), [problem, setProblem] = useState('');
@@ -25,8 +27,8 @@ export function AdminApp() {
 
   const say = useCallback<Say>((text, bad = false, undo) => { setNote({ text, bad, undo }); clearTimeout(timer.current); timer.current = setTimeout(() => setNote(undefined), undo ? 9000 : 5000); }, []);
   const reload = useCallback(async () => {
-    const [bookings, channels, site] = await Promise.all([store.list(), store.channels(), store.getSite()]);
-    setData({ bookings: bookings.sort((a, b) => a.checkin < b.checkin ? -1 : 1), channels, settings: site.settings });
+    const [bookings, channels, site, tasks, done] = await Promise.all([store.list(), store.channels(), store.getSite(), store.tasks(), store.done()]);
+    setData({ bookings: bookings.sort((a, b) => a.checkin < b.checkin ? -1 : 1), channels, settings: site.settings, tasks, done });
     setState('in');
   }, []);
   const act = useCallback<ViewProps['act']>(async (f, done, undo) => {
@@ -40,13 +42,19 @@ export function AdminApp() {
 
   const View = TABS[tab], toast = note && <div id="msg" role="status" className={note.bad ? 'err' : ''}>{note.text}{note.undo && <button onClick={note.undo}>Undo</button>}</div>;
   const now = today(), waiting = data.bookings.filter(b => b.status === 'conflict' || (b.status === 'request' && b.checkin >= now)).length;
+  const due = dueNow(jobs(data.bookings, data.tasks, data.done), now).length, counts: Partial<Record<keyof typeof TABS, [number, string]>> = { Bookings: [waiting, 'waiting'], Checklist: [due, 'due'] };
   return <>
     <header className="ab"><b>{homeOf(data.settings).name}</b>{store.demo && <span>Demo with sample bookings</span>}<Link href="/">View site</Link>{!store.demo && <button className="q" onClick={async () => { await store.signOut(); setData(undefined); setState('out'); }}>Sign out</button>}</header>
-    <nav className="tabs">{(Object.keys(TABS) as (keyof typeof TABS)[]).map(t => <button key={t} aria-current={t === tab} onClick={() => { setTab(t); scrollTo(0, 0); }}>{t}{t === 'Bookings' && waiting > 0 && <span className="count" aria-label={`${waiting} waiting`}>{waiting}</span>}</button>)}</nav>
+    <nav className="tabs">{(Object.keys(TABS) as (keyof typeof TABS)[]).map(t => <button key={t} aria-current={t === tab} onClick={() => { setTab(t); scrollTo(0, 0); }}>{t}{!!counts[t]?.[0] && <span className="count" aria-label={counts[t].join(' ')}>{counts[t][0]}</span>}</button>)}</nav>
     <main className="am"><View {...data} edit={setDraft} say={say} act={act} /></main>
-    {draft && <EditStay key={draft.id ?? 'new'} b={draft} channels={data.channels} home={homeOf(data.settings).name} toast={toast} say={say} saved={reload} close={() => setDraft(undefined)} />}
+    {draft && <EditStay key={draft.id ?? 'new'} b={draft} channels={data.channels} jobs={<StayJobsFor id={draft.id} {...data} act={act} />} home={homeOf(data.settings).name} toast={toast} say={say} saved={reload} close={() => setDraft(undefined)} />}
     {!draft && toast}
   </>;
+}
+
+function StayJobsFor({ id, ...p }: { id?: string } & Data & Pick<ViewProps, 'act'>) {
+  const booking = p.bookings.find(b => b.id === id);
+  return booking ? <StayJobs booking={booking} {...p} /> : null;
 }
 
 function SignIn({ done }: { done(): Promise<void> }) {
