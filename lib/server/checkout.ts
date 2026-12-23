@@ -1,6 +1,6 @@
 import 'server-only';
 import { UUID, db, failed, reply, row } from './db.ts';
-import { stayUrl, viaAdvisor, viaInvite } from './email.ts';
+import { stayUrl, viaAdvisor, viaInvite, viaOwner } from './email.ts';
 import { people } from '../format.ts';
 import { stripe } from './stripe.ts';
 import { homeOf } from '../site.ts';
@@ -17,6 +17,7 @@ export async function handler(req: Request) {
       p_invite: UUID.test(String(b.invite)) ? b.invite : null,
     });
     await viaInvite(b.invite, { p_booking: stay.id });
+    await viaOwner(b.sent, stay.id);
     await viaAdvisor(b.advisor, stay.id);
     try {
       const s = await stripe<{ id: string; url: string }>('checkout/sessions', {

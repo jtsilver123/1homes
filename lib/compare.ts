@@ -1,6 +1,6 @@
 // What an owner keeps from the same nights at the same price, rented three ways. Used on /owners.
 
-/** Our share of direct stays is an example until we agree one with each owner. Stays from other sites are free. `card` is Stripe's usual US charge. */
+/** Our share of direct stays is an example until we agree one with each owner. Stays from other sites and guests the owner sends are free; this counts every direct guest as one we found, so it never flatters us. `card` is Stripe's usual US charge. */
 export const OURS = { direct: 10, card: 2.9 };
 /** What each site says it charges hosts: Airbnb for homes in Mexico, Vrbo since October 29, 2026. Checked December 2026. */
 export const SITES = [{ name: 'Airbnb', fee: 16 }, { name: 'Vrbo', fee: 12 }];

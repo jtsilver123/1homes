@@ -38,6 +38,10 @@ const TOOLS: [string, string, ReactNode][] = [
     <Slip key="2"><b>February 8 to 14 is open</b><p>And it’s whale season.</p><span className="o-chip">Invite or gift</span><span className="o-chip o-plain">Go ourselves</span></Slip>],
   ['Give a stay away', 'A birthday, a thank-you, an old friend. Choose the dates and write a note. They get their own page, with nothing to pay and no price in sight.',
     <Slip key="3"><p className="o-note">Happy 40th. Bring your swimsuit and nothing else.</p><p>Ana and Alex</p></Slip>],
+  ['Your own guests are free', 'Send your link to friends, family or guests from past years. When they book, we take nothing, that time or the next. Only the bank’s charge for taking a card comes off.',
+    <Slip key="9"><p className="o-ln"><span>Booked through your link</span><span>{usd(7600)}</span></p><p className="o-ln"><span>Our fee</span><span>None</span></p></Slip>],
+  ['Replies written for you', 'A guest asks a question and a reply is ready in moments, from what you have told us about your home. Read it, change anything you like, and tap to send. Nothing goes out without you.',
+    <Slip key="10"><p>“Is there a crib?”</p><p className="o-note">Hi Ana, yes, there is one in the hall closet.</p><span className="o-chip">Send it</span></Slip>],
   ['Guests who come back to you', 'Your guests book on your page, not in a list of thousands. After a direct stay they can ask for the same week next year, or pass your home on to a friend.',
     <Slip key="4"><b>The same week, next year</b><p>It’s open. Ask for it now.</p><span className="o-chip">Ask for our week</span></Slip>],
   ['Paid to your bank', 'Guests who book with you pay by card, and the money goes to your US or Canadian bank account after they arrive. Every stay shows what the guest paid, each fee and what you keep.',
@@ -46,7 +50,7 @@ const TOOLS: [string, string, ReactNode][] = [
     <Slip key="7"><p className="o-ln"><span>Feb 1 to 8</span><span>Guests</span></p><p className="o-ln"><span>Feb 8 to 14</span><span>Open</span></p><p className="o-ln"><span>Feb 14 to 21</span><span>You are here</span></p></Slip>],
   ['Guests who feel expected', 'Each guest has a private page for their stay: the price, how to get in, the Wi-Fi and your favorite places. Door codes show only once they have paid, close to arrival.',
     <Slip key="8"><b>Welcome, Ana</b><p>4 days to go. Your guide is ready.</p></Slip>],
-  ['Nothing forgotten', 'Every stay, wherever it was booked, gets the same checklist, from cleaning to a welcome. Open the app and the first page tells you who is there, what is waiting and what comes next.',
+  ['Nothing forgotten', 'Every stay, wherever it was booked, gets the same checklist. Have a cleaner or a local manager? Give them their own simple page with the dates and their jobs, and never your guests’ names or prices.',
     <Slip key="6"><p className="o-tick">Cleaner booked</p><p className="o-tick">Welcome note sent</p><p className="o-tick o-next">Fridge stocked</p></Slip>],
 ];
 /** The two halves of what an owner gets, with the best of each. */
@@ -111,7 +115,7 @@ export function Owners({ sites }: { sites?: SiteData[] | null }) {
 
       <section className="band o-one" id="renting"><div className="in"><div><h2>Stay, or rent?</h2><p className="g-lead">Go when it is quiet and rent when it is busy. Pick any dates and see what guests would bring you, with a quieter week nearby if there is one. Then hold the dates for yourself, or leave them open.</p></div><StayOrRent /></div></section>
 
-      <section className="band o-one"><div className="in"><div><h2>Rent it here, there or both</h2><p className="g-lead">Guests can book with you directly on this site. Already on Airbnb or Vrbo? Keep them, and look after those stays here too, free. A stay booked in one place closes those nights in the others. We show you how to connect them, step by step.</p></div><OneCalendar /></div></section>
+      <section className="band o-one"><div className="in"><div><h2>Rent it here, there or both</h2><p className="g-lead">Guests can book with you directly on this site. Already on Airbnb or Vrbo? Keep them, and run those stays from here too, free. A stay booked in one place closes those nights in the others. We show you how to connect them, step by step.</p><p>You stay in charge of your home. We make the tools and bring guests, and the people you choose do the cleaning and repairs.</p></div><OneCalendar /></div></section>
 
       <Savings />
 

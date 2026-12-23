@@ -96,6 +96,7 @@ export function AdminApp() {
       if (!who) { setState('out'); return; }
       setMe(who);
       const homes = await store.homes(), last = recall();
+      if (!homes.length && (await store.board().catch(() => null))?.homes.length) { location.replace('/jobs'); return; } // a cleaner or local manager
       here.current = homes.length === 1 ? homes[0].id : homes.some(h => h.id === last) ? last! : who.team ? ALL : homes[0]?.id ?? '';
       setAt(here.current); history.replaceState({ home: here.current }, '', location.href);
       if (here.current) await reload();

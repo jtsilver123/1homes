@@ -1,6 +1,6 @@
 # Direct booking for homes in Cabo
 
-While one home is live, `/` is that home. Once two are, guests browse them at `/` and book each at `/homes/<name>`. Owners run theirs at `/admin`, where Superadmins see every home. Next.js on Cloudflare Workers (through vinext), with Supabase for the database and owner sign-in.
+While one home is live, `/` is that home. Once two are, guests browse them at `/` and book each at `/homes/<name>`. Owners run theirs at `/admin`, where Superadmins see every home. A cleaner or local manager an owner adds sees only their jobs and dates at `/jobs`. Next.js on Cloudflare Workers (through vinext), with Supabase for the database and owner sign-in.
 
 With no Supabase address set, the site runs as a **demo** and saves only in the visitor's browser. Do not share it with guests in that state: their requests would not reach you.
 
@@ -32,11 +32,12 @@ npm run dev
   - `/api/stripe-webhook`: Stripe reports a payment
   - `/api/sync`: reads channel calendars
   - `/api/notify`: emails a guest whose stay was approved or declined
+  - `/api/write`: emails a guest a reply the owner has read and approved
   - `/api/assist`: AI help for owners
   - `/api/tidy`: once a day, deletes photos no home or profile has used for a week
   - `/api/mcp`: the connector for an owner's own AI assistant
   - `/api/photos`: photo uploads from the admin
-  - `/api/invite`: adds an owner to a home and emails them (Superadmins, or the main owner for one other person)
+  - `/api/invite`: adds an owner, or a cleaner or local manager, and emails them (Superadmins, or the main owner)
   - `/api/bank`: opens Stripe's bank forms inside the admin
   - `/api/payout`: sends an owner their share of a stay (Superadmins only)
   - `/calendar/<key>.ics`: the link channels read
@@ -50,7 +51,7 @@ npm run dev
 
 Work down the list in this order: a domain on Cloudflare, Supabase, Turnstile, settings, photos, deploy, Email, first sign-in, then Card payment and Paying owners below, and AI help last. Guests can ask for dates after step 7; the rest can follow.
 
-1. **Supabase.** Create a project, then run `npx supabase login`, `npx supabase link` and `npx supabase db push`. Under Authentication, set the Site URL to your site, add its `/admin` and `/join` addresses to the redirect URLs, keep email sign-in on, and turn on Google (it needs a client ID and secret from Google Cloud). Leave sign-ups on: a new owner's first sign-in creates their account, and an account that is not on a home sees nothing. Its built-in email is only meant for testing; see Email below.
+1. **Supabase.** Create a project, then run `npx supabase login`, `npx supabase link` and `npx supabase db push`. Under Authentication, set the Site URL to your site, add its `/admin`, `/join` and `/jobs` addresses to the redirect URLs, keep email sign-in on, and turn on Google (it needs a client ID and secret from Google Cloud). Leave sign-ups on: a new owner's first sign-in creates their account, and an account that is not on a home sees nothing. Its built-in email is only meant for testing; see Email below.
 2. **Turnstile.** Create a widget for your domain in the Cloudflare dashboard.
 3. **Settings.** Copy `.env.example` to `.env.production.local` and fill it in with real values. Use a long random value for `SYNC_KEY`. Leave the Stripe lines empty for now.
 4. **Photos.** Create an R2 bucket named `cabo-direct-photos` in the dashboard. Create a second one named `cabo-direct-proofs` for owners' documents, and never give that one a public address. After you deploy, add photos under Home in the admin, for each home.

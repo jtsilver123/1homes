@@ -5,10 +5,10 @@ import { confirmation, confirmedSubject, mailto } from '@/lib/messages';
 import { channelFee, kept, ourFee } from '@/lib/money';
 import { homeOf } from '@/lib/site';
 import { store } from '@/lib/store';
-import type { Status } from '@/lib/types';
+import type { Letter, Status } from '@/lib/types';
 import { Reply } from './Bookings';
 import { OWNER_STAY, Told, copyPage } from './Today';
-import { LABEL, hasFee, sourceOf, type Draft, type ViewProps } from './shared';
+import { LABEL, Sure, day, hasFee, sourceOf, type Draft, type ViewProps } from './shared';
 
 const CHOICES: Status[] = ['request', 'confirmed', 'blocked', 'declined', 'cancelled'];
 
@@ -17,7 +17,7 @@ export function EditStay({ b, act, edit, bookings, channels, home: at, mine, me,
   const [fee, setFee] = useState(String(b.fee_pct ?? 0)), [total, setTotal] = useState(String(b.total ?? '')), [channel, setChannel] = useState(b.channel ?? ''), id = b.id, home = homeOf(at.data).name;
   // Our rate stays as booked unless the source changes, which is how the database sets it.
   const [comm, setComm] = useState(String(b.advisor_fee ?? 0)), [agent, setAgent] = useState(!!b.advisor?.name);
-  const split = { total: +total || 0, fee_pct: +fee || 0, our_pct: id && channel === (b.channel ?? '') ? b.our_pct ?? 0 : channel ? 0 : Number(at.direct_pct), advisor_fee: agent && !channel ? +comm || 0 : 0 }, fixed = !!b.uid || Number(b.card_paid ?? 0) > 0;
+  const split = { total: +total || 0, fee_pct: +fee || 0, our_pct: id && channel === (b.channel ?? '') ? b.our_pct ?? 0 : channel || !id || b.sent ? 0 : Number(at.direct_pct), advisor_fee: agent && !channel ? +comm || 0 : 0 }, fixed = !!b.uid || Number(b.card_paid ?? 0) > 0;
   useEffect(() => { const d = ref.current!; if (!d.open) { d.showModal(); if (b.id) title.current?.focus(); } }, [b.id]);
 
   const [ask, setAsk] = useState<{ text: string; yes: string; no: string }>(), form = useRef<HTMLFormElement>(null), sure = useRef(''), typed = useRef(false), [leaving, setLeaving] = useState(false);
@@ -59,6 +59,14 @@ export function EditStay({ b, act, edit, bookings, channels, home: at, mine, me,
   const [note, setNote] = useState(''), [reply, setReply] = useState(''), [drafting, setDrafting] = useState(false);
   const draft = async () => { setDrafting(true); setError(''); try { setReply((await store.assist(at.id, { id, note })).text); } catch (x) { setError(errorText(x)); } setDrafting(false); };
 
+  // Sent only when the owner taps, and only the words they see here.
+  const direct = !b.channel && !!b.email && !['hold', 'expired'].includes(b.status), [letters, setLetters] = useState<Letter[]>([]);
+  useEffect(() => { if (id && direct) store.letters(id).then(setLetters, () => {}); }, [id, direct]);
+  const send = async () => {
+    setError('');
+    try { await store.write(id!, reply); setReply(''); setNote(''); say(store.demo ? 'Saved. In the demo no email is sent.' : `Sent to ${b.name?.split(' ')[0] || 'the guest'}.`); setLetters(await store.letters(id!).catch(() => letters)); } catch (x) { setError(errorText(x)); }
+  };
+
   return <dialog ref={ref} onClose={close} onCancel={e => { if (typed.current) { e.preventDefault(); setLeaving(true); } }} aria-labelledby="edit-title"><form ref={form} onSubmit={save} onInput={() => { typed.current = true; setAsk(undefined); setLeaving(false); }}>
     <h3 id="edit-title" ref={title} tabIndex={-1}>{id ? b.name || LABEL[b.status] : b.status === 'blocked' ? us ? 'Keep dates for us' : 'Close dates' : 'Add a stay'}</h3>
     {id && !shut && <p className="small">{sourceOf({ channel: b.channel ?? null }, channels)}{b.message ? `: “${b.message}”` : ''}</p>}
@@ -74,13 +82,14 @@ export function EditStay({ b, act, edit, bookings, channels, home: at, mine, me,
     <div className="f"><label>Where it was booked<select disabled={fixed} value={channel} onChange={e => { setChannel(e.target.value); setFee(String(channels.find(c => c.id === e.target.value)?.fee ?? 0)); }}><option value="">Direct</option>{channels.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}</select></label>
       {channel && <label>Booking site fee, %<input type="number" min="0" max="100" step="0.01" value={fee} onChange={e => setFee(e.target.value)} /></label>}</div></>}
     {open && !shut && !channel && !b.gift?.from && (agent ? <><div className="f"><label>Travel advisor<input name="agent" required maxLength={120} defaultValue={b.advisor?.name} /></label><label>Agency<input name="agency" maxLength={120} defaultValue={b.advisor?.agency} /></label></div><div className="f"><label>Commission, $<input type="number" min="0" step="0.01" value={comm} onChange={e => setComm(e.target.value)} /></label><label>Paid on<input name="agent_paid" type="date" defaultValue={b.advisor_paid ?? ''} /></label></div><button type="button" className="link" onClick={() => setAgent(false)}>No travel advisor</button></> : <button type="button" className="link" onClick={() => setAgent(true)}>Booked by a travel advisor?</button>)}
-    {split.total > 0 && b.status !== 'blocked' && <p className="split"><span>Guest total <b>{usd(split.total)}</b></span>{channelFee(split) > 0 && <span>Booking site fee <b>{usd(channelFee(split))}</b></span>}{hasFee(at, [split]) && <span>Our fee <b>{usd(ourFee(split))}</b></span>}{split.advisor_fee > 0 && <span>Advisor <b>{usd(split.advisor_fee)}</b></span>}<span>{mine ? 'You keep' : 'Owner keeps'} <b>{usd(kept(split))}</b></span></p>}
+    {split.total > 0 && b.status !== 'blocked' && <p className="split"><span>Guest total <b>{usd(split.total)}</b></span>{channelFee(split) > 0 && <span>Booking site fee <b>{usd(channelFee(split))}</b></span>}{hasFee(at, [split]) && !channel && <span>Our fee <b>{split.our_pct ? usd(ourFee(split)) : 'none'}</b>{!split.our_pct && (!id || b.sent) && (mine ? ', your own guest' : ', the owner’s own guest')}</span>}{split.advisor_fee > 0 && <span>Advisor <b>{usd(split.advisor_fee)}</b></span>}<span>{mine ? 'You keep' : 'Owner keeps'} <b>{usd(kept(split))}</b></span></p>}
     {open && <label>Private notes<textarea name="notes" rows={2} defaultValue={b.notes} /></label>}
-    {id && b.email && <details><summary>{asked ? 'Reply to' : 'Write to'} {b.name?.split(' ')[0] || 'this guest'}</summary><div className="ai">
+    {id && b.email && <details open={!!asked && !!b.message}><summary>{asked ? 'Reply to' : 'Write to'} {b.name?.split(' ')[0] || 'this guest'}</summary><div className="ai">
       <label>What should it say? (optional)<input value={note} maxLength={1000} placeholder="We have a crib" onChange={e => setNote(e.target.value)} /></label>
-      <div className="acts"><button type="button" className="ghost" disabled={drafting} onClick={draft}>{drafting ? 'Writing…' : reply ? 'Write again' : 'Write a draft'}</button></div>
-      {reply && <><label>Check it before you send it<textarea rows={8} value={reply} onChange={e => setReply(e.target.value)} /></label>
-        <div className="acts"><a className="btn" href={mailto(b.email, `Your stay at ${home}`, reply)}>Open in email</a><button type="button" className="ghost" onClick={() => copy(reply)}>Copy</button></div></>}
+      <div className="acts"><button type="button" className="ghost" disabled={drafting} onClick={draft}>{drafting ? 'Writing…' : reply ? 'Write again' : 'Write it for me'}</button>{!reply && direct && <button type="button" className="link" onClick={() => setReply(`Hi ${b.name?.split(' ')[0] ?? ''},\n\n`)}>I’ll write it myself</button>}</div>
+      {reply && <><label>Read it and change anything you like<textarea rows={8} maxLength={5000} value={reply} onChange={e => setReply(e.target.value)} /></label>
+        <div className="acts">{direct && <Sure label="Send it" look="" ask={`Email this to ${b.name?.split(' ')[0] || 'the guest'}?`} yes="Yes, send it" no="Not yet" go={send} />}<a className={direct ? 'link' : 'btn'} href={mailto(b.email, `Your stay at ${home}`, reply)}>Use my own email</a><button type="button" className="ghost" onClick={() => copy(reply)}>Copy</button></div></>}
+      {letters.map(l => <details key={l.id}><summary>Sent {day(l.sent_at)}</summary><p className="small" style={{ whiteSpace: 'pre-wrap' }}>{l.body}</p></details>)}
     </div></details>}
     {jobs}
     {b.uid && <p className="small">This stay was booked on another site. To change or cancel it, go there.</p>}

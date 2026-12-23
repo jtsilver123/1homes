@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { dated, errorText, fmt, people, usd } from '@/lib/format';
 import { add, addMonths, nights, overlaps, quote, season, today } from '@/lib/pricing';
-import { advising, invited } from '@/lib/invite';
+import { advising, invited, ownLink } from '@/lib/invite';
 import { store } from '@/lib/store';
 import type { Advisor } from '@/lib/types';
 import { Done } from './Done';
@@ -74,7 +74,7 @@ export function Booking() {
   const submit = async (e: FormEvent) => {
     e.preventDefault(); setBusy(true); setError('');
     try {
-      const r = await store.request({ home, checkin: a, checkout: b, guests, ...who, ...(advisor && { advisor }) }, token);
+      const r = await store.request({ home, checkin: a, checkout: b, guests, ...who, ...(ownLink.from(slug) && { sent: true }), ...(advisor && { advisor }) }, token);
       if (r.url) { location.href = r.url; return; }
       setDone(<><h3>We sent your request to the owners</h3><p>{name}, {dated(a)} to {dated(b)}, {people(guests)}, {usd(r.total ?? 0)}{S.taxRate ? '' : ', taxes not included'}. {store.demo ? <>In this preview it goes to the <Link href="/admin">owner side</Link> in this browser.</> : `The owners will reply to ${who.email}.`}</p><p>Nothing has been charged. If the owners say yes, your dates are held for you.</p>{r.key && <><Link className="btn" href={`/stay/${r.key}`}>{advisor ? 'Open their stay page' : 'Open your stay page'}</Link><p className="small">{advisor ? 'Pass this page on to your client when you are ready. It shows the price, and not your commission.' : 'Everything for your stay will be there.'} Keep the link private, since anyone who has it can open the page.</p></>}</>);
       setA(''); setB(''); setWho(EMPTY);

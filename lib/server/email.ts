@@ -32,6 +32,8 @@ const dates = (b: Booking) => `${fmt(b.checkin)} to ${fmt(b.checkout, { month: '
 export const stayUrl = (key: string) => `${siteUrl()}/stay/${key}`;
 /** Notes which invitation brought someone here. Never worth failing a request over. */
 export const viaInvite = (key: unknown, what: { p_booking?: string; p_application?: string }) => key ? quietly('Invitation', () => db('rpc/use_invite', 'POST', { p_key: key, ...what })) : undefined;
+/** The guest came through the owner's own link to their home, so we take no fee. */
+export const viaOwner = (sent: unknown, id: string) => sent === true ? quietly('Owner link', () => db('rpc/sent_by_owner', 'POST', { p_booking: id })) : undefined;
 /** Notes the travel advisor who sent this stay, and fixes their commission. */
 export const viaAdvisor = (a: unknown, id: string) => { const x = a as Partial<Advisor> | undefined; return x?.name ? quietly('Travel advisor', () => db('rpc/by_advisor', 'POST', { p_booking: id, p_name: String(x.name), p_agency: String(x.agency ?? '') })) : undefined; };
 const admin = () => `${siteUrl()}/admin`;
@@ -114,6 +116,22 @@ export async function invited(home: string, email: string) {
     await mailer.send({ to: email, subject: `You can now manage ${name}`, text: `Hello,\n\nYou have been added as an owner of ${name}. Sign in with this email address, using Google or a link we send you:\n\n${admin()}\n\nIf you were not expecting this, you can ignore it.` });
     return true;
   } catch (e) { console.error('Invitation not sent:', (e as Error).message); return false; }
+}
+
+/** Tells a cleaner or local manager where their jobs are. False when it could not be sent. */
+export async function helping(home: string, email: string) {
+  try {
+    const { home: { name } } = await site(home);
+    await mailer.send({ to: email, subject: `Your jobs at ${name}`, text: `Hello,\n\nThe owner of ${name} has added you to their list. You can see when people arrive and leave, and tick off your jobs, here:\n\n${siteUrl()}/jobs\n\nSign in with this email address, using Google or a link we send you. There is no password.\n\nIf you were not expecting this, you can ignore it.` });
+    return true;
+  } catch (e) { console.error('Helper not emailed:', (e as Error).message); return false; }
+}
+
+/** Sends a guest exactly what the owner approved. Replies go to the owner. */
+export async function letter(b: Booking, text: string) {
+  const { settings, home } = await site(b.home);
+  if (!settings.contactEmail) throw new Error('Add a contact email under Rates first, so guests can reply.');
+  await mailer.send({ to: b.email, subject: `Your stay at ${home.name}`, text, replyTo: settings.contactEmail });
 }
 
 /** An owner asked to join. The site keeps their details even if this email fails. */

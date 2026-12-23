@@ -1,5 +1,6 @@
 'use client';
-import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useState, type ReactNode } from 'react';
+import { ownLink } from '@/lib/invite';
 import { homeOf } from '@/lib/site';
 import { store } from '@/lib/store';
 import type { Settings, SiteData } from '@/lib/types';
@@ -20,6 +21,7 @@ export function useSites(given: SiteData[] | null | undefined) {
 /** One home's rates, terms and taken dates, shared by the calendar and the text around it. */
 export function SiteDataProvider({ site, children }: { site: SiteData; children: ReactNode }) {
   const [data, setData] = useState(site), [failed, setFailed] = useState(false);
+  useLayoutEffect(() => ownLink.note(site.slug), [site.slug]); // before the calendar tidies the address
   const refresh = useCallback(async () => {
     try { const s = await store.getSite(site.slug); if (s) setData(s); setFailed(!s); } catch { setFailed(true); }
   }, [site.slug]);

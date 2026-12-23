@@ -3,12 +3,14 @@ import { add, overlaps, quote, today, yearOf } from '../pricing.ts';
 import { fmt } from '../format.ts';
 import { ourFee } from '../money.ts';
 import { SAMPLE, homeOf } from '../site.ts';
-import type { Application, Gift, Guide, Invite, Booking, Channel, Credit, Done, HomeRow, Owner, Payout, SiteData, Status, Task } from '../types.ts';
+import type { Application, Gift, Guide, Helper, Letter, Invite, Booking, Channel, Credit, Done, HomeRow, Owner, Payout, SiteData, Status, Task } from '../types.ts';
 import { EMPTY_GUIDE, invited } from '../invite.ts';
 import type { Connected } from '../assistants.ts';
 import type { Store } from './index.ts';
 
-interface Data { assistants?: Connected[]; homes: HomeRow[]; owners: Owner[]; payouts: Payout[]; applications: Application[]; guides: Record<string, Guide>; invites: Invite[]; channels: Channel[]; bookings: Booking[]; tasks: Task[]; done: Done[]; hushed: { home: string; key: string; until: string }[]; credits: Credit[]; terms: number | null }
+/** Writing to guests and booking the cleaner start as the owner's jobs, as in the database. */
+const OWNERS = /^(send|book|thank)/i, HELPER = 'cleaner@example.com';
+interface Data { helpers: Helper[]; letters: (Letter & { booking: string })[]; assistants?: Connected[]; homes: HomeRow[]; owners: Owner[]; payouts: Payout[]; applications: Application[]; guides: Record<string, Guide>; invites: Invite[]; channels: Channel[]; bookings: Booking[]; tasks: Task[]; done: Done[]; hushed: { home: string; key: string; until: string }[]; credits: Credit[]; terms: number | null }
 const KEY = 'homes-demo-8';
 let mem: Data | undefined;
 
@@ -16,7 +18,7 @@ let mem: Data | undefined;
 const YOU = 'you@example.com', AS = 'homes-demo-as';
 let as: string | undefined;
 /** Who signed out last here, so signing in again is the same person. */
-const last = () => { try { return localStorage.getItem(`${AS}-last`) ?? 'team'; } catch { return 'team'; } };
+const last = () => { try { const w = localStorage.getItem(`${AS}-last`) ?? 'team'; return w === 'helper' ? 'team' : w; } catch { return 'team'; } };
 export const looking = () => { if (!as) { try { as = localStorage.getItem(AS) ?? undefined; } catch {} } return as ?? 'team'; };
 export const look = (who: string) => { as = who; try { localStorage.setItem(AS, who); } catch {} if (typeof window !== 'undefined') dispatchEvent(new Event(AS)); };
 const uid = () => crypto.randomUUID?.() ?? 'x' + Math.random().toString(36).slice(2) + Date.now();
@@ -50,24 +52,24 @@ function seed(): Data {
     ['Send arrival details to the guest', 'checkin', -7], ['Book the cleaner for departure day', 'checkin', -7], ['Check the home, pool and air conditioning', 'checkin', -1], ['Stock water, coffee and toiletries', 'checkin', -1],
     ['Clean the home and change the linens', 'checkout', 0], ['Check for damage and lost items', 'checkout', 0], ['Thank the guest and ask for a review', 'checkout', 1],
   ];
-  const tasks = ['h1', 'h2'].flatMap(at => jobs.map(([name, anchor, days], i): Task => ({ id: (at === 'h1' ? 't' : 'u') + i, home: at, name, anchor, days, sort: i })));
+  const tasks = ['h1', 'h2'].flatMap(at => jobs.map(([name, anchor, days], i): Task => ({ id: (at === 'h1' ? 't' : 'u') + i, home: at, name, anchor, days, sort: i, helper: !OWNERS.test(name) })));
   const sent = (x: Booking, name: string, agency: string): Booking => ({ ...x, advisor: { name, agency }, advisor_fee: Math.round((x.total - S.cleaningFee) * 10) / 100 });
   const here = b('confirmed', -3, 5, 'Airbnb guest', 'c0', true);
-  return { homes, owners: [{ home: 'h1', email: 'you@example.com', main: true }, { home: 'h1', email: 'partner@example.com', main: false }, { home: 'h2', email: 'second@example.com', main: true }], payouts: [], applications: [], invites: [], hushed: [], terms: 1000, credits: [{ id: 'cr1', home: 'h1', amount: 1000, name: 'Sample owner', booking: null, earned_at: new Date().toISOString(), created_at: new Date().toISOString() }],
+  return { homes, owners: [{ home: 'h1', email: 'you@example.com', main: true }, { home: 'h1', email: 'partner@example.com', main: false }, { home: 'h2', email: 'second@example.com', main: true }], helpers: [{ home: 'h1', email: HELPER }], letters: [], payouts: [], applications: [], invites: [], hushed: [], terms: 1000, credits: [{ id: 'cr1', home: 'h1', amount: 1000, name: 'Sample owner', booking: null, earned_at: new Date().toISOString(), created_at: new Date().toISOString() }],
     guides: { h1: { address: 'Sample address, Médano Beach, Cabo San Lucas', entry: 'Sample: ask for the owners’ guest at the front desk. They have your names and a key.', wifi: 'Network: sample. Password: sample.', help: 'Sample name, +52 000 000 0000, any hour', tips: 'Coffee is in the drawer under the machine.\nThe terrace is best just before sunset.\nWater taxis leave from the beach in front.' } }, channels, tasks, done: ['t0', 't1', 't2', 't3'].map(task => ({ booking: here.id, task })), bookings: [
     here, b('confirmed', -10, 6, 'Maya Lindqvist', null, true), b('confirmed', 4, 3, 'Airbnb guest', 'dc0', true, '', 'h2'), b('request', 20, 4, 'Jo Marsh', null, false, 'Is there parking?', 'h2'),
     b('confirmed', 2, 5, 'Vrbo guest', 'c1', true),
     sent(b('confirmed', -18, 5, 'Lena Hart', null, true), 'Ana Reyes', 'Sample Travel'),
     b('confirmed', 9, 6, 'Dana Whitlock', null, true), b('confirmed', 19, 7, 'Airbnb guest', 'c0', true), b('blocked', 31, 5, 'Owner stay', null, false),
     b('confirmed', 44, 8, 'Vrbo guest', 'c1', true), b('request', 58, 7, 'Priya Raman', null, false, 'Two couples and a toddler. Is there a crib?'), sent(b('request', 62, 6, 'Tom Okafor', null, false), 'Ana Reyes', 'Sample Travel'),
-    b('confirmed', 74, 5, 'Elena Cruz', null, false), { ...b('confirmed', 82, 4, 'Grace Lin', null, false), total: 0, gift: { from: 'Sam and Alex', note: 'Happy fortieth. Bring a swimsuit and nothing else.' } },
+    { ...b('confirmed', 74, 5, 'Elena Cruz', null, false), sent: true, our_pct: 0 }, { ...b('confirmed', 82, 4, 'Grace Lin', null, false), total: 0, gift: { from: 'Sam and Alex', note: 'Happy fortieth. Bring a swimsuit and nothing else.' } },
   ] };
 }
 
 const load = (): Data => {
   if (!mem) { try { mem = JSON.parse(localStorage.getItem(KEY) ?? 'null') ?? undefined; } catch {} }
   if (!mem) { mem = seed(); save(); }
-  mem.credits ??= []; mem.terms ??= null; // a preview saved before these existed
+  mem.credits ??= []; mem.terms ??= null; mem.helpers ??= [{ home: 'h1', email: HELPER }]; mem.letters ??= []; for (const t of mem.tasks) t.helper ??= !OWNERS.test(t.name); // a preview saved before these existed
   return mem;
 };
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(mem)); } catch {} };
@@ -88,8 +90,9 @@ export const demoStore: Store = {
     const d = load(), h = d.homes.find(h => h.id === r.home)!, for_ = d.invites.find(i => i.key === invited.get() && i.home === h.id && i.checkin === r.checkin && i.checkout === r.checkout), q = quote(h.data, r.checkin, r.checkout, r.guests, today(), for_ && { rate: for_.rate });
     if (q.error !== undefined) throw new Error(q.error);
     if (d.bookings.some(b => b.home === h.id && taken(b.status) && !over(b) && !(b.held && b.invite === invited.get()) && r.checkin < b.checkout && r.checkout > b.checkin)) throw new Error('Those dates were just taken. Please choose others.');
+    const { sent: link, ...r2 } = r, via = d.invites.find(i => i.key === invited.get() && i.home === h.id), sent = !!link || (!!via && (!via.from_stay || !!d.bookings.find(b => b.id === via.from_stay)?.sent)) || d.bookings.some(b => b.home === h.id && b.sent && !b.channel && b.status === 'confirmed' && b.checkout <= today() && !!b.email && b.email.toLowerCase() === r.email.toLowerCase());
     const by = r.advisor && h.data.advisorPct ? { advisor: r.advisor, advisor_fee: Math.round((q.room) * h.data.advisorPct) / 100 } : { advisor: {} };
-    d.bookings.push({ id: uid(), status: 'request', notes: '', paid: 0, card_paid: 0, channel: null, fee_pct: 0, our_pct: h.direct_pct, total: q.total, created_at: new Date().toISOString(), guest_key: uid(), trip: {}, ...r, ...by, invite: invited.get() });
+    d.bookings.push({ id: uid(), status: 'request', notes: '', paid: 0, card_paid: 0, channel: null, fee_pct: 0, sent, our_pct: sent ? 0 : h.direct_pct, total: q.total, created_at: new Date().toISOString(), guest_key: uid(), trip: {}, ...r2, ...by, invite: invited.get() });
     const i = d.invites.find(i => i.key === invited.get()); if (i) i.used_at = new Date().toISOString();
     save(); return { total: q.total, key: d.bookings.at(-1)!.guest_key };
   },
@@ -133,9 +136,9 @@ export const demoStore: Store = {
   async apply(a) { const i = load().invites.find(i => i.key === invited.get()); if (i) i.used_at = new Date().toISOString(); load().applications.push({ invited_by: i?.sender ?? '', ...a, id: uid(), created_at: new Date().toISOString() }); save(); },
   async applications() { return structuredClone(load().applications); },
   async clearApplication(id) { const d = load(); d.applications = d.applications.filter(a => a.id !== id); save(); },
-  async me() { const who = looking(); return who === 'out' ? null : { email: YOU, team: who === 'team' }; },
+  async me() { const who = looking(); return who === 'out' ? null : who === 'helper' ? { email: HELPER, team: false } : { email: YOU, team: who === 'team' }; },
   async signInWithGoogle() { look(last()); }, async emailLink() { look(last()); }, async signOut() { try { localStorage.setItem(`${AS}-last`, looking()); } catch {} look('out'); },
-  async homes() { const d = load(); return structuredClone(looking() === 'team' ? d.homes : d.homes.filter(h => d.owners.some(o => o.home === h.id && o.email === YOU))); },
+  async homes() { const d = load(); return structuredClone(looking() === 'team' ? d.homes : looking() === 'helper' ? [] : d.homes.filter(h => d.owners.some(o => o.home === h.id && o.email === YOU))); },
   async saveHome(id, p) {
     const d = load();
     if (p.slug && d.homes.some(h => h.id !== id && h.slug === p.slug)) throw new Error('Another home already uses that web address.');
@@ -158,10 +161,24 @@ export const demoStore: Store = {
   },
   async makeMain(o) { for (const x of load().owners) if (x.home === o.home) x.main = x.email === o.email; save(); },
   async removeOwner(o) { const d = load(); d.owners = d.owners.filter(x => x.home !== o.home || x.email !== o.email); save(); },
+  async helpers(home) { return structuredClone(load().helpers.filter(h => h.home === home)); },
+  async addHelper(h) {
+    const d = load(), email = h.email.trim().toLowerCase();
+    if (d.owners.some(x => x.home === h.home && x.email === email)) throw new Error('That person is an owner of this home, so they already see everything.');
+    if (d.helpers.some(x => x.home === h.home && x.email === email)) throw new Error('That person is already on your list.');
+    d.helpers.push({ home: h.home, email }); save(); return false;
+  },
+  async removeHelper(h) { const d = load(); d.helpers = d.helpers.filter(x => x.home !== h.home || x.email !== h.email); save(); },
+  async board() {
+    const d = load(), now = today(), at = looking() === 'helper' ? d.helpers.filter(h => h.email === HELPER).map(h => h.home) : [], tasks = d.tasks.filter(t => at.includes(t.home) && t.helper);
+    return structuredClone({ today: now, homes: d.homes.filter(h => at.includes(h.id)).map(h => ({ id: h.id, name: homeOf(h.data).name })), tasks, done: d.done.filter(x => tasks.some(t => t.id === x.task)),
+      stays: d.bookings.filter(b => at.includes(b.home) && b.checkout >= add(now, -14) && b.checkin <= add(now, 90) && (b.status === 'confirmed' || (b.status === 'blocked' && b.name === 'Owner stay'))).map(b => ({ id: b.id, home: b.home, checkin: b.checkin, checkout: b.checkout, guests: b.status === 'confirmed' ? b.guests : null, owners: b.status === 'blocked' })).sort((a, b) => a.checkin < b.checkin ? -1 : 1) });
+  },
+  async helperTick(booking, task, on) { await this.tick(booking, task, on); },
   async list(home) { const old = add(today(), -14), year = yearOf(today()); return structuredClone(load().bookings.filter(b => home ? b.home === home : b.checkin >= year || b.checkout >= old || b.card_paid > 0)); },
   async update(id, p, was) { const d = load(), i = d.bookings.findIndex(b => b.id === id); if (was && d.bookings[i].status !== was) throw new Error('This was already answered. Here is how it stands now.'); const n = { ...d.bookings[i], ...p }; clash(n); d.bookings[i] = n; save(); },
   async scheduleLink(home, fresh) { return `sample-${home}${fresh ? '-new' : ''}`; },
-  async insert(b) { const h = load().homes.find(h => h.id === b.home)!, n: Booking = { id: uid(), message: '', card_paid: 0, our_pct: b.channel ? 0 : h.direct_pct, created_at: new Date().toISOString(), guest_key: uid(), trip: {}, ...b }; clash(n); load().bookings.push(n); save(); return n.id; },
+  async insert(b) { const n: Booking = { id: uid(), message: '', card_paid: 0, sent: true, our_pct: 0, created_at: new Date().toISOString(), guest_key: uid(), trip: {}, ...b }; clash(n); load().bookings.push(n); save(); return n.id; },
   async channels(home) { return structuredClone(load().channels.filter(x => !home || x.home === home)); },
   async updateChannel(id, p) { Object.assign(load().channels.find(c => c.id === id)!, p); save(); },
   async addChannel(home, name) {
@@ -172,6 +189,7 @@ export const demoStore: Store = {
   async tasks(home) { return structuredClone(load().tasks.filter(x => !home || x.home === home)); },
   async done() { return structuredClone(load().done); },
   async addTask(t) { load().tasks.push({ id: uid(), ...t }); save(); },
+  async taskFor(id, helper) { load().tasks.find(t => t.id === id)!.helper = helper; save(); },
   async removeTask(id) { const d = load(); d.tasks = d.tasks.filter(t => t.id !== id); d.done = d.done.filter(x => x.task !== id); save(); },
   async tick(booking, task, on) { const d = load(); d.done = d.done.filter(x => x.booking !== booking || x.task !== task); if (on) d.done.push({ booking, task }); save(); },
   async assistants() { return structuredClone(load().assistants ?? []); },
@@ -183,9 +201,14 @@ export const demoStore: Store = {
   async turnAway() { return undefined; },
   async sync() { throw new Error('Calendar sync starts once Supabase is connected.'); },
   async notify() { return false; },
+  async write(booking, text) { load().letters.unshift({ id: uid(), booking, body: text.trim(), sent_at: new Date().toISOString() }); save(); },
+  async letters(booking) { return structuredClone(load().letters.filter(l => l.booking === booking)); },
   // No AI runs in the demo. These sample answers show how it works, using the demo's own stays.
   async assist(home, q) {
-    if (q.id) throw new Error('AI help starts once Supabase and an Anthropic key are connected.');
+    if (q.id) {
+      const d = load(), b = d.bookings.find(b => b.id === q.id)!, name = homeOf(d.homes.find(h => h.id === home)!.data).name;
+      return { text: `Hi ${b.name.split(' ')[0]},\n\nThank you for ${b.status === 'request' ? 'asking about' : 'booking'} ${name}, ${fmt(b.checkin)} to ${fmt(b.checkout)}. ${q.note ? q.note.trim().replace(/([^.!?])$/, '$1.') : b.message.includes('?') ? 'We will check your question and come back to you shortly.' : 'Please tell us if there is anything you need.'}\n\n(Sample draft. The real one answers from your home’s details.)` };
+    }
     const d = load(), now = today(), asked = q.turns?.at(-1)?.content ?? '', mine = d.bookings.filter(b => b.home === home), wants = mine.filter(b => b.status === 'request' && b.checkin >= now);
     if (/close/i.test(asked)) {
       let from = add(now, 30); while (overlaps(from, add(from, 3), mine.filter(b => taken(b.status)).map(b => ({ start: b.checkin, end: b.checkout })))) from = add(from, 1);

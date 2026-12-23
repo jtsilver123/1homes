@@ -1,5 +1,5 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
-import type { Application, Booking, Channel, Credit, Done, GuestStay, Guide, HomeRow, Invite, OpenInvite, Owner, Payout, SiteData, StayResult, SyncResult, Task } from '../types.ts';
+import type { Application, Board, Booking, Channel, Credit, Done, GuestStay, Guide, Helper, HomeRow, Invite, Letter, OpenInvite, Owner, Payout, SiteData, StayResult, SyncResult, Task } from '../types.ts';
 import type { Connected, Made, Said } from '../assistants.ts';
 import { shrink } from '../image.ts';
 import { add, today, yearOf } from '../pricing.ts';
@@ -97,6 +97,11 @@ export const remoteStore: Store = {
   addOwner: async o => (await asOwner<{ sent: boolean }>('/api/invite', o)).sent,
   makeMain: o => run<void>(c => c.rpc('make_main', { p_home: o.home, p_email: o.email })),
   removeOwner: o => one(c => c.from('owners').delete().eq('home', o.home).eq('email', o.email).select('email')),
+  helpers: home => run<Helper[]>(c => c.from('helpers').select('home,email').eq('home', home).order('created_at')),
+  addHelper: async h => (await asOwner<{ sent: boolean }>('/api/invite', { ...h, helper: true })).sent,
+  removeHelper: h => one(c => c.from('helpers').delete().eq('home', h.home).eq('email', h.email).select('email')),
+  board: () => run<Board>(c => c.rpc('helper_board')),
+  helperTick: (booking, task, on) => run<void>(c => c.rpc('helper_tick', { p_booking: booking, p_task: task, p_on: on })),
   // For all homes: this year's stays and anything still ahead, and every stay paid here, since one of those may still be owed to its owner. A page at a time, so none is missed.
   async list(home) {
     const all: Booking[] = [];
@@ -118,11 +123,14 @@ export const remoteStore: Store = {
   tasks: home => run<Task[]>(c => { const q = c.from('tasks').select('*').order('sort'); return home ? q.eq('home', home) : q; }),
   done: async home => (await run<Done[]>(c => { const q = c.from('task_done').select('booking,task,tasks!inner(home)').order('done_at', { ascending: false }).limit(1000); return home ? q.eq('tasks.home', home) : q; })).map(({ booking, task }) => ({ booking, task })),
   addTask: t => one(c => c.from('tasks').insert(t).select('id')),
+  taskFor: (id, helper) => one(c => c.from('tasks').update({ helper }).eq('id', id).select('id')),
   removeTask: id => one(c => c.from('tasks').delete().eq('id', id).select('id')),
   // Ticking twice, or unticking what is already clear, is fine: both leave it as asked.
   tick: async (booking, task, on) => { await run(c => on ? c.from('task_done').upsert({ booking, task }, { ignoreDuplicates: true }) : c.from('task_done').delete().eq('booking', booking).eq('task', task)); },
   sync: home => asOwner<SyncResult[]>('/api/sync', { home }),
   notify: async id => (await asOwner<{ sent: boolean }>('/api/notify', { id })).sent,
+  write: async (id, text) => { await asOwner('/api/write', { id, text }); },
+  letters: id => run<Letter[]>(c => c.from('letters').select('id,body,sent_at').eq('booking', id).order('created_at', { ascending: false })),
   assistants: () => run<Connected[]>(c => c.from('assistants').select('client,name,changes,created_at,used_at').order('created_at')),
   assistantChanges: home => run<Made[]>(c => c.from('assistant_asks').select('code,name,says,done_at').eq('home', home).order('done_at', { ascending: false }).limit(10)),
   letChange: (client, changes) => one(c => c.from('assistants').update({ changes }).eq('client', client).select('client')),

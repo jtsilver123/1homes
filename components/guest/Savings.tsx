@@ -23,15 +23,15 @@ export function Savings() {
         <Slide label="Your building’s rental program keeps" value={share} set={setShare} min={10} max={60} step={1} show={`${share}%`} /><p className="small">We start at 40% only as an example. Your own agreement has the real number.</p>
         <div><p>Compare with</p><div className="o-pick" role="group" aria-label="Which site to compare with">{SITES.map((s, i) => <button key={s.name} type="button" aria-pressed={i === at} onClick={() => setAt(i)}>{s.name}</button>)}</div></div></div>
       <div className="o-out"><p className="o-total">Guests pay <b>{usd(total)}</b> in a year</p>
-        <ul><Bar name="Your building’s program" {...c.building} note={`Their ${share}%.`} /><Bar name={`${site.name}, on your own`} {...c.site} note={`Their ${site.fee}% fee.`} /><Bar name="Booked direct, with us" {...c.direct} best note={`Our ${OURS.direct}%, and about ${OURS.card}% to take cards.`} /></ul>
+        <ul><Bar name="Your building’s program" {...c.building} note={`Their ${share}%.`} /><Bar name={`${site.name}, on your own`} {...c.site} note={`Their ${site.fee}% fee.`} /><Bar name="Booked direct, with us" {...c.direct} best note={`Our ${OURS.direct}%, and about ${OURS.card}% to take cards. Guests you send yourself cost only the card charge.`} /></ul>
         <p className="o-more" aria-live="polite">{more > 0 ? <>Booked direct with us, you keep about <b>{round(more)}</b> more a year than with your building’s program.</> : 'At that share, your building’s program costs no more than we do.'}</p></div>
     </div>
     <div className="o-calc o-keep">
-      <div><h3>Already on {site.name}? Stay there.</h3><p>We look after those stays too, and charge nothing for them. We only earn when a guest books direct. You get:</p><ul className="o-help">{HELP.map(h => <li key={h}>{h}</li>)}</ul></div>
+      <div><h3>Already on {site.name}? Stay there.</h3><p>Run those stays from here too, free. We earn only when a guest finds your home on our site. You get:</p><ul className="o-help">{HELP.map(h => <li key={h}>{h}</li>)}</ul></div>
       <div className="o-out"><Slide label="Stays booked direct, out of 10" value={direct} set={setDirect} min={0} max={10} step={1} show={String(direct)} />
         <ul><Bar name={`All on ${site.name}, on your own`} {...c.site} note={`Their ${site.fee}% fee.`} /><Bar name="With us" {...mix} best note={`${direct < 10 ? `On ${site.name} stays, only their ${site.fee}% fee. ` : ''}${direct ? `${OURS.direct}% and card costs on direct stays.` : ''}`} /></ul>
         <p className="o-more" aria-live="polite">{gap > 0 ? <>You keep about <b>{round(gap)}</b> more a year, and get all that help.</> : gap < 0 ? <>You keep about <b>{round(-gap)}</b> less a year, because taking cards on direct stays costs a little more than {site.name}’s fee.</> : <>You keep the same, and get all that help <b>free</b>.</>}</p></div>
     </div>
-    <p className="small">An estimate, not a promise. Our share of direct stays is an example until we agree it with you. Airbnb’s fee is for homes in Mexico, and Vrbo’s can be higher in some places. Both were checked in December 2026. Taxes, cleaning and upkeep are not included. Some building programs include cleaning or bring their own guests, so check yours.</p>
+    <p className="small">An estimate, not a promise. Our share is an example until we agree it with you, and here every direct guest is counted as one we found, so your own guests would leave you more. Airbnb’s fee is for homes in Mexico, and Vrbo’s can be higher in some places. Both were checked in December 2026. Taxes, cleaning and upkeep are not included. Some building programs include cleaning or bring their own guests, so check yours.</p>
   </div></section>;
 }

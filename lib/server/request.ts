@@ -1,6 +1,6 @@
 import 'server-only';
 import { UUID, db, failed, reply } from './db.ts';
-import { requested, viaAdvisor, viaInvite } from './email.ts';
+import { requested, viaAdvisor, viaInvite, viaOwner } from './email.ts';
 import type { StayRequest } from '../types.ts';
 
 /** Saves a guest's request. It holds no dates until an owner approves it. */
@@ -14,6 +14,7 @@ export async function handler(req: Request) {
     });
     if (r.again) return reply(r); // pressed twice: already saved, and the owners already know
     await viaInvite(b.invite, { p_booking: r.id });
+    await viaOwner(b.sent, r.id);
     await viaAdvisor(b.advisor, r.id);
     await requested(r.id);
     return reply(r);

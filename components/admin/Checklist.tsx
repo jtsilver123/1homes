@@ -1,4 +1,4 @@
-import { useState, type FormEvent, type ReactNode } from 'react';
+import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
 import { WHEN, byStay, dueNow, jobs, whenKey, whenLabel, type Job } from '@/lib/checklist';
 import { fmt } from '@/lib/format';
 import { add, today } from '@/lib/pricing';
@@ -11,6 +11,8 @@ type Tick = Pick<ViewProps, 'act' | 'channels'>;
 export function Checklist({ home, bookings, channels, tasks, done, act, edit }: ViewProps) {
   const now = today(), all = jobs(bookings, tasks, done), late = dueNow(all, now);
   const soon = all.filter(j => j.due > now && j.due <= add(now, 14)), ticked = all.filter(j => j.done && j.due <= now && j.booking.checkout >= add(now, -14));
+  const [helped, setHelped] = useState(false); // whose job it is only matters once someone helps
+  useEffect(() => { store.helpers(home.id).then(l => setHelped(l.length > 0), () => {}); }, [home.id, tasks]);
   const group = (title: string, list: Job[], empty?: string) => (list.length > 0 || empty) && <><h2>{title}</h2>
     {list.length ? <Stays {...{ list, now, act, channels, edit }} /> : <Empty>{empty}</Empty>}</>;
   const addTask = async (e: FormEvent<HTMLFormElement>) => {
@@ -24,7 +26,7 @@ export function Checklist({ home, bookings, channels, tasks, done, act, edit }: 
     <More title="Change the list" hint="Add or remove a job for every stay">
     <p className="lead">Each confirmed stay gets this list, whether it was booked here, on Airbnb or anywhere else. If the dates change, the due days move with them.</p>
     <div>
-      {tasks.map(t => <div className="job" key={t.id}><span>{t.name}<br /><span className="small">{whenLabel(t)}</span></span>
+      {tasks.map(t => <div className="job" key={t.id}><span>{t.name}<br /><span className="small">{whenLabel(t)}</span>{helped && <label className="sw"><input type="checkbox" checked={!!t.helper} onChange={() => act(() => store.taskFor(t.id, !t.helper), t.helper ? 'This is your job now' : 'Your helper sees this job now')} /><span>My helper does this<span className="vh">: {t.name}</span></span></label>}</span>
         <Sure label="Remove" say={`Remove ${t.name}`} yes="Remove from every stay" go={() => act(() => store.removeTask(t.id), 'Removed')} /></div>)}
       <form className="f end" onSubmit={addTask}>
         <label>New job<input name="name" required maxLength={120} pattern=".*\S.*" placeholder="Water the plants" /></label>

@@ -1,6 +1,6 @@
 # Direct booking for homes in Cabo
 
-Guests browse homes and book direct. Owners get one admin that brings Airbnb, Vrbo and other channels together, with AI helping to run it. We run it as a managed service and see every home.
+Guests browse homes and book direct. Owners get one admin that brings Airbnb, Vrbo and other channels together, with AI helping to run it. We are software for owners, not their property manager (decided): the owner, or people they hire, look after the home; AI does the daily admin; we approve owners, handle refunds and problems, and bring in owners and guests.
 Feel: calm, natural and clean, with natural materials, large imagery and uppercase sans headings. Delightful to use. It may share the mood of nature-led hotels such as 1 Hotels, but it is its own brand: never copy their name, logo, wording or layouts, and use only the photos listed under The story.
 
 Luxury homes only, by invitation: we approve each home before guests see it. Wording and design stay understated and high-end, with no bargain language. Say what is true rather than calling it luxurious. Guests must see at once that they can book here; owners get a quieter `/owners` page to list a home or join the private community.
@@ -51,6 +51,9 @@ This repo is public. Keep addresses, guest details, keys, real calendar links an
 - An owner who joins for the community only has `stayOnly` on their home, so nothing asks them to get it ready to rent. One button on Today changes that.
 - `/owners` sells the listing tools and the community. Only claim what is built, and mark made-up numbers as examples.
 - A sold stay on any channel blocks those dates everywhere. Channel calendars import sold stays only; owners block dates in the admin, not on a channel.
+- Guests an owner brings are free (decided): booked through any link of theirs, typed in by them, or their guest coming back or passing the home on. `sent` on the stay says so. Only the database or our server sets it, and `guard_booking` in `0019_theirs.sql` keeps `our_pct` in step. Guests who find the home here pay the owner's usual fee, and an owner cannot switch one to free. Keep `test/theirs.test.js` passing.
+- A helper is the cleaner or local manager an owner hires. They sign in at `/jobs` and reach only `helper_board()` and `helper_tick()`: dates, guest count and their own jobs. Never names, prices, messages, contact details, door codes or where a stay was booked, and never `my_homes()`. The main owner adds and removes them. Having one is optional.
+- AI may draft a reply to a guest; only an owner's tap sends it (`lib/server/write.ts`). It goes to direct guests only, is saved in `letters`, and has a daily limit.
 - Every booking, channel, job, payout and calendar link belongs to one home, and the database decides who may touch it. `admins` are us, called Superadmins in the admin. `owners` lists each home's owners by sign-in email; only a confirmed email counts. Keep `test/homes.test.js` passing.
 - Only we change a home's status, web address, fees, online payment and Stripe fields. New homes start as drafts, which guests cannot see.
 - We start as the only superadmins with the only home, so one live home is the whole site: `/` is that home and the admin opens straight into it. The browse page, home switcher and all-homes view appear by themselves at two homes.
@@ -92,9 +95,10 @@ This repo is public. Keep addresses, guest details, keys, real calendar links an
 - Owners are typically one person or a couple, from the US or Canada. Some only stay in their home and do not rent.
 - Stays from Airbnb, Vrbo and other platforms are free for owners (decided). The database has no fee for them. We only earn on direct stays.
 - Owners type in what a platform paid them, because its calendar shows no prices.
-- Direct stays: about 10%, suggested and not agreed. No setup or monthly fee, cleaning at cost, and the community free.
+- A guest who finds the home on our site: about 10%, suggested and not agreed. Guests the owner sends: free (decided), less the card charge. No setup or monthly fee, and the community is free. We do not sell cleaning or management.
 - An owner who brings another in gets a set credit with us (agreed; the amount is ours to choose and starts empty, which means off). For owners who do not rent, something small in Cabo, such as a dinner, is only an idea.
-- Not decided: our fee on direct stays.
+- Not decided: our fee on guests we find.
+- 1 Homes' own rules (an undated PDF on its site) say owners may rent only through an "approved rental company", that outside property managers are not allowed on the property, that every guest is registered with the concierge first, and that a 3-bedroom sleeps at most 8 with a charge for extra guests. Being software may not settle this, since we take bookings and payments. Ask the building and a lawyer before going live.
 - Ask a Mexican tax adviser whether we must withhold tax on owners' payouts.
 - Connecting platforms automatically (prices, messages, listings) needs a channel manager with an API, such as Channex; not chosen yet.
 - Owners' community (profiles, chat, events, who is in Cabo): the plan is in `docs/community.md`.

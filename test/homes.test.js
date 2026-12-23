@@ -73,7 +73,7 @@ test('owners cannot make themselves owners, go live, or touch fees and card mone
   assert.deepEqual([+row.our_pct, +row.card_paid, row.stripe_session], [8, 0, null]);
   await A(`insert into bookings (home, status, checkin, checkout, our_pct, card_paid) values ($1, 'confirmed', $2, $3, 0, 900)`, [first, D(40), D(42)]);
   const made = (await A('select our_pct, card_paid from bookings where checkin = $1', [D(40)]))[0];
-  assert.deepEqual([+made.our_pct, +made.card_paid], [8, 0]);
+  assert.deepEqual([+made.our_pct, +made.card_paid], [0, 0]); // a stay an owner types in is their own guest
   await assert.rejects(A(`insert into payouts values ('${b}', '${first}', 1, 0, 0, 1, 't')`), /permission denied/);
 });
 

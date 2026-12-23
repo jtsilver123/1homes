@@ -1,5 +1,5 @@
 // One data interface for the site and admin: Supabase when connected, this browser when not.
-import type { Application, Booking, BookingInput, Channel, Credit, ChannelInput, Done, GuestStay, Guide, HomePatch, HomeRow, Invite, InviteInput, Me, OpenInvite, Owner, Payout, SiteData, StayRequest, Status, StayResult, SyncResult, Task, Trip } from '../types.ts';
+import type { Application, Board, Booking, BookingInput, Channel, Credit, ChannelInput, Done, GuestStay, Guide, Helper, HomePatch, HomeRow, Invite, InviteInput, Letter, Me, OpenInvite, Owner, Payout, SiteData, StayRequest, Status, StayResult, SyncResult, Task, Trip } from '../types.ts';
 import type { Connected, Knock, Made, Said } from '../assistants.ts';
 import { demoStore } from './demo.ts';
 import { remoteStore } from './remote.ts';
@@ -53,6 +53,13 @@ export interface Store {
   addOwner(o: Omit<Owner, 'main'>): Promise<boolean>;
   makeMain(o: Owner): Promise<void>;
   removeOwner(o: Owner): Promise<void>;
+  helpers(home: string): Promise<Helper[]>;
+  /** Adds a cleaner or local manager and emails them. False when the email could not be sent. */
+  addHelper(h: Helper): Promise<boolean>;
+  removeHelper(h: Helper): Promise<void>;
+  /** The signed-in helper's own jobs and dates. */
+  board(): Promise<Board>;
+  helperTick(booking: string, task: string, on: boolean): Promise<void>;
   list(home?: string): Promise<Booking[]>;
   /** `was`: only if it still stands this way, so two people cannot answer one request. */
   update(id: string, p: Partial<BookingInput>, was?: Status): Promise<void>;
@@ -66,11 +73,16 @@ export interface Store {
   tasks(home?: string): Promise<Task[]>;
   done(home?: string): Promise<Done[]>;
   addTask(t: Omit<Task, 'id'>): Promise<void>;
+  /** Whose job it is: a helper's, or the owner's. */
+  taskFor(id: string, helper: boolean): Promise<void>;
   removeTask(id: string): Promise<void>;
   tick(booking: string, task: string, on: boolean): Promise<void>;
   sync(home: string): Promise<SyncResult[]>;
   /** Emails the guest that their stay is confirmed. False when there is nothing to send it with. */
   notify(id: string): Promise<boolean>;
+  /** Emails a guest exactly these words. */
+  write(booking: string, text: string): Promise<void>;
+  letters(booking: string): Promise<Letter[]>;
   /** The signed-in person's own AI assistants. */
   assistants(): Promise<Connected[]>;
   /** What assistants changed at a home, latest first. */
