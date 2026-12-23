@@ -1,11 +1,12 @@
-import { fmt, usd } from '@/lib/format';
+import { useEffect, useState, type FormEvent } from 'react';
+import { errorText, fmt, usd } from '@/lib/format';
 import { ourFee } from '@/lib/money';
 import { homeOf } from '@/lib/site';
 import { store } from '@/lib/store';
 import type { Booking } from '@/lib/types';
 import { Bank } from './Bank';
 import { CreditCard, useCredit } from './Credit';
-import { Empty, Pill, Sure, dates, day, hasFee, payState, sum, toRefund, type PayState, type ViewProps } from './shared';
+import { Empty, More, Pill, Sure, dates, day, hasFee, payState, sum, toRefund, type PayState, type ViewProps } from './shared';
 import { Yearly } from './Yearly';
 
 const WORD: Record<PayState, string> = { paid: 'Paid', soon: 'Upcoming', ready: 'Ready', bank: 'Waiting for bank', closed: 'Not going ahead' };
@@ -22,6 +23,7 @@ export function Payouts({ home, me, mine, main, bookings, payouts, channels, act
   const status = ({ b, p, state }: typeof rows[number]) => (p || state === 'closed') && (b.status === 'cancelled' || b.status === 'declined') ? b.refunded_at ? `Cancelled, and refunded on ${day(b.refunded_at)}` : `${b.name || 'The guest'} paid and the stay was cancelled. ${me.team ? 'Refund them in Stripe if the terms say so.' : 'Ask us about their refund.'}${p ? mine ? ' You have already been paid.' : ' The owner has already been paid.' : ''}` : p ? `Paid on ${day(p.created_at)}` : state === 'soon' ? `We send this after the guest arrives on ${fmt(b.checkin)}` : state === 'ready' ? me.team ? 'The guest has arrived. This is ready to send.' : 'We send this to your bank. Nothing for you to do.' : state === 'bank' ? 'The guest has arrived. Connect the bank to be paid' : 'This stay is not confirmed, so no money is sent';
   return <>
     {me.team && !mine ? <p className="lead" style={{ marginTop: 28 }}>{home.payouts_on ? 'The owner’s bank is connected.' : 'The owner’s bank is not connected yet. Only the main owner should do this: they sign in and open Money, then Payments.'}</p> : main ? <Bank home={home} act={act} say={say} reload={reload} /> : <p className="lead" style={{ marginTop: 28 }}>{home.payouts_on ? 'The bank is connected. The main owner looks after it.' : 'The bank is not connected yet. The main owner can do that here.'}</p>}
+    <Direct home={home} say={say} main={main && mine} mine={mine} />
     <p className="lead">This is money guests paid on this site. Airbnb, Vrbo and other sites pay {mine ? 'you' : 'the owner'} themselves, so those stays are not here.</p>
     <div className={`st ${fee ? '' : 'three'}`}>
       <div><b>{usd(sum(rows, r => r.p?.gross ?? (r.b.refunded_at ? 0 : r.b.card_paid)))}</b>guests paid here</div>
@@ -45,4 +47,23 @@ export function Payouts({ home, me, mine, main, bookings, payouts, channels, act
     </article>) : <Empty>No card payments yet. When a guest pays on this site, you will see it here with each fee.</Empty>}
     <Yearly {...{ home, bookings, payouts, channels, say }} />
   </>;
+}
+
+/** How an owner's own guests pay them. That money never comes through us, so this is only words on the guest's page. */
+function Direct({ home, say, main, mine }: Pick<ViewProps, 'home' | 'say' | 'mine'> & { main: boolean }) {
+  const [was, setWas] = useState<string>(), [text, setText] = useState(''), [busy, setBusy] = useState(false), whose = mine ? 'you' : 'the owner';
+  useEffect(() => { setWas(undefined); store.guide(home.id).then(g => { setWas(g.pay); setText(g.pay); }, () => {}); }, [home.id]);
+  if (was === undefined) return null;
+  const save = async (e: FormEvent) => {
+    e.preventDefault(); setBusy(true);
+    try { await store.saveGuide(home.id, { pay: text.trim() }); setWas(text.trim()); say(text.trim() ? 'Saved. Your own guests see it once you say yes to their stay.' : 'Saved. Your own guests will be told to write to you.'); } catch (x) { say(errorText(x), true); }
+    setBusy(false);
+  };
+  return <More title={`How ${mine ? 'your' : 'the owner’s'} own guests pay`} hint={was ? `They pay ${whose} directly` : 'Not written yet'}>
+    <p>Guests {mine ? 'you send' : 'the owner sends'} pay {whose} directly, and we take nothing. Guests who find the home here pay by card.</p>
+    {main ? <form className="stack" style={{ marginTop: 12 }} onSubmit={save}><label>Tell them how to pay you<span className="hint">Only your own guests see this, after you say yes to their stay</span><textarea rows={4} maxLength={600} placeholder="Bank transfer or Zelle, and the name to send it to" value={text} onChange={e => setText(e.target.value)} /></label>
+      <p className="small">When the money arrives, open the stay and fill in Paid. Their page then shows how to get in.</p>
+      <div className="acts"><button disabled={busy || text.trim() === was}>{busy ? 'Saving…' : 'Save'}</button></div></form>
+      : was ? <p style={{ whiteSpace: 'pre-wrap', marginTop: 12 }}>{was}</p> : <p className="small">Only the main owner can write this.</p>}
+  </More>;
 }

@@ -11,4 +11,4 @@ export const OWN_LINK = '?from=owner';
 export const ownLink = { note: (slug: string) => { try { if (new URLSearchParams(location.search).get('from') === 'owner') sessionStorage.setItem('own-link', slug); } catch {} }, from: (slug: string) => { try { return sessionStorage.getItem('own-link') === slug; } catch { return false; } } };
 /** A travel advisor booking for a client, remembered for this visit. */
 export const advising = { get: (): Advisor | undefined => { try { return JSON.parse(sessionStorage.getItem('advisor') ?? 'null') ?? undefined; } catch { return undefined; } }, set: (a?: Advisor) => { try { if (a) sessionStorage.setItem('advisor', JSON.stringify(a)); else sessionStorage.removeItem('advisor'); } catch {} } };
-export const EMPTY_GUIDE: Guide = { address: '', entry: '', wifi: '', help: '', tips: '' };
+export const EMPTY_GUIDE: Guide = { address: '', entry: '', wifi: '', help: '', tips: '', pay: '' };

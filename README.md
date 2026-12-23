@@ -34,6 +34,7 @@ npm run dev
   - `/api/notify`: emails a guest whose stay was approved or declined
   - `/api/write`: emails a guest a reply the owner has read and approved
   - `/api/assist`: AI help for owners
+  - `/api/draft`: writes a home's page from the owner's own words, for them to check and save
   - `/api/tidy`: once a day, deletes photos no home or profile has used for a week
   - `/api/mcp`: the connector for an owner's own AI assistant
   - `/api/photos`: photo uploads from the admin
@@ -95,7 +96,7 @@ Under All homes, set what an owner earns for bringing in another. Empty means of
 
 ### AI help
 
-Fill in `ANTHROPIC_API_KEY`, turn on its line in `cloudflare.config.ts`, and deploy. It answers questions under Ask and drafts guest replies inside a stay. It can suggest answering a request, closing nights or ticking a job; the owner's tap makes the change. Stays, guest names and guest messages are sent to Anthropic, which keeps them for 30 days with this model; emails and phone numbers are left out.
+Fill in `ANTHROPIC_API_KEY`, turn on its line in `cloudflare.config.ts`, and deploy. It answers questions under Ask, drafts guest replies inside a stay, and writes a home's page from a listing the owner pastes. It can suggest answering a request, closing nights or ticking a job; the owner's tap makes the change. Stays, guest names and guest messages are sent to Anthropic, which keeps them for 30 days with this model; emails and phone numbers are left out.
 
 ### Channels
 

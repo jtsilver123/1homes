@@ -64,3 +64,4 @@
 .s-said form { display: grid; gap: 16px; max-width: 640px; } .s-said p { max-width: 34em; margin-bottom: 16px; } .stay .s-said form p { margin: 0; }
 .s-said blockquote { margin: 0 0 20px; font-size: clamp(19px, 1.9vw, 26px); line-height: 1.5; max-width: 30em; white-space: pre-line; overflow-wrap: anywhere; }
 .s-said .back { border-left: 2px solid var(--sea); padding-left: 18px; margin: 4px 0 16px; white-space: pre-line; } .s-said .back b { font-weight: 500; }
+.s-direct { white-space: pre-line; } .hello .s-direct b { color: #fff; }

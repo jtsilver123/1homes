@@ -1,12 +1,12 @@
 import 'server-only';
 import { UUID, db, failed, reply, row } from './db.ts';
-import { stayUrl, viaAdvisor, viaInvite, viaOwner } from './email.ts';
+import { requested, stayUrl, viaAdvisor, viaInvite, viaOwner } from './email.ts';
 import { people } from '../format.ts';
 import { stripe } from './stripe.ts';
 import { homeOf } from '../site.ts';
 import type { Booking, HomeRow, StayRequest } from '../types.ts';
 
-/** Holds the dates, then sends the guest to Stripe. Only runs when "Take payment online" is on in the admin. */
+/** Holds the dates, then sends the guest to Stripe. Only runs when "Take payment online" is on in the admin. An owner's own guest is asked for no card. */
 export async function handler(req: Request) {
   try {
     const b = await req.json() as StayRequest, home = await row<HomeRow>('homes', b.home), settings = home?.data;
@@ -19,6 +19,13 @@ export async function handler(req: Request) {
     await viaInvite(b.invite, { p_booking: stay.id });
     await viaOwner(b.sent, stay.id);
     await viaAdvisor(b.advisor, stay.id);
+    // Known only now that their link has been counted. An owner's own guest asks, and pays the owner once they say yes.
+    if ((await row<Booking>('bookings', stay.id))?.sent) {
+      // Ending the hold first puts back any dates the owner was keeping for this guest.
+      for (const x of [{ status: 'expired' }, { status: 'request', hold_until: null }]) await db(`bookings?id=eq.${stay.id}`, 'PATCH', x);
+      await requested(stay.id);
+      return reply({ id: stay.id, total: Number(stay.total), key: stay.guest_key });
+    }
     try {
       const s = await stripe<{ id: string; url: string }>('checkout/sessions', {
         mode: 'payment', customer_email: stay.email, client_reference_id: stay.id,

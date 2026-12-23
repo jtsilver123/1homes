@@ -23,7 +23,7 @@ export function Savings() {
         <Slide label="Your building’s rental program keeps" value={share} set={setShare} min={10} max={60} step={1} show={`${share}%`} /><p className="small">We start at 40% only as an example. Your own agreement has the real number.</p>
         <div><p>Compare with</p><div className="o-pick" role="group" aria-label="Which site to compare with">{SITES.map((s, i) => <button key={s.name} type="button" aria-pressed={i === at} onClick={() => setAt(i)}>{s.name}</button>)}</div></div></div>
       <div className="o-out"><p className="o-total">Guests pay <b>{usd(total)}</b> in a year</p>
-        <ul><Bar name="Your building’s program" {...c.building} note={`Their ${share}%.`} /><Bar name={`${site.name}, on your own`} {...c.site} note={`Their ${site.fee}% fee.`} /><Bar name="Booked direct, with us" {...c.direct} best note={`Our ${OURS.direct}%, and about ${OURS.card}% to take cards. Guests you send yourself cost only the card charge.`} /></ul>
+        <ul><Bar name="Your building’s program" {...c.building} note={`Their ${share}%.`} /><Bar name={`${site.name}, on your own`} {...c.site} note={`Their ${site.fee}% fee.`} /><Bar name="Booked direct, with us" {...c.direct} best note={`Our ${OURS.direct}%, and about ${OURS.card}% to take cards. Guests you send yourself pay you directly, and cost you nothing here.`} /></ul>
         <p className="o-more" aria-live="polite">{more > 0 ? <>Booked direct with us, you keep about <b>{round(more)}</b> more a year than with your building’s program.</> : 'At that share, your building’s program costs no more than we do.'}</p></div>
     </div>
     <div className="o-calc o-keep">

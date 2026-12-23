@@ -1,5 +1,6 @@
 // One data interface for the site and admin: Supabase when connected, this browser when not.
 import type { Application, Board, Booking, BookingInput, Channel, Check, Cost, Credit, ChannelInput, Done, GuestStay, Guide, Helper, HomePatch, HomeRow, Invite, InviteInput, Letter, Me, MyReview, OpenInvite, Owner, Payout, Review, SiteData, StayRequest, Status, StayResult, SyncResult, Task, Trip } from '../types.ts';
+import type { Draft } from '../draft.ts';
 import type { Connected, Knock, Made, Said } from '../assistants.ts';
 import { demoStore } from './demo.ts';
 import { remoteStore } from './remote.ts';
@@ -33,7 +34,8 @@ export interface Store {
   hushed(home: string): Promise<string[]>;
   hush(home: string, key: string, until: string): Promise<void>;
   guide(home: string): Promise<Guide>;
-  saveGuide(home: string, g: Guide): Promise<void>;
+  /** Only what is given changes. */
+  saveGuide(home: string, g: Partial<Guide>): Promise<void>;
   /** Us only. */
   applications(): Promise<Application[]>;
   clearApplication(id: string): Promise<void>;
@@ -124,6 +126,8 @@ export interface Store {
   letIn(id: string, k: Knock, changes: boolean): Promise<string | undefined>;
   turnAway(id: string): Promise<string | undefined>;
   /** AI help: answers a question about a home, or drafts a reply when given a stay. */
+  /** The home's page, written by AI from the owner's own words. Nothing is saved. */
+  draft(home: string, text: string): Promise<Draft>;
   assist(home: string, q: { turns?: { role: 'user' | 'assistant'; content: string }[]; id?: string; note?: string }): Promise<Said>;
   /** The owner's yes to one change it suggested. Returns what was done. */
   yes(home: string, code: string): Promise<string>;

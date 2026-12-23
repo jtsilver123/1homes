@@ -64,7 +64,7 @@ export async function confirmed(id: string) {
   if (!settings.contactEmail) throw new Error('Add a contact email under Rates first, so guests can reply.');
   if (b.status === 'declined') { await mailer.send({ to: b.email, subject: `Your request for ${home.name}`, text: declined(b, home.name, stayUrl(b.guest_key)), replyTo: settings.contactEmail }); return; }
   if (b.status === 'cancelled') { await mailer.send({ to: b.email, subject: `Your stay at ${home.name} is cancelled`, text: cancelled(b, home.name, stayUrl(b.guest_key)), replyTo: settings.contactEmail }); return; }
-  await mailer.send({ to: b.email, subject: confirmedSubject(home.name), text: confirmation(b, home.name, home.arrival, stayUrl(b.guest_key), !!settings.payOnline, settings.taxRate > 0), replyTo: settings.contactEmail });
+  await mailer.send({ to: b.email, subject: confirmedSubject(home.name), text: confirmation(b, home.name, home.arrival, stayUrl(b.guest_key), b.sent ? !!(await db<{ pay: string }[]>(`guides?home=eq.${b.home}&select=pay`, 'GET').catch(() => []))?.[0]?.pay : !!settings.payOnline, settings.taxRate > 0), replyTo: settings.contactEmail });
 }
 
 /** Photos or a note about the home, for its owners. The photos stay in the admin. An owner who writes that all is well is not emailed their own words. */

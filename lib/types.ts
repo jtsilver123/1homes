@@ -56,11 +56,12 @@ export interface Advisor { name: string; agency: string }
 /** What a guest tells the owners before they arrive. */
 export interface Trip { arriving: string; occasion: string; wishes: string }
 /** Private notes for guests with a confirmed stay, shown from a week before arrival. */
-export interface Guide { address: string; entry: string; wifi: string; help: string; tips: string }
+export interface Guide { address: string; entry: string; wifi: string; help: string; tips: string; /** How the owner's own guests pay them. Only the main owner writes it. */ pay: string }
 /** A stay as the guest sees it. Money is left out for stays booked on another platform. */
 export interface GuestStay {
   status: Status; checkin: string; checkout: string; guests: number | null; today: string; name: string; direct: boolean; total: number | null; paid: number | null;
-  trip: Partial<Trip>; slug: string | null; home: Partial<Home>; email: string; cancellation: string; opens: string; guide: Guide | null;
+  trip: Partial<Trip>; slug: string | null; home: Partial<Home>; email: string; cancellation: string; opens: string; guide: Omit<Guide, 'pay'> | null;
+  /** The owner's own guest, who pays the owner and not us. `pay` is how, in the owner's words, until the stay is paid. */ theirs: boolean; pay: string;
   /** They can pay by card here, pass the home on, and come back the same week next year. */
   /** Taxes are in the price. */ taxed: boolean; /** They took their own request back. */ withdrawn: boolean;
   /** Booked here and not paid in full, so how to get in is held back. */ locked: boolean;

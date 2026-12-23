@@ -5,6 +5,7 @@ import { ourFee } from '../money.ts';
 import { SAMPLE, homeOf } from '../site.ts';
 import type { Application, Check, Cost, Gift, Review, Guide, Helper, Letter, Invite, Booking, Channel, Credit, Done, HomeRow, Owner, Payout, SiteData, Status, Task } from '../types.ts';
 import { EMPTY_GUIDE, invited } from '../invite.ts';
+import { COUNTS, PIECES, type Draft } from '../draft.ts';
 import type { Connected } from '../assistants.ts';
 import type { Store } from './index.ts';
 
@@ -69,13 +70,13 @@ function seed(): Data {
   const sent = (x: Booking, name: string, agency: string): Booking => ({ ...x, advisor: { name, agency }, advisor_fee: Math.round((x.total - S.cleaningFee) * 10) / 100 });
   const here = b('confirmed', -3, 5, 'Airbnb guest', 'c0', true);
   return { homes, owners: [{ home: 'h1', email: 'you@example.com', main: true }, { home: 'h1', email: 'partner@example.com', main: false }, { home: 'h2', email: 'second@example.com', main: true }], helpers: [{ home: 'h1', email: HELPER }], ...extras(), letters: [], payouts: [], applications: [], invites: [], hushed: [], terms: 1000, credits: [{ id: 'cr1', home: 'h1', amount: 1000, name: 'Sample owner', booking: null, earned_at: new Date().toISOString(), created_at: new Date().toISOString() }],
-    guides: { h1: { address: 'Sample address, Médano Beach, Cabo San Lucas', entry: 'Sample: ask for the owners’ guest at the front desk. They have your names and a key.', wifi: 'Network: sample. Password: sample.', help: 'Sample name, +52 000 000 0000, any hour', tips: 'Coffee is in the drawer under the machine.\nThe terrace is best just before sunset.\nWater taxis leave from the beach in front.' } }, channels, tasks, done: ['t0', 't1', 't2', 't3'].map(task => ({ booking: here.id, task })), bookings: [
+    guides: { h1: { address: 'Sample address, Médano Beach, Cabo San Lucas', pay: 'Sample: bank transfer to Sam and Alex, Sample Bank. Put your name in the note.', entry: 'Sample: ask for the owners’ guest at the front desk. They have your names and a key.', wifi: 'Network: sample. Password: sample.', help: 'Sample name, +52 000 000 0000, any hour', tips: 'Coffee is in the drawer under the machine.\nThe terrace is best just before sunset.\nWater taxis leave from the beach in front.' } }, channels, tasks, done: ['t0', 't1', 't2', 't3'].map(task => ({ booking: here.id, task })), bookings: [
     here, b('confirmed', -10, 6, 'Maya Lindqvist', null, true), b('confirmed', 4, 3, 'Airbnb guest', 'dc0', true, '', 'h2'), b('request', 20, 4, 'Jo Marsh', null, false, 'Is there parking?', 'h2'),
     b('confirmed', 2, 5, 'Vrbo guest', 'c1', true),
     sent(b('confirmed', -18, 5, 'Lena Hart', null, true), 'Ana Reyes', 'Sample Travel'),
     b('confirmed', 9, 6, 'Dana Whitlock', null, true), b('confirmed', 19, 7, 'Airbnb guest', 'c0', true), b('blocked', 31, 5, 'Owner stay', null, false),
     b('confirmed', 44, 8, 'Vrbo guest', 'c1', true), b('request', 58, 7, 'Priya Raman', null, false, 'Two couples and a toddler. Is there a crib?'), sent(b('request', 62, 6, 'Tom Okafor', null, false), 'Ana Reyes', 'Sample Travel'),
-    { ...b('confirmed', 74, 5, 'Elena Cruz', null, false), sent: true, our_pct: 0 }, { ...b('confirmed', 82, 4, 'Grace Lin', null, false), total: 0, gift: { from: 'Sam and Alex', note: 'Happy fortieth. Bring a swimsuit and nothing else.' } },
+    { ...b('confirmed', 74, 5, 'Elena Cruz', null, false), sent: true, our_pct: 0, guest_key: 'sample-elena' }, { ...b('confirmed', 82, 4, 'Grace Lin', null, false), total: 0, gift: { from: 'Sam and Alex', note: 'Happy fortieth. Bring a swimsuit and nothing else.' } },
   ] };
 }
 
@@ -119,7 +120,7 @@ export const demoStore: Store = {
     const sure = b.status === 'confirmed', direct = !b.channel, share = sure && direct && !b.advisor?.name && h.status === 'live' && now >= b.checkin, a = add(b.checkin, 364), z = add(b.checkout, 364);
     const locked = sure && direct && b.total > b.paid && !!d.guides[h.id]?.entry;
     const again = share && now >= b.checkout && !overlaps(a, z, open(h).blocks) && quote(h.data, a, z, b.guests ?? 1, now).error === undefined ? { in: a, out: z } : null;
-    return structuredClone({ status: b.status, checkin: b.checkin, checkout: b.checkout, guests: b.guests, today: now, share, taxed: h.data.taxRate > 0, withdrawn: !!b.withdrawn, again: b.gift?.from ? null : again, gift: b.gift?.from ? b.gift as Gift : null, payable: sure && direct && !b.card_paid && b.total > b.paid && b.checkout >= now && !!h.data.payOnline, name: sure && direct && !b.advisor?.name ? b.name.split(' ')[0] : '', direct, total: direct && !b.gift?.from ? b.total : null, paid: direct ? b.paid : null,
+    return structuredClone({ status: b.status, checkin: b.checkin, checkout: b.checkout, guests: b.guests, today: now, share, taxed: h.data.taxRate > 0, withdrawn: !!b.withdrawn, again: b.gift?.from ? null : again, gift: b.gift?.from ? b.gift as Gift : null, theirs: !!b.sent && direct, pay: sure && direct && b.sent && !b.gift?.from && b.total > b.paid ? d.guides[h.id]?.pay ?? '' : '', payable: sure && direct && !b.sent && !b.card_paid && b.total > b.paid && b.checkout >= now && !!h.data.payOnline, name: sure && direct && !b.advisor?.name ? b.name.split(' ')[0] : '', direct, total: direct && !b.gift?.from ? b.total : null, paid: direct ? b.paid : null,
       trip: sure ? b.trip : {}, slug: h.status === 'live' ? h.slug : null, home: h.data.home ?? {}, email: h.data.contactEmail, cancellation: h.data.cancellation, opens: add(b.checkin, -7), locked, guide: sure && now >= add(b.checkin, -7) && now <= b.checkout && d.guides[h.id] ? { ...d.guides[h.id], ...(locked && { entry: '' }) } : null });
   },
   async guestNote(key, t) { const b = load().bookings.find(b => b.guest_key === key); if (b?.status !== 'confirmed' || b.checkout < today()) throw new Error('This stay can no longer be changed here.'); b.trip = t; save(); },
@@ -148,7 +149,7 @@ export const demoStore: Store = {
   },
   async withdraw(key) { const d = load(); for (const b of d.bookings) if (b.held && b.invite === key && b.status === 'hold') b.status = 'expired'; d.invites = d.invites.filter(i => i.key !== key); save(); },
   async guide(home) { return structuredClone(load().guides[home] ?? EMPTY_GUIDE); },
-  async saveGuide(home, g) { load().guides[home] = g; save(); },
+  async saveGuide(home, g) { const d = load(); d.guides[home] = { ...EMPTY_GUIDE, ...d.guides[home], ...g }; save(); },
   async apply(a) { const i = load().invites.find(i => i.key === invited.get()); if (i) i.used_at = new Date().toISOString(); load().applications.push({ invited_by: i?.sender ?? '', ...a, id: uid(), created_at: new Date().toISOString() }); save(); },
   async applications() { return structuredClone(load().applications); },
   async clearApplication(id) { const d = load(); d.applications = d.applications.filter(a => a.id !== id); save(); },
@@ -250,6 +251,11 @@ export const demoStore: Store = {
   async notify() { return false; },
   async write(booking, text) { load().letters.unshift({ id: uid(), booking, body: text.trim(), sent_at: new Date().toISOString() }); save(); },
   async letters(booking) { return structuredClone(load().letters.filter(l => l.booking === booking)); },
+  async draft(_, text) {
+    if (text.trim().length < 40) throw new Error('Please add a little more. If you pasted a link, open it, copy the words and paste those.');
+    const none = Object.fromEntries([...PIECES.map(([k]) => [k, '']), ...COUNTS.map(([k]) => [k, 0])]) as Draft;
+    return { ...none, headline: 'Sample headline, written from your words', intro: 'Sample introduction. No AI runs in this demo. On the real site this is written from what you pasted.', beds: 'Sample: a king in each of two rooms, and two doubles in the third.', rules: 'Sample: no smoking. No pets.', tips: 'Sample: the terrace is best just before sunset.', bedrooms: 3 };
+  },
   // No AI runs in the demo. These sample answers show how it works, using the demo's own stays.
   async assist(home, q) {
     if (q.id) {

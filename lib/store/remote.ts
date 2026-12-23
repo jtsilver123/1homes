@@ -1,5 +1,6 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { Application, Board, Booking, Channel, Check, Cost, Credit, Done, GuestStay, Guide, Helper, HomeRow, Invite, Letter, MyReview, OpenInvite, Owner, Payout, Review, SiteData, StayResult, SyncResult, Task } from '../types.ts';
+import type { Draft } from '../draft.ts';
 import type { Connected, Made, Said } from '../assistants.ts';
 import { shrink } from '../image.ts';
 import { add, today, yearOf } from '../pricing.ts';
@@ -79,7 +80,7 @@ export const remoteStore: Store = {
   hushed: async home => (await run<{ key: string }[]>(c => c.from('hushed').select('key').eq('home', home).gte('until', today()))).map(x => x.key),
   hush: (home, k, until) => one(c => c.from('hushed').upsert({ home, key: k, until }).select('key')),
   withdraw: k => one(c => c.from('invites').delete().eq('key', k).select('key')),
-  guide: async home => (await run<Guide[]>(c => c.from('guides').select('address,entry,wifi,help,tips').eq('home', home)))[0] ?? EMPTY_GUIDE,
+  guide: async home => (await run<Guide[]>(c => c.from('guides').select('address,entry,wifi,help,tips,pay').eq('home', home)))[0] ?? EMPTY_GUIDE,
   saveGuide: (home, g) => one(c => c.from('guides').upsert({ home, ...g }).select('home')),
   applications: () => run<Application[]>(c => c.from('applications').select('*').order('created_at')),
   clearApplication: id => one(c => c.from('applications').delete().eq('id', id).select('id')),
@@ -180,6 +181,7 @@ export const remoteStore: Store = {
     if (error || !data) throw new Error('This request has run out, so nothing was connected. You can close this page.');
     return safe(data.redirect_url);
   },
+  draft: async (home, text) => (await asOwner<{ draft: Draft }>('/api/draft', { home, text })).draft,
   assist: (home, q) => asOwner<Said>('/api/assist', { home, ...q }),
   yes: async (home, code) => { const x = await asOwner<{ text: string; guest?: string }>('/api/assist', { home, code }); return ['Done.', x.guest].filter(Boolean).join(' '); },
   uploadPhoto: async (home, file) => (await asOwner<{ url: string }>('/api/photos', await shrink(file, 1800), { 'x-home': home })).url,

@@ -1,10 +1,11 @@
 import Link from 'next/link';
-import { useRef, useState, type FormEvent, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { errorText } from '@/lib/format';
 import { PROPERTIES, amenitiesOf } from '@/lib/properties';
 import { factsOf, homeOf } from '@/lib/site';
 import { store } from '@/lib/store';
 import type { Home as HomeInfo, Settings, Shot } from '@/lib/types';
+import { Draft } from './Draft';
 import { Empty, More, saveData, type ViewProps } from './shared';
 
 /** Text to paste when creating a listing on another site. Blanks are left out. */
@@ -25,7 +26,9 @@ const NUMBERS = ['bedrooms', 'bedCount', 'bathrooms', 'sqft'] as const;
 const WORDS = ['name', 'area', 'headline', 'tagline', 'intro', 'beds', 'inside', 'building', 'amenities', 'placeTitle', 'placeText', 'nearby', 'gettingHere', 'arrival', 'rules', 'property'] as const;
 
 export function Home({ home, settings: S, act, say, go }: ViewProps) {
-  const h = homeOf(S), text = listing(S), [dirty, setDirty] = useState(false), [busy, setBusy] = useState(false);
+  const h = homeOf(S), text = listing(S), [dirty, setDirty] = useState(false), [busy, setBusy] = useState(false), [fresh, setFresh] = useState(0), start = useRef(!h.intro).current, stale = useRef(false);
+  const helper = <Draft key={home.id} {...{ home, act }} unsaved={dirty} done={later => { stale.current = !!later; if (!later) setFresh(n => n + 1); }} />;
+  useEffect(() => { if (stale.current) { stale.current = false; setFresh(n => n + 1); } }, [S]); // an undone draft shows in the form once it has loaded
   const save = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault(); const d = new FormData(e.currentTarget);
     const p = { ...Object.fromEntries(WORDS.map(k => [k, String(d.get(k)).trim()])), ...Object.fromEntries(NUMBERS.map(k => [k, +String(d.get(k)) || 0])) } as Partial<HomeInfo>;
@@ -37,10 +40,12 @@ export function Home({ home, settings: S, act, say, go }: ViewProps) {
   const field = (k: typeof WORDS[number], label: string, hint?: string, rows = 0, max = 300) => <label>{label}{hint && <span className="hint">{hint}</span>}{rows ? <textarea name={k} rows={rows} maxLength={max} defaultValue={h[k]} /> : <input name={k} maxLength={max} required={k === 'name'} defaultValue={h[k]} />}</label>;
   const num = (k: typeof NUMBERS[number], label: string, step = 1) => <label>{label}<input name={k} type="number" inputMode="decimal" min="0" step={step} defaultValue={h[k] || ''} /></label>;
   return <>
+    {start && <><h2>Let us write it for you</h2>{helper}</>}
     <Photos {...{ home, act, say }} photos={h.photos} />
     <h2>About the home</h2>
     <p className="lead">Guests read this on the site. Leave a field blank and it is left off the page.{home.status === 'live' && <> <Link href={`/homes/${home.slug}`}>See the page</Link></>}</p>
-    <form onSubmit={save} onChange={() => setDirty(true)}>
+    {!start && <More title="Let us write it for you" hint="Paste a listing, or answer a few questions">{helper}</More>}
+    <form key={fresh} onSubmit={save} onChange={() => setDirty(true)}>
       <Group title="The basics">
         <label>Which property is it in?<span className="hint">Sets the look of your side of the site</span><select name="property" defaultValue={h.property ?? ''}><option value="">Not one of these</option>{PROPERTIES.map(p => <option key={p.id} value={p.id}>{p.full}</option>)}</select></label>
         <div className="f">{field('name', 'Name guests see', undefined, 0, 60)}{field('area', 'Area', undefined, 0, 80)}</div>

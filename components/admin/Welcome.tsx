@@ -4,7 +4,7 @@ import { store } from '@/lib/store';
 import type { Guide } from '@/lib/types';
 import type { ViewProps } from './shared';
 
-const FIELDS: [keyof Guide, string, string, number, number][] = [
+const FIELDS: [Exclude<keyof Guide, 'pay'>, string, string, number, number][] = [
   ['address', 'Address', 'The building, the tower and the unit', 2, 300], ['entry', 'Getting in', 'Door codes, where the key is, whom to ask for. Guests who booked here see this once they have paid.', 4, 1000],
   ['wifi', 'WiFi', 'Network and password', 0, 200], ['help', 'Whom to call', 'A name and number that answers, day or night', 0, 300], ['tips', 'From you to them', 'How the coffee machine works, your favorite table, the best hour on the terrace', 5, 2000]];
 
@@ -14,7 +14,7 @@ export function Welcome({ home, say }: ViewProps) {
   useEffect(() => { store.guide(home.id).then(setG, e => setProblem(errorText(e))); }, [home.id]);
   const save = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault(); const d = new FormData(e.currentTarget); setBusy(true);
-    try { await store.saveGuide(home.id, Object.fromEntries(FIELDS.map(([k]) => [k, String(d.get(k)).trim()])) as unknown as Guide); setDirty(false); say('Saved. Guests see it on their page.'); } catch (x) { say(errorText(x), true); }
+    try { await store.saveGuide(home.id, Object.fromEntries(FIELDS.map(([k]) => [k, String(d.get(k)).trim()])) as Partial<Guide>); setDirty(false); say('Saved. Guests see it on their page.'); } catch (x) { say(errorText(x), true); }
     setBusy(false);
   };
   return <><h2>Door code and WiFi</h2><p className="lead">Write it once: how to get in, the WiFi, whom to call. It shows on each guest’s own page from a week before they arrive until they leave. It is never public. For an Airbnb or Vrbo guest, open their stay, tap “Copy their page link” and send it to them.</p>

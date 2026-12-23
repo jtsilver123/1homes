@@ -12,7 +12,7 @@ import { fromRate, useHome, useSiteData } from './SiteData';
 import { Turnstile } from './Turnstile';
 
 const EMPTY = { name: '', email: '', phone: '', message: '' };
-const ASK = ['You send your dates. Nothing is charged.', 'You get a private page where you can check your request.', 'The owners reply by email. If they say yes, your dates are held for you.'], CARD = 'Then you pay by card on your private page.';
+const ASK = ['You send your dates. Nothing is charged.', 'You get a private page where you can check your request.', 'The owners reply by email. If they say yes, your dates are held for you.'], CARD = 'Then you pay by card on your private page.', DIRECT = 'Then you pay the owners directly. They tell you how.', EITHER = 'Then you pay, by card or directly to the owners. Your private page says how.';
 const PAY = ['You pay by card on the next page.', 'Your stay is confirmed as soon as your payment goes through.', 'You get a private page with everything for your stay.'];
 const Line = ({ l, v, c = '' }: { l: string; v: string; c?: string }) => <div className={`ln ${c}`}><span>{l}</span><span>{v}</span></div>;
 
@@ -22,8 +22,9 @@ export function Booking() {
   const [a, setA] = useState(''), [b, setB] = useState(''), [guests, setGuests] = useState(2), [who, setWho] = useState(EMPTY);
   const [error, setError] = useState(''), [busy, setBusy] = useState(false), [done, setDone] = useState<ReactNode>(null);
   const [over, setOver] = useState(''), [hint, setHint] = useState({ on: '', text: '' }), result = useRef<HTMLDivElement>(null);
-  const [kept, setKept] = useState<ReturnType<typeof invited.kept>>(null), [advisor, setAdvisor] = useState<Advisor>();
-  useEffect(() => { setKept(invited.kept(slug)); setAdvisor(advising.get()); }, [slug]);
+  const [kept, setKept] = useState<ReturnType<typeof invited.kept>>(null), [advisor, setAdvisor] = useState<Advisor>(), [own, setOwn] = useState(false), [asked, setAsked] = useState(false);
+  // An owner's own guest pays the owner, so they always ask first.
+  useEffect(() => { setOwn(ownLink.from(slug) || !!invited.kept(slug)); setAsked(!!invited.get()); setKept(invited.kept(slug)); setAdvisor(advising.get()); }, [slug]);
   // Dates kept for this guest look taken to everyone else.
   const blocks = useMemo(() => kept?.until ? all.filter(x => x.start !== kept.in || x.end !== kept.out) : all, [all, kept]);
   const [token, setToken] = useState(''), [attempt, setAttempt] = useState(0);
@@ -124,10 +125,10 @@ export function Booking() {
           <label>{advisor ? 'Your phone (optional)' : 'Phone (optional)'}<input type="tel" autoComplete="tel" maxLength={40} {...field('phone')} /></label>
           {!store.demo && <Turnstile key={attempt} onToken={setToken} onFail={checkFailed} />}
           <p className="g-check">{dated(a)} to {dated(b)}, {people(guests)}, <b>{usd(good.total)}</b>{!S.taxRate && ', taxes not included'}</p>
-          <button disabled={!ready || busy || (!store.demo && !token)}>{busy ? 'Sending…' : S.instantBook ? 'Go to payment' : 'Request these dates'}</button>
+          <button disabled={!ready || busy || (!store.demo && !token)}>{busy ? 'Sending…' : S.instantBook && !own ? 'Go to payment' : 'Request these dates'}</button>
         </form>}
         <p className="err" role="alert">{error}</p>
-        <div className="next"><h3>What happens next</h3><ol>{(S.instantBook ? PAY : S.payOnline ? [...ASK, CARD] : ASK).map(x => <li key={x}>{x}</li>)}</ol></div>
+        <div className="next"><h3>What happens next</h3><ol>{(own ? [...ASK, DIRECT] : asked && S.payOnline && !S.instantBook ? [...ASK, EITHER] : S.instantBook ? PAY : S.payOnline ? [...ASK, CARD] : ASK).map(x => <li key={x}>{x}</li>)}</ol></div>
       </>}
     </div>
   </div></div></section>;
