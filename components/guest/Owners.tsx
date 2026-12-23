@@ -22,6 +22,13 @@ function OneCalendar() {
     <p className="small" aria-live="polite">Booked on {at ? WHERE[at] : 'your own page'}, closed on the other two. Other platforms can take a few hours to read our calendar.</p></div>;
 }
 
+/** The same choice an owner gets on Today, with made-up numbers. */
+function StayOrRent() {
+  const [rent, setRent] = useState(false), [when, amount] = rent ? ['December 20 to 27', 20160] : ['May 10 to 17', 9135];
+  return <div className="o-cal"><div className="o-pick" role="group" aria-label="Which week?"><button type="button" aria-pressed={!rent} onClick={() => setRent(false)}>A week in May</button><button type="button" aria-pressed={rent} onClick={() => setRent(true)}>Christmas week</button></div>
+    <div aria-live="polite" className="o-week" key={when}><small>Example</small><b>{when}</b><p>Guests would bring you about {usd(amount)}.</p><p className="o-big">{rent ? 'A good week to rent' : 'A good week for you'}</p></div></div>;
+}
+
 const Slip = ({ children, note }: { children: ReactNode; note?: string }) => <div className="o-slip"><small>Example</small><div>{children}</div>{note && <p className="small">{note}</p>}</div>;
 const TOOLS: [string, string, ReactNode][] = [
   ['Know what to charge', 'Suggestions for the seasons and holidays, each with its reason, worked out from your own calendar. You choose; no price ever changes by itself. It also shows what to list on Airbnb or Vrbo to keep the same amount you would direct.',
@@ -77,12 +84,16 @@ function Ask() {
 export function Owners({ sites }: { sites?: SiteData[] | null }) {
   const site = useSites(sites)[0], shots = site ? homeOf(site.settings).photos : [], shot = (re: RegExp, n: number) => shots.find(p => re.test(p.name)) ?? shots[n];
   return <>
-    <Demo /><Header clear={shots.length > 0} links={[['/', 'Book a stay'], ['#renting', 'Renting'], ['#community', 'Community']]} signin />
+    <Demo /><Header clear={shots.length > 0} links={[['/', 'Book a stay'], ['#renting', 'Your home'], ['#community', 'Community']]} signin />
     <main className="owners">
-      <section className={`o-hero ${shots.length ? '' : 'o-bare'}`}><div className="o-art"><Photo shot={shot(/terrace/i, 0)} alt="" eager /></div><div className="o-say"><p className="where">For owners at {PROPERTIES.map(p => p.name).join(' and ')}</p><h1>Your home in Cabo, in good company</h1>
-        <p>One calm place to rent it, share it and look after it, and a private community of the people who own here too.</p><div className="o-acts"><Link className="btn" href="/join">Ask to join</Link><a className="btn ghost" href="#renting">See what is inside</a></div></div></section>
+      <section className={`o-hero ${shots.length ? '' : 'o-bare'}`}><div className="o-art"><Photo shot={shot(/terrace/i, 0)} alt="" eager /></div><div className="o-say"><p className="where">For owners at {PROPERTIES.map(p => p.name).join(' and ')}</p><h1>Your home and your community, in one place</h1>
+        <p>Decide when to stay and when to rent, take bookings here and on other sites, and get to know the people who own here too.</p><div className="o-acts"><Link className="btn" href="/join">Ask to join</Link><a className="btn ghost" href="#renting">See what is inside</a></div></div></section>
 
-      <section className="band o-one" id="renting"><div className="in"><div><h2>Every booking in one calendar</h2><p className="g-lead">Take bookings on your own page and keep your Airbnb and Vrbo listings. A stay sold in one place closes those nights in the others, and we guide you through linking them.</p></div><OneCalendar /></div></section>
+      <section className="band o-two"><div className="in"><h2>What you get</h2><div><a href="#renting"><h3>Your home</h3><p>Know when to use it and when to rent it. Every booking, wherever it comes from, is looked after here.</p><span>See how it works</span></a><a href="#community"><h3>Your community</h3><p>A private circle of owners. Make friends, plan a dinner, and see who is in town.</p><span>See the community</span></a></div></div></section>
+
+      <section className="band o-one" id="renting"><div className="in"><div><h2>Stay, or rent?</h2><p className="g-lead">Go when it is quiet and rent when it is busy. Pick any dates and see what guests would bring you, with a quieter week nearby if there is one. Then hold the dates for yourself, or leave them open.</p></div><StayOrRent /></div></section>
+
+      <section className="band o-one"><div className="in"><div><h2>Rent it here, there or both</h2><p className="g-lead">Guests can book with you directly on this site. Already on Airbnb or Vrbo? Keep them, and look after those stays here too. A stay sold in one place closes those nights in the others, and we guide you through linking them.</p></div><OneCalendar /></div></section>
 
       <section className="band o-tools"><div className="in"><h2>Less to do, more to keep</h2>
         {TOOLS.map(([t, d, slip]) => <article key={t}><div><h3>{t}</h3><p>{d}</p></div>{slip}</article>)}

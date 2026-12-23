@@ -42,6 +42,9 @@ This repo is public. Keep addresses, guest details, keys, real calendar links an
 - Each person has one private calendar link per home (`/schedule/<key>.ics`). It never carries names or amounts, and it stops when they no longer have the home.
 - A gifted stay is a confirmed stay with a `gift` and a total of 0. The database refuses a price on it, no page shows one, and it stays out of earnings.
 - An owner's phone, email and socials each start as only theirs; they choose nobody, friends or all owners.
+- `/owners` has two parts: the home (when to stay, when to rent, booked here or on other sites) and the community. One place for both.
+- Owners are often older, busy and not good with tech. Use plain words, one clear next step and big buttons, for guests too.
+- Stay or rent (`stayOrRent` and `bestWeeks` in `lib/advice.ts`) uses only the home's own rates and calendar, and says so. It never claims to know demand.
 - `/owners` sells the listing tools and the community. Only claim what is built, and mark made-up numbers as examples.
 - A sold stay on any channel blocks those dates everywhere. Channel calendars import sold stays only; owners block dates in the admin, not on a channel.
 - Every booking, channel, job, payout and calendar link belongs to one home, and the database decides who may touch it. `admins` are us, called Superadmins in the admin. `owners` lists each home's owners by sign-in email; only a confirmed email counts. Keep `test/homes.test.js` passing.

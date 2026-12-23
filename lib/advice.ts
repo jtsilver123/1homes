@@ -74,6 +74,27 @@ export function openWeeks(S: Settings, bookings: Stay[], hushed: string[], now: 
   return out.filter(o => !hushed.includes(o.key));
 }
 
+export interface Week { from: string; to: string; /** What the owner would keep if a guest booked every night direct, before card charges. */ worth: number }
+const worthOf = (S: Settings, pct: number, from: string, n: number) => Math.round(Array.from({ length: n }, (_, i) => season(S, add(from, i))?.rate ?? S.baseRate).reduce((a, r) => a + r, 0) * (1 - pct / 100));
+const busy = (bookings: Stay[]) => bookings.filter(b => ['confirmed', 'blocked', 'hold', 'request'].includes(b.status) && !lapsed(b));
+const free = (taken: Stay[], from: string, to: string) => !taken.some(b => from < b.checkout && to > b.checkin);
+
+/** Stay or rent: what an owner's own dates would bring from guests, and nearby dates of the same length that would give up less. */
+export function stayOrRent(S: Settings, pct: number, bookings: Stay[], from: string, to: string, now: string): Week & { free: boolean; why: string; quieter?: Week; /** The closest free dates, when these are taken. */ nearest?: Week } {
+  const n = nights(from, to), taken = busy(bookings), worth = worthOf(S, pct, from, n);
+  const open = Array.from({ length: 121 }, (_, i) => add(from, i - 60)).filter(d => d > now && free(taken, d, add(d, n))).map(d => ({ from: d, to: add(d, n), worth: worthOf(S, pct, d, n) })), far = (w: Week) => Math.abs(nights(from, w.from));
+  const near = open.filter(w => w.worth <= worth * .9).sort((a, b) => a.worth - b.worth || far(a) - far(b)), clear = free(taken, from, to);
+  return { from, to, worth, free: clear, nearest: clear ? undefined : open.toSorted((a, b) => far(a) - far(b))[0], why: EVENTS.find(e => e.by > 0 && [from, add(to, -1)].some(d => inside(e, d)))?.name ?? '', quieter: near[0] };
+}
+
+/** Over the next six months: the free week that costs an owner least to use, and the one worth most to rent. Nothing when they are much the same. */
+export function bestWeeks(S: Settings, pct: number, bookings: Stay[], now: string): { stay: Week; rent: Week } | null {
+  const taken = busy(bookings), all = Array.from({ length: 170 }, (_, i) => add(now, i + 7)).filter(d => free(taken, d, add(d, 7))).map(d => ({ from: d, to: add(d, 7), worth: worthOf(S, pct, d, 7) }));
+  if (!all.length) return null;
+  const stay = all.reduce((a, b) => b.worth < a.worth ? b : a), rent = all.reduce((a, b) => b.worth > a.worth ? b : a);
+  return stay.worth <= rent.worth * .9 ? { stay, rent } : null;
+}
+
 /** Direct guests who left in the last three weeks. Platforms keep their own guests, and an advisor's client is the advisor's to look after. */
 export const toThank = (bookings: Booking[], hushed: string[], now: string) =>
   bookings.filter(b => b.status === 'confirmed' && !b.channel && b.email && !b.advisor?.name && b.checkout <= now && b.checkout > add(now, -21) && !hushed.includes(`back:${b.id}`));

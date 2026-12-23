@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { database, id } from '../testing/db.js';
-import { matching, openWeeks, owed, rateAdvice, toThank } from '../lib/advice.ts';
+import { bestWeeks, matching, openWeeks, owed, rateAdvice, stayOrRent, toThank } from '../lib/advice.ts';
 import { NEW, cardOf, hrefOf, reachOf } from '../lib/community.ts';
 import { add, quote, season, today } from '../lib/pricing.ts';
 import { PROPERTIES } from '../lib/properties.ts';
@@ -201,4 +201,13 @@ test('an owner’s own rate comes with their link, for exactly its dates, and on
   await assert.rejects(send(100, 107, 0)); await assert.rejects(send(null, null, 900)); await assert.rejects(send(100, 107, 900, ana, 'owner')); await assert.rejects(send(100, 107, 900, ben), /row-level security/);
   await assert.rejects(w.as('authenticated', ana, 'update invites set rate = 1'), /permission denied/);
   for (const role of ['anon', 'authenticated']) await assert.rejects(w.as(role, role === 'anon' ? null : ana, 'select quote($1, $2, $3, 2, 1)', [w.home, D(100), D(107)]), /permission denied/);
+});
+
+test('stay or rent: owners see what their dates would bring, and a quieter week nearby', () => {
+  const S = { ...structuredClone(SAMPLE), baseRate: 1000, seasons: [{ name: 'High', from: '12-15', to: '04-30', rate: 2000, minNights: 3 }] }, b = (checkin, checkout, x) => ({ status: 'confirmed', checkin, checkout, ...x }), now = '2027-01-10';
+  const x = stayOrRent(S, 10, [], '2027-04-10', '2027-04-17', now); assert.equal(x.worth, 12600); assert.equal(x.free, true); assert.deepEqual(x.quieter, { from: '2027-05-01', to: '2027-05-08', worth: 6300 });
+  assert.equal(stayOrRent(S, 10, [b('2027-05-01', '2027-06-20')], '2027-04-10', '2027-04-17', now).quieter, undefined); // the quieter weeks are taken
+  assert.equal(stayOrRent(S, 0, [b('2027-04-17', '2027-04-20')], '2027-04-10', '2027-04-17', now).free, true); assert.equal(stayOrRent(S, 0, [b('2027-04-16', '2027-04-20')], '2027-04-10', '2027-04-17', now).nearest.from, '2027-04-09');
+  const w = bestWeeks(S, 0, [b('2027-05-01', '2027-05-09')], now); assert.deepEqual([w.stay.from, w.stay.worth, w.rent.worth], ['2027-05-09', 7000, 14000]);
+  assert.equal(bestWeeks({ ...S, seasons: [] }, 0, [], now), null);
 });
