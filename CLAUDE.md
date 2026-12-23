@@ -5,7 +5,7 @@ Feel: calm, natural and clean, with natural materials, large imagery and upperca
 
 Luxury homes only, by invitation: we approve each home before guests see it. Wording and design stay understated and high-end, with no bargain language. Say what is true rather than calling it luxurious. Guests must see at once that they can book here; owners get a quieter `/owners` page to list a home or join the private community.
 
-This repo is public. Keep addresses, guest details, keys, real calendar links, owner contact details and business plans such as fee ideas out of it.
+This repo is public. Keep addresses, guest details, keys, real calendar links and owner contact details out of it.
 
 ## Stack
 
@@ -59,6 +59,7 @@ This repo is public. Keep addresses, guest details, keys, real calendar links, o
 ## Owners and money
 
 - Owners are typically one person or a couple, from the US or Canada. Some only stay in their home and do not rent.
+- Fee idea, suggested and not agreed: charge only when an owner earns, about 10% of direct stays and 5% of stays from Airbnb, Vrbo and other platforms. Cleaning at cost, no setup or monthly fee, and the community free. Test it against what owners pay today.
 - Not decided: our fee, and how to collect it on stays booked on other platforms, which pay owners themselves.
 - Ask a Mexican tax adviser whether we must withhold tax on owners' payouts.
 - Connecting platforms automatically (prices, messages, listings) needs a channel manager with an API, such as Channex; not chosen yet.
