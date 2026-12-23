@@ -272,3 +272,8 @@
 .c-foot button:not(.link){width:100%}
 .c-mc{padding:22px}
 }
+
+.c-reach{list-style:none;display:flex;flex-wrap:wrap;gap:8px;margin:14px 0 0;padding:0}
+.c-reach a{display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border:1px solid var(--line);border-radius:999px;text-decoration:none;font-size:15px;transition:background .2s,border-color .2s}
+.c-reach a:hover{background:var(--soft);border-color:var(--sea)}
+.c-reaches h4{margin:22px 0 2px;font-size:17px;font-weight:500}

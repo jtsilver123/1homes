@@ -1,5 +1,5 @@
 'use client';
-import { createContext, useCallback, useContext, useState, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react';
 import { homeOf } from '@/lib/site';
 import { store } from '@/lib/store';
 import type { Settings, SiteData } from '@/lib/types';
@@ -9,6 +9,13 @@ const Context = createContext<Value | null>(null);
 export const useSiteData = () => useContext(Context)!;
 export const useHome = () => homeOf(useSiteData().settings);
 export const fromRate = (s: Settings) => Math.min(s.baseRate, ...s.seasons.map(x => x.rate));
+
+/** Homes the server could not load, or the demo's, read in the browser instead. */
+export function useSites(given: SiteData[] | null | undefined) {
+  const [sites, setSites] = useState(given ?? []);
+  useEffect(() => { if (!given) store.getSites().then(setSites, () => {}); }, [given]);
+  return sites;
+}
 
 /** One home's rates, terms and taken dates, shared by the calendar and the text around it. */
 export function SiteDataProvider({ site, children }: { site: SiteData; children: ReactNode }) {

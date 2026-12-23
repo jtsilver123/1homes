@@ -1,10 +1,14 @@
 import { useRef, useState, type FormEvent } from 'react';
 import type { Season } from '@/lib/types';
+import { RateHelp } from './Advice';
 import { saveData, type ViewProps } from './shared';
 
 const DAY = '(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])';
 
-export function Rates({ me, home, settings: S, act }: ViewProps) {
+/** The form starts again whenever saved rates change, so it always shows what guests see. */
+export const Rates = (p: ViewProps) => { const { home: _, ...rates } = p.settings; return <><RateHelp {...p} /><Form key={JSON.stringify(rates)} {...p} /></>; };
+
+function Form({ me, home, settings: S, act }: ViewProps) {
   const nextId = useRef(S.seasons.length);
   const [seasons, setSeasons] = useState<{ id: number; s: Partial<Season> }[]>(() => S.seasons.map((s, id) => ({ id, s })));
   const save = (e: FormEvent<HTMLFormElement>) => {
@@ -15,7 +19,7 @@ export function Rates({ me, home, settings: S, act }: ViewProps) {
       baseRate: num('baseRate'), cleaningFee: num('cleaningFee'), taxRate: +(num('taxRate') / 100).toFixed(6),
       minNights: num('minNights'), maxGuests: num('maxGuests'), maxAdvanceDays: num('maxAdvanceDays'),
       seasons: seasons.map(({ id }) => ({ name: text(`name-${id}`), from: text(`from-${id}`), to: text(`to-${id}`), rate: num(`rate-${id}`), minNights: num(`min-${id}`) })),
-      cancellation: text('cancellation'), contactEmail: text('contactEmail'), sample: !d.has('real'), ...me.team && { instantBook: d.has('instantBook') },
+      cancellation: text('cancellation'), contactEmail: text('contactEmail'), sample: !d.has('real'), advisorPct: num('advisorPct'), ...me.team && { instantBook: d.has('instantBook'), payOnline: d.has('payOnline') },
     })), home.status === 'live' ? 'Rates saved. The site shows them now.' : 'Rates saved');
   };
   const num = (name: string, label: string, value: number, step = 1, min = 0) => <label>{label}<input name={name} type="number" min={min} step={step} defaultValue={value} required /></label>;
@@ -42,6 +46,8 @@ export function Rates({ me, home, settings: S, act }: ViewProps) {
       <label>Cancellation terms<textarea name="cancellation" rows={2} maxLength={300} defaultValue={S.cancellation} /></label>
       <label>Contact email shown to guests<input name="contactEmail" type="email" defaultValue={S.contactEmail} /></label>
       <label className="sw"><input type="checkbox" name="real" defaultChecked={!S.sample} />These rates and terms are real, not samples</label>
+      {num('advisorPct', 'Travel advisor commission, % of the nights (0 for none)', S.advisorPct ?? 0, 0.5)}
+      {me.team && <label className="sw"><input type="checkbox" name="payOnline" defaultChecked={!!S.payOnline} />Guests can pay by card on their own page once approved (needs Stripe)</label>}
       {me.team ? <label className="sw"><input type="checkbox" name="instantBook" defaultChecked={S.instantBook} />Take payment online without approval (needs Stripe)</label>
         : <p className="small">{S.instantBook ? 'Guests pay online when they book, without waiting for approval.' : 'Guests ask first, and you approve each stay.'} Ask a Superadmin to change this.</p>}
     </div>

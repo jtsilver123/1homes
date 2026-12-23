@@ -1,6 +1,6 @@
 import { add, nights, today } from '@/lib/pricing';
 import { errorText, fmt, usd } from '@/lib/format';
-import { channelFee, kept, ourFee } from '@/lib/money';
+import { advisorFee, channelFee, kept, ourFee } from '@/lib/money';
 import { store } from '@/lib/store';
 import type { Booking, Channel, Status } from '@/lib/types';
 import { Badge, Empty, Row, active, clashesOf, dates, hasFee, keeps, requestsOf, sourceOf, sum, type ViewProps } from './shared';
@@ -18,7 +18,7 @@ export function Bookings(p: ViewProps) {
       <div><b>{next ? fmt(next.checkin) : 'None'}</b>next arrival</div>
       <div><b>{booked} of 90</b>nights booked ahead</div>
       <div><b>{usd(sum(sold, kept))}</b>{keeps(mine)}</div>
-      <div><b>{usd(sum(sold, b => channelFee(b) + ourFee(b)))}</b>{ours ? `fees: ${usd(sum(sold, channelFee))} platforms, ${usd(sum(sold, ourFee))} ours` : 'platform fees'}</div>
+      <div><b>{usd(sum(sold, b => channelFee(b) + ourFee(b) + advisorFee(b)))}</b>{sum(sold, advisorFee) > 0 ? `fees: ${[`${usd(sum(sold, channelFee))} platforms`, ours && `${usd(sum(sold, ourFee))} ours`, `${usd(sum(sold, advisorFee))} advisors`].filter(Boolean).join(', ')}` : ours ? `fees: ${usd(sum(sold, channelFee))} platforms, ${usd(sum(sold, ourFee))} ours` : 'platform fees'}</div>
     </div>
     {up.length ? <div className="rows">{up.map(b => <Row key={b.id} b={b} channels={channels} edit={edit} />)}</div> : <Empty>Nothing booked yet. Stays from here and every linked channel show up in this list.</Empty>}
     <Sources sold={sold} channels={channels} keeps={keeps(mine)} fee={ours} />
@@ -45,7 +45,7 @@ export function Asks({ bookings, channels, edit, act, say }: ViewProps) {
       <div><button className="ghost" onClick={() => edit(b)}>Open</button><button onClick={() => set(b, 'declined')}>Dismiss</button></div>
     </div>)}</>}
     {requests.length > 0 && <><h2>Waiting for your reply</h2>{requests.map(b => <div className="rq" key={b.id}>
-      <div><h3>{b.name}, {dates(b)}</h3>{b.guests} guests, {usd(b.total)}{b.message && <><br /><span className="small">“{b.message}”</span></>}</div>
+      <div><h3>{b.name}, {dates(b)}</h3>{b.guests} guests, {usd(b.total)}{b.message && <><br /><span className="small">“{b.message}”</span></>}{b.advisor?.name && <><br /><span className="small">Through {b.advisor.name}, {b.advisor.agency}{advisorFee(b) > 0 && `. Commission ${usd(advisorFee(b))}`}</span></>}</div>
       <div><button className="ghost" onClick={() => edit(b)}>Open</button><button className="ghost" onClick={() => set(b, 'declined')}>Decline</button><button onClick={() => set(b, 'confirmed')}>Approve</button></div>
     </div>)}</>}
   </>;

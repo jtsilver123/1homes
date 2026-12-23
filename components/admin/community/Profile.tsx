@@ -1,5 +1,5 @@
 import { useRef, useState, type FormEvent, type ReactNode } from 'react';
-import { NEW, cardOf, firstOf, titleOf, type Fact, type Partner, type ProfileInput } from '@/lib/community';
+import { NEW, REACH, cardOf, reachOf, firstOf, titleOf, type Fact, type LinkKind, type Partner, type ProfileInput } from '@/lib/community';
 import { errorText } from '@/lib/format';
 import { today } from '@/lib/pricing';
 import { community } from '@/lib/store/community';
@@ -114,9 +114,24 @@ function Private({ p, setP, homes }: Part & { homes: ViewProps['club']['homes'] 
       <div className="c-fact"><p><b>Who sees your unit number</b><span className="small">Neighbours often know each other by it. Guests never see it.</span></p><Seen what="your unit number" to={!p.open && p.unit_to === 'owners' ? 'friends' : p.unit_to} options={p.open ? ['nobody', 'friends', 'owners'] : ['nobody', 'friends']} set={unit_to => setP(p => ({ ...p, unit_to }))} /></div>
       <label className="sw"><input type="checkbox" checked={p.findable} onChange={e => setP(p => ({ ...p, findable: e.target.checked }))} /><span><b>Owners who know my unit can find me</b><span className="small">If they give your property and exact unit, they see your name and can ask to be friends. Nothing else.</span></span></label></>}
     <Row fact="rents" what="that you rent your home out" p={p} setP={setP}><p><b>That you rent it out</b><span className="small">Leave on “Only me” if you do not, or would rather not say.</span></p></Row>
-    <Row fact="contact" what="how to reach you" p={p} setP={setP}><Text k="contact" label="How to reach you" hint="A phone number or email" max={160} p={p} setP={setP} /></Row>
+    <Reaches p={p} setP={setP} />
+    {p.contact && <Row fact="contact" what="how to reach you" p={p} setP={setP}><Text k="contact" label="How to reach you" hint="A phone number or email" max={160} p={p} setP={setP} /></Row>}
     <p className="small">Your sign-in email is never shown to other owners. Trips are added later, and each one is private unless you share it.</p>
   </>;
+}
+/** Phone, email and socials. Each is typed or pasted, tidied when they leave the field, and private until they choose otherwise. */
+function Reaches({ p, setP }: Part) {
+  const [more, setMore] = useState(false), kinds = Object.keys(REACH) as LinkKind[], first: LinkKind[] = ['phone', 'email', 'instagram', 'facebook'], show = kinds.filter(k => more || first.includes(k) || p.links.some(l => l.kind === k));
+  return <section className="c-reaches"><h4>Ways to reach you</h4><p className="small">All optional, and only yours until you choose who sees each one.</p>
+    {show.map(k => <Reach key={k} k={k} p={p} setP={setP} />)}
+    {show.length < kinds.length && <button type="button" className="link" onClick={() => setMore(true)}>Add {kinds.filter(k => !show.includes(k)).map(k => REACH[k].name).join(', ').replace(/, ([^,]*)$/, ' or $1')}</button>}</section>;
+}
+function Reach({ k, p, setP }: Part & { k: LinkKind }) {
+  const l = p.links.find(l => l.kind === k), [text, setText] = useState(l?.value ?? ''), bad = !!text.trim() && !reachOf(k, text), { name, hint } = REACH[k];
+  const put = (typed: string) => { setText(typed); const value = reachOf(k, typed); setP(p => ({ ...p, links: value ? p.links.some(x => x.kind === k) ? p.links.map(x => x.kind === k ? { ...x, value } : x) : [...p.links, { kind: k, value, to: 'me' }] : p.links.filter(x => x.kind !== k) })); };
+  const to = l?.to ?? 'me';
+  return <div className="c-fact"><label>{name}<input ref={e => { e?.setCustomValidity(bad ? `That does not look like ${/^[aeiou]/i.test(name) ? 'an' : 'a'} ${name} ${k === 'phone' || k === 'whatsapp' ? 'number' : 'address'}` : ''); }} inputMode={k === 'phone' || k === 'whatsapp' ? 'tel' : k === 'email' ? 'email' : 'url'} autoComplete="off" autoCapitalize="none" maxLength={160} placeholder={hint} aria-invalid={bad} value={text} onChange={e => put(e.target.value)} onBlur={() => { if (!bad && l) setText(l.value); }} /></label>
+    {l && <Seen what={`your ${name}`} to={to === 'owners' && !p.open ? 'friends' : to} options={p.open ? ['me', 'friends', 'owners'] : ['me', 'friends']} set={to => setP(p => ({ ...p, links: p.links.map(x => x.kind === k ? { ...x, to } : x) }))} />}</div>;
 }
 /** A fact is on the card or not, and the profile's own setting says who that means. */
 function OnCard({ p, what, on, set, children }: { p: ProfileInput; what: string; on: boolean; set(on: boolean): void; children: ReactNode }) {

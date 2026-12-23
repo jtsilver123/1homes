@@ -8,6 +8,7 @@ import { homeOf } from '@/lib/site';
 import { store } from '@/lib/store';
 import { community } from '@/lib/store/community';
 import type { Booking } from '@/lib/types';
+import { Afterwards, OpenWeeks } from './Advice';
 import { Asks } from './Bookings';
 import { Item } from './Checklist';
 import { Ready } from './Ready';
@@ -36,7 +37,9 @@ export function Today(p: ViewProps) {
     <Asks {...p} />
     {due.length > 0 && <><h2>To do now</h2><div className="todo">{first.map(j => <Item key={j.booking.id + j.task.id} j={j} now={now} act={act} channels={channels} open={() => edit(j.booking)} />)}</div>{due.length > first.length && <button className="link" onClick={() => go('Checklist')}>See all {due.length} jobs</button>}</>}
     <Ready {...p} />
+    <Afterwards {...p} />
     {next && <><h2>Next arrival</h2><NextGuest b={next} p={p} who={who(next)} now={now} /></>}
+    <OpenWeeks {...p} />
     {mine && <Coming {...p} />}
     {club && <Circle open={social} />}
   </>;

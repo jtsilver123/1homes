@@ -3,7 +3,7 @@ import { db, env, row, siteUrl } from './db.ts';
 import { homeOf } from '../site.ts';
 import { confirmation, confirmedSubject, received } from '../messages.ts';
 import { fmt, usd } from '../format.ts';
-import type { Application, Booking, Channel, HomeRow } from '../types.ts';
+import type { Advisor, Application, Booking, Channel, HomeRow } from '../types.ts';
 
 export interface Mail { to: string | string[]; subject: string; text: string; replyTo?: string }
 
@@ -26,6 +26,8 @@ const dates = (b: Booking) => `${fmt(b.checkin)} to ${fmt(b.checkout, { month: '
 export const stayUrl = (key: string) => `${siteUrl()}/stay/${key}`;
 /** Notes which invitation brought someone here. Never worth failing a request over. */
 export const viaInvite = (key: unknown, what: { p_booking?: string; p_application?: string }) => key ? quietly('Invitation', () => db('rpc/use_invite', 'POST', { p_key: key, ...what })) : undefined;
+/** Notes the travel advisor who sent this stay, and fixes their commission. */
+export const viaAdvisor = (a: unknown, id: string) => { const x = a as Partial<Advisor> | undefined; return x?.name ? quietly('Travel advisor', () => db('rpc/by_advisor', 'POST', { p_booking: id, p_name: String(x.name), p_agency: String(x.agency ?? '') })) : undefined; };
 const admin = () => `${siteUrl()}/admin`;
 
 /** Tells a home's owners and us, naming the home. */
@@ -40,7 +42,7 @@ export async function requested(id: string) {
   await quietly('New request', async () => {
     const b = await booking(id);
     if (!b) return;
-    await quietly('Owner', () => owners(b.home, `New request: ${dates(b)}`, `${b.name} would like ${dates(b)}, ${b.guests} guests, ${usd(Number(b.total))}.\nEmail: ${b.email}${b.phone ? `\nPhone: ${b.phone}` : ''}${b.message ? `\n\n“${b.message}”` : ''}\n\nApprove or decline:`, b.email));
+    await quietly('Owner', () => owners(b.home, `New request: ${dates(b)}`, `${b.name} would like ${dates(b)}, ${b.guests} guests, ${usd(Number(b.total))}.\nEmail: ${b.email}${b.phone ? `\nPhone: ${b.phone}` : ''}${b.advisor?.name ? `\nBooked by a travel advisor: ${b.advisor.name}, ${b.advisor.agency}` : ''}${b.message ? `\n\n“${b.message}”` : ''}\n\nApprove or decline:`, b.email));
     const { settings, home } = await site(b.home);
     if (settings.contactEmail) await mailer.send({ to: b.email, subject: `We have your request for ${home.name}`, text: received(b, home.name, stayUrl(b.guest_key)), replyTo: settings.contactEmail });
   });
@@ -52,7 +54,7 @@ export async function confirmed(id: string) {
   if (!b || b.status !== 'confirmed' || !b.email) throw new Error('Only a confirmed stay with an email address can be emailed.');
   const { settings, home } = await site(b.home);
   if (!settings.contactEmail) throw new Error('Add a contact email under Rates first, so guests can reply.');
-  await mailer.send({ to: b.email, subject: confirmedSubject(home.name), text: confirmation(b, home.name, home.arrival, stayUrl(b.guest_key)), replyTo: settings.contactEmail });
+  await mailer.send({ to: b.email, subject: confirmedSubject(home.name), text: confirmation(b, home.name, home.arrival, stayUrl(b.guest_key), !!settings.payOnline), replyTo: settings.contactEmail });
 }
 
 const done = (table: string, id: string) => db(`${table}?id=eq.${id}`, 'PATCH', { alerted_at: new Date().toISOString() });

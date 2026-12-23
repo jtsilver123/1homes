@@ -36,3 +36,22 @@
   .letter > :nth-child(3) { animation-delay: .1s; } .letter > :nth-child(n + 4) { animation-delay: .2s; }
   @keyframes s-settle { from { opacity: 0; transform: translateY(14px); } }
 }
+
+/* Where a stay stands: a thread of stones, filled as each step is done. */
+.s-steps { list-style: none; margin: 0; padding: clamp(28px, 4vw, 48px) max(5vw, 20px) 0; display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; max-width: 1100px; }
+.s-steps li { position: relative; padding-top: 30px; color: var(--mute); padding-right: 10px; line-height: 1.35; }
+.s-steps li::before { content: ''; position: absolute; top: 0; left: 0; width: 18px; height: 18px; border-radius: 50%; border: 1.5px solid var(--sea); background: var(--linen); box-sizing: border-box; z-index: 1; }
+.s-steps li:not(:last-child)::after { content: ''; position: absolute; top: 8px; left: 18px; right: 0; height: 2px; background: var(--line); }
+.s-steps .s-done { color: var(--ink); } .s-steps .s-done::before { background: var(--sea); }
+.s-steps .s-done:not(:last-child)::after { background: var(--sea); transform-origin: 0 50%; }
+.s-steps .s-now { color: var(--ink); font-weight: 500; }
+.s-pay { margin: 24px 0 8px; display: grid; gap: 10px; justify-items: start; } .stay .s-pay p { margin: 0; }
+.stay .s-ask { margin: 16px 0 0; } .s-ask .link { margin-left: 10px; }
+.s-again { background: var(--sea); color: #fff; padding: clamp(48px, 7vw, 96px) max(5vw, 20px); } .stay .s-again p { max-width: 34em; margin-bottom: 24px; }
+.s-again .btn { background: #fff; color: var(--ink); border-color: #fff; }
+.s-acts { display: flex; flex-wrap: wrap; gap: 10px; margin: 16px 0 6px; } .s-link { overflow-wrap: anywhere; background: var(--linen); border-radius: var(--r-s); padding: 14px; margin-top: 14px; }
+@media (max-width: 480px) { .s-steps { font-size: 15px; } }
+@media (prefers-reduced-motion: no-preference) {
+  .s-steps .s-done:not(:last-child)::after { animation: s-thread .7s var(--ease) both; } .s-steps li:nth-child(2)::after { animation-delay: .3s; } .s-steps li:nth-child(3)::after { animation-delay: .6s; }
+  @keyframes s-thread { from { transform: scaleX(0); } }
+}

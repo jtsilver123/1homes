@@ -1,0 +1,78 @@
+// What an owner might change, worked out only from this home's own calendar, rates and seasons. It suggests; the owner decides.
+import { YEAR } from './cabo.ts';
+import { add, nights, season } from './pricing.ts';
+import type { Booking, Channel, HomeRow, Season, Settings } from './types.ts';
+
+type Stay = Pick<Booking, 'status' | 'checkin' | 'checkout' | 'hold_until' | 'gift'>;
+/** Dates kept for someone whose time has run out are free again. */
+export const lapsed = (b: Pick<Booking, 'status' | 'hold_until'>) => b.status === 'hold' && !!b.hold_until && Date.parse(b.hold_until) < Date.now();
+export interface Advice { key: string; name: string; from: number; to: number; why: string; when: [string, string] | null; settings: Settings }
+/** `short`: fewer nights than the home's minimum, so no guest can book it. */
+export interface Open { key: string; from: string; to: string; nights: number; rate: number; short: boolean; why: string }
+
+/** Weeks when travel to Cabo usually changes. `by` is our own starting point, not a market figure. */
+const EVENTS: { name: string; from: string; to: string; by: number; min: number; why: string }[] = [
+  { name: 'Christmas and New Year', from: '12-20', to: '01-04', by: .5, min: 7, why: 'These are usually the most sought-after nights of the year.' },
+  { name: 'Presidents’ week', from: '02-12', to: '02-22', by: .15, min: 4, why: 'Many US schools close, Canada has a long weekend, and the whales are here.' },
+  { name: 'Spring break', from: '03-08', to: '04-05', by: .15, min: 4, why: 'US and Canadian school holidays fall across these weeks.' },
+  { name: 'Thanksgiving week', from: '11-20', to: '11-30', by: .2, min: 4, why: 'US families travel, and the hot season has passed.' },
+  { name: 'Late summer', from: '08-15', to: '10-10', by: -.15, min: 0, why: 'The hottest weeks, with the most rain, are usually the quietest.' },
+];
+const near = (n: number) => Math.round(n / 25) * 25;
+const inside = (s: { from: string; to: string }, d: string) => { const m = d.slice(5); return s.from <= s.to ? m >= s.from && m <= s.to : m >= s.from || m <= s.to; };
+const span = (s: { from: string; to: string }) => { const n = nights(`2027-${s.from}`, `2027-${s.to}`); return n < 0 ? n + 365 : n; };
+const covers = (l: Stay[], d: string) => l.some(b => d >= b.checkin && d < b.checkout);
+const nameAt = (S: Settings, d: string) => season(S, d)?.name ?? 'Standard';
+
+/** Up to three rates worth a look, soonest first. `hushed` holds what the owner already dealt with. */
+export function rateAdvice(S: Settings, bookings: Stay[], hushed: string[], now: string): Advice[] {
+  const out: (Advice & { at: number })[] = [], sold = bookings.filter(b => b.status === 'confirmed' && !b.gift?.from), ours = bookings.filter(b => b.status === 'blocked' || b.gift?.from || (b.status === 'hold' && !lapsed(b)));
+  const days = (n: number) => Array.from({ length: n }, (_, i) => add(now, i + 1)).filter(d => !covers(ours, d));
+  for (const name of new Set(days(120).map(d => nameAt(S, d)))) {
+    const ahead = days(120).filter(d => nameAt(S, d) === name), soon = days(45).filter(d => nameAt(S, d) === name), got = (l: string[]) => l.filter(d => covers(sold, d)).length;
+    const from = S.seasons.find(s => s.name === name)?.rate ?? S.baseRate, full = ahead.length >= 14 && got(ahead) / ahead.length >= .7, thin = soon.length >= 14 && got(soon) / soon.length < .2;
+    const to = near(from * (full ? 1.1 : .92));
+    if ((!full && !thin) || to === from) continue;
+    out.push({ key: `rate:${name}`, name: name === 'Standard' ? 'Standard rate' : name, from, to, when: null, at: 0,
+      why: full ? `${got(ahead)} of the next ${ahead.length} open ${name === 'Standard' ? 'standard' : name} nights are already booked. There may be room to ask a little more for the rest.`
+        : `Only ${got(soon)} of ${soon.length} nights in the next six weeks are booked. A slightly lower rate may help, or keep yours and invite someone you know.`,
+      settings: name === 'Standard' ? { ...S, baseRate: to } : { ...S, seasons: S.seasons.map(s => s.name === name ? { ...s, rate: to } : s) } });
+  }
+  for (const e of EVENTS) {
+    let start = `${now.slice(0, 4)}-${e.from}`; if (start < now) start = `${Number(now.slice(0, 4)) + 1}-${e.from}`;
+    const mid = add(start, Math.round(span(e) / 2));
+    if (S.seasons.some(s => span(s) <= 60 && inside(s, mid))) continue; // the owner already has a rate for it
+    const was = season(S, mid), from = was?.rate ?? S.baseRate, to = near(from * (1 + e.by));
+    if (to === from) continue;
+    const s: Season = { name: e.name, from: e.from, to: e.to, rate: to, minNights: Math.max(e.min, was?.minNights ?? 0, S.minNights) };
+    out.push({ key: `week:${e.name}`, name: e.name, from, to, why: `${e.why} This home has no rate of its own for them.`, when: [start, add(start, span(e))], at: nights(now, start), settings: { ...S, seasons: [s, ...S.seasons] } });
+  }
+  return out.filter(a => !hushed.includes(a.key)).sort((a, b) => a.at - b.at).slice(0, 3).map(({ at: _, ...a }) => a);
+}
+
+/** The rate to list on each platform so the owner keeps what a direct night leaves them. */
+export const matching = (rate: number, home: Pick<HomeRow, 'direct_pct' | 'channel_pct'>, channels: Channel[]) => {
+  const keep = rate * (1 - Number(home.direct_pct) / 100);
+  return { keep, list: channels.filter(c => Number(c.fee) > 0).map(c => ({ name: c.name, fee: Number(c.fee), rate: Math.ceil(keep / (1 - (Number(c.fee) + Number(home.channel_pct)) / 100) / 5) * 5 })).filter(c => c.rate > 0) };
+};
+
+const ALSO: Record<string, string> = { 'Humpback whales': 'whale season', 'Marlin season': 'marlin season' };
+/** Free dates over the next three months, from three days out. Dates someone has asked for are left out. */
+export function openWeeks(S: Settings, bookings: Stay[], hushed: string[], now: string, days = 90): Open[] {
+  const taken = bookings.filter(b => ['confirmed', 'blocked', 'hold', 'request'].includes(b.status) && !lapsed(b)), last = add(now, days), out: Open[] = [];
+  for (let d = add(now, 3); d < last;) {
+    if (covers(taken, d)) { d = add(d, 1); continue; }
+    const from = d; while (d < last && !covers(taken, d)) d = add(d, 1);
+    const n = nights(from, d), min = Math.max(S.minNights, season(S, from)?.minNights ?? 0), short = n < min, m = Number(from.slice(5, 7));
+    if (n < 2 || (short && d >= last)) continue;
+    const event = EVENTS.find(e => e.by > 0 && [from, add(d, -1)].some(x => inside(e, x))), sea = YEAR.find(y => m >= y.from && m <= y.to && ALSO[y.name]);
+    out.push({ key: `open:${from}`, from, to: d, nights: n, rate: season(S, from)?.rate ?? S.baseRate, short, why: event ? event.name : sea ? ALSO[sea.name] : '' });
+  }
+  return out.filter(o => !hushed.includes(o.key));
+}
+
+/** Direct guests who left in the last three weeks. Platforms keep their own guests, and an advisor's client is the advisor's to look after. */
+export const toThank = (bookings: Booking[], hushed: string[], now: string) =>
+  bookings.filter(b => b.status === 'confirmed' && !b.channel && b.email && !b.advisor?.name && b.checkout <= now && b.checkout > add(now, -21) && !hushed.includes(`back:${b.id}`));
+/** Commission owed to a travel advisor once their client has left. */
+export const owed = (bookings: Booking[], now: string) => bookings.filter(b => b.status === 'confirmed' && Number(b.advisor_fee) > 0 && !b.advisor_paid && b.checkout <= now);

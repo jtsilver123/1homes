@@ -15,7 +15,8 @@ This repo is public. Keep addresses, guest details, keys, real calendar links an
 
 ## The story
 
-- Homes at two properties: 1 Homes, and Hacienda Beach Club & Residences. Each side of the site, and each owner's admin, has its own look (`lib/properties.ts`, `[data-at]` in `app/guest.css`, `[data-property]` in `app/admin/admin.css`). The looks are ours: name the property in plain text, never use its logo, photos or branding, and keep the "not affiliated" line in the footer.
+- Homes at two properties: 1 Homes, and Hacienda Beach Club & Residences. Each side of the site, and each owner's admin, has its own look (all from its one entry in `lib/properties.ts`). The looks are ours: name the property in plain text, never use its logo, photos or branding, and keep the "not affiliated" line in the footer.
+- Only these two properties for now, more later. To add one: add its entry to `PROPERTIES` in `lib/properties.ts` and nothing else. Never write a property's name or id anywhere else in the site's code; `test/direct.test.js` checks this.
 - Guests start on 1 Homes. The toggle to Hacienda appears by itself once a home on each side is live.
 - What a guest may use is set per property. 1 Homes guests: 1 Homes' pools and beach, and Hacienda's spa and gym. Hacienda guests: Hacienda's pool, beach, spa and gym.
 - A home's own plunge pool and terrace are private: show them with the rooms, never under Pools and building. Only photos named as shared (such as "Shared pool") go there.
@@ -30,6 +31,13 @@ This repo is public. Keep addresses, guest details, keys, real calendar links an
 
 - The database sets prices and blocks overlaps. `quote()` exists in both `supabase/migrations/0006_homes.sql` and `lib/pricing.ts`; change them together. `test/db.test.js` compares the two and must keep passing.
 - Guests request dates and an owner approves. Instant card payment is a switch under Rates.
+- Rate suggestions and open-week notes (`lib/advice.ts`) come from the home's own calendar, say why, and never change a price by themselves.
+- Coming back, passing it on and inviting past guests are for direct stays only. Airbnb's rules keep its guests' current and future bookings on Airbnb.
+- A guest can pay on their stay page once the owners approve. The amount always comes from the database.
+- A travel advisor's commission is a % of the nights, saved on the stay; the owner pays it themselves. We write to the advisor, not their client.
+- A gifted stay is a confirmed stay with a `gift` and a total of 0. The database refuses a price on it, no page shows one, and it stays out of earnings.
+- An owner's phone, email and socials each start as only theirs; they choose nobody, friends or all owners.
+- `/owners` sells the listing tools and the community. Only claim what is built, and mark made-up numbers as examples.
 - A sold stay on any channel blocks those dates everywhere. Channel calendars import sold stays only; owners block dates in the admin, not on a channel.
 - Every booking, channel, job, payout and calendar link belongs to one home, and the database decides who may touch it. `admins` are us, called Superadmins in the admin. `owners` lists each home's owners by sign-in email; only a confirmed email counts. Keep `test/homes.test.js` passing.
 - Only we change a home's status, web address, fees, online payment and Stripe fields. New homes start as drafts, which guests cannot see.

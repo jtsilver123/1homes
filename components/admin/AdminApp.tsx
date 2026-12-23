@@ -2,7 +2,7 @@
 import Link from 'next/link';
 import { useCallback, useEffect, useRef, useState, type FC } from 'react';
 import { errorText } from '@/lib/format';
-import { propertyOf } from '@/lib/properties';
+import { colours, propertyOf } from '@/lib/properties';
 import { homeOf } from '@/lib/site';
 import { store } from '@/lib/store';
 import type { HomeRow, Me, Owner } from '@/lib/types';
@@ -23,7 +23,7 @@ import { Invite } from './Invite';
 import { NoHome, SignIn, signInProblem } from './SignIn';
 import { Today } from './Today';
 import { Welcome } from './Welcome';
-import { HOME_STATUS, clashesOf, dueCount, payState, requestsOf, type Data, type Draft, type Say, type Tab, type ViewProps } from './shared';
+import { HOME_STATUS, clashesOf, dueCount, payState, requestsOf, type Data, type Draft, type Say, type Tab, type Asked, type ViewProps } from './shared';
 
 const TABS: Record<Tab, FC<ViewProps>> = { Today, Bookings, Calendar, Checklist, Payouts, Rates, Home, Welcome, Channels, People: Access, Setup, Invite, Assistant };
 /** What the person sees along the top, and the pages inside each. */
@@ -50,6 +50,7 @@ export function AdminApp() {
   const act = useCallback<ViewProps['act']>(async (f, done, undo) => {
     try { await f(); await reload(); if (done) say(done, false, undo && (() => { act(undo, 'Undone'); })); return true; } catch (e) { say(errorText(e), true); return false; }
   }, [reload, say]);
+  const [asked, setAsked] = useState<ViewProps['asked']>();
   const go = useCallback((t: Tab) => { setSocial(false); setTab(t); setSeen(l => l.includes(t) ? l : [...l, t]); scrollTo(0, 0); }, []);
   const open = useCallback(async (id: string, t: Tab = 'Today') => {
     if (here.current !== id) { here.current = id; setAt(id); setSeen([]); setDraft(undefined); remember(id); }
@@ -88,9 +89,9 @@ export function AdminApp() {
     Payouts: [me.team ? data.bookings.filter(b => b.card_paid > 0 && payState(b, home, data.payouts) === 'ready').length : 0, 'to pay'],
   } : {};
   const own = home && data?.owners.find(o => o.home === home.id && o.email === me.email.toLowerCase());
-  const props = ready && home && { ...data, me, home, mine: !me.team || homes.length === 1 || !!own, main: me.team || !!own?.main, social: () => { setMet(true); setSocial(true); scrollTo(0, 0); }, open, settings: home.data, edit: setDraft, say, act, go, reload };
+  const props = ready && home && { ...data, me, home, mine: !me.team || homes.length === 1 || !!own, main: me.team || !!own?.main, social: () => { setMet(true); setSocial(true); scrollTo(0, 0); }, open, settings: home.data, edit: setDraft, say, act, go, reload, asked, invite: (a: Asked) => { setAsked({ ...a, n: Date.now() }); go('Invite'); } };
   const place = homes.length && !all ? propertyOf(home?.data.home?.property) : undefined;
-  return <div className="look" data-property={place?.id}>
+  return <div className="look" style={colours(place?.owner)}>
     <header className="ab">
       <h1 className="vh">{all ? 'All homes' : home ? homeOf(home.data).name : 'Admin'}</h1>
       {homes.length > 1 || (all && ready) ? <label className="pick"><span className="vh">Home</span><select value={at} onChange={e => open(e.target.value, e.target.value === ALL || all ? 'Today' : tab)}>{me.team && <option value={ALL}>All homes</option>}{homes.map(h => <option key={h.id} value={h.id}>{homeOf(h.data).name}{h.status === 'live' ? '' : ` (${HOME_STATUS[h.status].toLowerCase()})`}</option>)}</select></label>

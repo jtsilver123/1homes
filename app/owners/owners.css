@@ -1,0 +1,36 @@
+/* The owners' page. Built on guest.css; every class starts with o-. */
+.o-hero { position: relative; min-height: min(100svh, 940px); display: grid; align-items: end; color: #fff; background: var(--ink); }
+.o-art { position: absolute; inset: 0; overflow: hidden; } .o-art .ph { width: 100%; height: 100%; object-fit: cover; } .o-bare .o-art .ph { background: linear-gradient(160deg, var(--sea), var(--wood)); }
+.o-art::after { content: ''; position: absolute; inset: 0; background: linear-gradient(#14110e73, #14110e00 26%, #14110e33 45%, #14110ed9); }
+.o-say { position: relative; padding: 160px max(5vw, 20px) clamp(40px, 6vw, 88px); display: grid; gap: 18px; justify-items: start; }
+.o-say h1 { font-size: clamp(34px, 6vw, 88px); max-width: 13em; } .o-say > p:not(.where) { font-size: clamp(19px, 1.6vw, 23px); max-width: 32em; line-height: 1.5; }
+.o-acts { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 10px; } .o-say .btn:not(.ghost) { background: #fff; color: #22201c; border-color: #fff; }
+.o-one .in { display: grid; grid-template-columns: 1fr 1.25fr; gap: 44px clamp(32px, 6vw, 104px); align-items: center; }
+.o-cal { background: #fff; border-radius: calc(var(--r) + 6px); padding: clamp(18px, 2.6vw, 36px); display: grid; gap: 22px; }
+.o-pick { display: flex; flex-wrap: wrap; gap: 8px; } .o-pick button { background: none; color: var(--ink); border-color: var(--line); padding: 10px 18px; } .o-pick button[aria-pressed=true] { background: var(--sea); border-color: var(--sea); color: #fff; }
+.o-row + .o-row { margin-top: 14px; } .o-row > span { font-size: 15px; color: var(--mute); }
+.o-row > div { position: relative; display: grid; grid-template-columns: repeat(14, 1fr); height: 44px; align-items: center; background: var(--linen); border-radius: 999px; overflow: hidden; }
+.o-row i { font-style: normal; text-align: center; font-size: 13px; color: var(--mute); }
+.o-row b { position: absolute; inset: 4px auto 4px 0; border-radius: 999px; display: grid; place-items: center; font-size: 14px; font-weight: 500; } .o-sold { background: var(--sea); color: #fff; } .o-shut { color: var(--ink); background: repeating-linear-gradient(125deg, #cfc6b6 0 5px, #ddd5c6 5px 10px); }
+.o-tools { background: var(--stone); } .o-tools h2 { margin-bottom: clamp(20px, 4vw, 56px); }
+.o-tools article { display: grid; grid-template-columns: 1.15fr 1fr; gap: 24px clamp(32px, 8vw, 140px); align-items: center; padding: clamp(28px, 4vw, 56px) 0; border-top: 1px solid #22201c33; }
+.o-tools h3 { font-size: clamp(25px, 2.7vw, 38px); font-weight: 400; } .o-tools article > div > p { margin-top: 12px; max-width: 34em; }
+.o-tools article .o-slip p { margin-top: 0; }
+.o-slip { background: #fff; border-radius: calc(var(--r) + 6px); padding: 26px 30px; box-shadow: 0 24px 50px -34px #22201c80; justify-self: end; width: min(100%, 400px); } .o-tools article:nth-of-type(even) .o-slip { justify-self: start; }
+.o-slip b { font-weight: 500; font-size: 19px; } .o-slip s { color: var(--mute); font-size: .7em; } .o-tools article .o-big { font-size: 34px; margin: 6px 0; }
+.o-chip { display: inline-block; margin: 14px 8px 0 0; padding: 9px 18px; border-radius: 999px; background: var(--ink); color: #fff; font-size: 15px; } .o-plain { background: none; color: var(--ink); box-shadow: inset 0 0 0 1px var(--line); }
+.o-tools article .o-note { font-size: 23px; line-height: 1.4; margin-bottom: 14px; } .o-ln { display: flex; justify-content: space-between; padding: 8px 0; } .o-tot { border-top: 1px solid var(--ink); font-weight: 500; }
+.o-tick { padding: 9px 0 9px 36px; position: relative; } .o-tick::before { content: ''; position: absolute; left: 0; top: 11px; width: 22px; height: 22px; border-radius: 50%; background: var(--sea); } .o-tick::after { content: ''; position: absolute; left: 8px; top: 15px; width: 5px; height: 10px; border: solid #fff; border-width: 0 2px 2px 0; transform: rotate(42deg); }
+.o-next::before { background: none; box-shadow: inset 0 0 0 1.5px var(--mute); } .o-next::after { display: none; }
+.o-club { background: var(--wood); color: #f4eee4; display: grid; grid-template-columns: 1fr 1.2fr; } .o-pic { min-height: 420px; position: relative; margin: 14px 0 14px 14px; border-radius: calc(var(--r) + 10px); overflow: hidden; } .o-pic .ph { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.o-in { padding: clamp(64px, 9vw, 150px) max(5vw, 20px) clamp(64px, 9vw, 150px) clamp(28px, 6vw, 104px); display: grid; gap: 20px; justify-items: start; align-content: center; } .o-in p { max-width: 34em; }
+.o-in dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr)); gap: 26px 40px; margin: 20px 0; width: 100%; } .o-in dt { border-top: 1px solid #f4eee44d; padding-top: 16px; font-size: 20px; } .o-in dd { margin: 6px 0 0; color: #f4eee4cc; } .o-in .btn { background: #f4eee4; color: #22201c; border-color: #f4eee4; } .o-in :focus-visible { outline-color: #f4eee4; }
+.o-steps ol { list-style: none; counter-reset: o; padding: 0; margin: clamp(32px, 4vw, 56px) 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 36px clamp(28px, 4vw, 64px); }
+.o-steps li { counter-increment: o; } .o-steps li::before { content: counter(o); display: grid; place-items: center; width: 52px; height: 52px; border-radius: 50%; border: 1.5px solid var(--sea); color: var(--sea); font-size: 21px; margin-bottom: 18px; } .o-steps li p { margin-top: 8px; }
+.o-end { display: flex; flex-wrap: wrap; gap: 20px 40px; align-items: center; justify-content: space-between; border-top: 1px solid var(--line); padding-top: 32px; } .o-end p { max-width: 32em; }
+@media (max-width: 860px) { .o-one .in, .o-tools article, .o-club, .o-steps ol { grid-template-columns: 1fr; } .o-slip, .o-tools article:nth-of-type(even) .o-slip { justify-self: stretch; width: auto; } .o-pic { margin: 14px 14px 0; min-height: 60vw; } .o-in { padding-left: max(5vw, 20px); } }
+@media (prefers-reduced-motion: no-preference) {
+  .o-row b { animation: o-fill .55s var(--ease) both; transform-origin: 0 50%; } .o-shut { animation-delay: .4s !important; }
+  @keyframes o-fill { from { transform: scaleX(0); opacity: 0; } }
+  .o-say > * { animation: o-up .9s var(--ease) both; } .o-say > :nth-child(3) { animation-delay: .1s; } .o-say > :nth-child(4) { animation-delay: .2s; } @keyframes o-up { from { opacity: 0; transform: translateY(16px); } }
+}

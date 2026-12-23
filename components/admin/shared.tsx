@@ -1,7 +1,8 @@
 import { useState, type ReactNode } from 'react';
+import { lapsed } from '@/lib/advice';
 import { dueNow, jobs } from '@/lib/checklist';
 import { fmt, usd } from '@/lib/format';
-import { channelFee, kept, ourFee } from '@/lib/money';
+import { advisorFee, channelFee, kept, ourFee } from '@/lib/money';
 import { add, today } from '@/lib/pricing';
 import { LOGOS } from '@/lib/site';
 import { store } from '@/lib/store';
@@ -11,7 +12,7 @@ export const LABEL: Record<Status, string> = { request: 'Request', hold: 'Paying
 export const HOME_STATUS: Record<HomeStatus, string> = { draft: 'Draft', live: 'Live', paused: 'Paused' };
 const HUE: Record<string, string> = { Airbnb: '#d8405a', Vrbo: '#1f5fbf', 'Booking.com': '#12408f', 'Plum Guide': '#6b2f56', Houfy: '#2b7a6b', 'Furnished Finder': '#9a5b13', Google: '#3a7a3f', 'Marriott Homes & Villas': '#8c2f2a', Craigslist: '#5a3a8c', '1 Homes': '#55504a', Direct: '#1d1c1a' };
 
-export const active = (b: Booking) => b.status === 'confirmed' || b.status === 'blocked' || b.status === 'hold';
+export const active = (b: Booking) => b.status === 'confirmed' || b.status === 'blocked' || (b.status === 'hold' && !lapsed(b));
 export const dates = (b: Pick<Booking, 'checkin' | 'checkout'>) => `${fmt(b.checkin)} to ${fmt(b.checkout)}`;
 export const sourceOf = (b: Pick<Booking, 'channel'>, channels: Channel[]) => channels.find(c => c.id === b.channel)?.name ?? 'Direct';
 export const sum = <T,>(l: T[], f: (x: T) => number) => l.reduce((n, x) => n + f(x), 0);
@@ -25,6 +26,9 @@ export const day = (at: string) => fmt(add(new Date(Date.parse(at) - 7 * 36e5).t
 
 /** What a new or existing stay looks like in the edit window. */
 export type Draft = Partial<Booking> & Pick<Booking, 'status' | 'checkin' | 'checkout'>;
+
+/** What an invitation starts with. */
+export interface Asked { in?: string; out?: string }
 
 /** Shows a short note. With `undo`, the note offers to take the change back. */
 export type Say = (text: string, bad?: boolean, undo?: () => void) => void;
@@ -45,6 +49,9 @@ export interface ViewProps extends Data {
   open(id: string, tab?: Tab): Promise<void>;
   go(tab: Tab): void;
   edit(b: Draft): void;
+  /** Opens Invite with these already filled in. */
+  invite(p: Asked): void;
+  asked?: Asked & { n: number };
   say: Say;
   /** Runs a change, reloads everything, and reports the result. */
   act(f: () => Promise<unknown>, done?: string, undo?: () => Promise<unknown>): Promise<boolean>;
@@ -89,13 +96,13 @@ export function Sure({ label, ask, yes, no = 'Keep', say, go }: { label: string;
 }
 
 /** "Platform $120, our fee $80", leaving out what is zero. */
-export const feesText = (b: Pick<Booking, 'total' | 'fee_pct' | 'our_pct'>) => [channelFee(b) ? `platform\u00a0${usd(channelFee(b))}` : '', ourFee(b) ? `our\u00a0fee\u00a0${usd(ourFee(b))}` : ''].filter(Boolean).join(', ');
+export const feesText = (b: Pick<Booking, 'total' | 'fee_pct' | 'our_pct' | 'advisor_fee'>) => [channelFee(b) ? `platform\u00a0${usd(channelFee(b))}` : '', ourFee(b) ? `our\u00a0fee\u00a0${usd(ourFee(b))}` : '', advisorFee(b) ? `advisor\u00a0${usd(advisorFee(b))}` : ''].filter(Boolean).join(', ');
 
 export function Row({ b, channels, edit }: { b: Booking } & Pick<ViewProps, 'channels' | 'edit'>) {
   const fees = feesText(b);
   return <button className={`row ${b.status} ${active(b) ? '' : 'closed'}`} onClick={() => edit(b)}>
     <b>{b.name || 'No name'}</b><span>{dates(b)}</span>
-    <span>{b.status !== 'blocked' && <Badge name={sourceOf(b, channels)} />}</span><span className="tag">{LABEL[b.status]}</span>
-    <span>{b.total ? <>{usd(kept(b))} kept<br /><span className="small">of {usd(b.total)}{fees && `, ${fees}`}</span></> : b.channel ? <span className="small">Add the price</span> : null}</span>
+    <span>{b.status !== 'blocked' && <Badge name={sourceOf(b, channels)} />}</span><span className="tag">{b.held && b.status === 'hold' ? 'Held' : LABEL[b.status]}</span>
+    <span>{b.gift?.from ? <span className="small">Your gift</span> : b.total ? <>{usd(kept(b))} kept<br /><span className="small">of {usd(b.total)}{fees && `, ${fees}`}</span></> : b.channel ? <span className="small">Add the price</span> : null}</span>
   </button>;
 }

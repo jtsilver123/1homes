@@ -45,7 +45,7 @@ function Find({ act, say, club }: ViewProps) {
   const [property, setProperty] = useState(club.homes[0]?.property ?? ''), [unit, setUnit] = useState(''), [busy, setBusy] = useState(false), [found, setFound] = useState<Found[]>();
   const look = async (e: FormEvent) => { e.preventDefault(); setBusy(true); try { setFound(await community.find(property, unit)); } catch (x) { say(errorText(x), true); } setBusy(false); };
   return <section className="c-panel c-find" aria-labelledby="find"><h3 id="find">Find a neighbour</h3>
-    <p className="small">Choose the property and type the exact unit. You will see only their name, and only if they allow it. You have a few tries a day.{community.demo && ` In this demo, try unit 1204 at ${propertyOf('hacienda')!.name}.`}</p>
+    <p className="small">Choose the property and type the exact unit. You will see only their name, and only if they allow it. You have a few tries a day.{community.demo && ` In this demo, try unit 1204 at ${PROPERTIES.at(-1)!.name}.`}</p>
     <form onSubmit={look}><Properties name="find-property" value={property} set={v => { setProperty(v); setFound(undefined); }} /><label>Unit<input required maxLength={20} autoComplete="off" value={unit} onChange={e => { setUnit(e.target.value); setFound(undefined); }} /></label><button disabled={busy}>{busy ? 'Looking…' : 'Find'}</button></form>
     <div aria-live="polite">{found && (found.length ? found.map(x => <div className="line" key={x.id}><b>{x.name}</b><Ask {...x} act={act} done={() => setFound(l => l?.map(y => y.id === x.id ? { ...y, state: x.state === 'waiting' ? 'friends' : 'asked' } : y))} /></div>) : <p>Nobody found there. They may not be here yet, or may prefer not to be found.</p>)}</div>
   </section>;

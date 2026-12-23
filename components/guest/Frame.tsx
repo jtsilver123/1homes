@@ -2,7 +2,7 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { placesOf, type Property, type PropertyId } from '@/lib/properties';
+import { colours, placesOf, propertyOf, type Property, type PropertyId } from '@/lib/properties';
 import { BRAND } from '@/lib/site';
 import { SOFT } from '@/lib/soft';
 import { store } from '@/lib/store';
@@ -16,7 +16,10 @@ export const Photo = ({ shot, eager, alt }: { shot?: Shot; eager?: boolean; alt?
   : <div className="ph blank" />;
 
 /** The colours and mood of one property. They reach everything inside. */
-export const Look = ({ at, children }: { at?: PropertyId; children: ReactNode }) => <div className="g-look" data-at={at}>{children}</div>;
+export const Look = ({ at, children }: { at?: PropertyId; children: ReactNode }) => {
+  const p = propertyOf(at);
+  return <div className="g-look" data-shape={p?.shape} style={colours(p?.guest)}>{children}</div>;
+};
 
 let was: PropertyId | undefined;
 /** Moves between properties. Each side has its own address, so it can be shared and found in search. The marker slides over from the side just left. */
@@ -55,7 +58,7 @@ export const Demo = () => store.demo ? <div className="g-demo">Preview: rates an
 export function Footer({ mark = BRAND, place, note, email }: { mark?: string; place?: string; note?: string; email?: string }) {
   return <footer className="g-foot"><div className="in"><div className="mark">{mark}</div><div className="row2">
     <p>{place && `${place}. `}Privately owned and rented by its owners.{note && ` ${note}`}</p>
-    <nav aria-label="Footer">{email && <a href={`mailto:${email}`}>{email}</a>}<Link href="/owners">For owners</Link><Link href="/admin">Owner sign-in</Link></nav>
+    <nav aria-label="Footer">{email && <a href={`mailto:${email}`}>{email}</a>}<Link href="/owners">For owners</Link><Link href="/advisors">For travel advisors</Link><Link href="/admin">Owner sign-in</Link></nav>
   </div></div></footer>;
 }
 

@@ -1,6 +1,6 @@
 import 'server-only';
-import { db, failed, reply, row, siteUrl } from './db.ts';
-import { stayUrl, viaInvite } from './email.ts';
+import { UUID, db, failed, reply, row, siteUrl } from './db.ts';
+import { stayUrl, viaAdvisor, viaInvite } from './email.ts';
 import { stripe } from './stripe.ts';
 import { homeOf } from '../site.ts';
 import type { Booking, HomeRow, StayRequest } from '../types.ts';
@@ -13,8 +13,10 @@ export async function handler(req: Request) {
     const stay = await db<Booking>('rpc/add_stay', 'POST', {
       p_home: b.home, p_status: 'hold', p_in: b.checkin, p_out: b.checkout, p_guests: b.guests,
       p_name: b.name, p_email: b.email, p_phone: b.phone ?? '', p_message: b.message ?? '',
+      p_invite: UUID.test(String(b.invite)) ? b.invite : null,
     });
     await viaInvite(b.invite, { p_booking: stay.id });
+    await viaAdvisor(b.advisor, stay.id);
     const page = `${siteUrl()}/homes/${home!.slug}`;
     try {
       const s = await stripe<{ url: string }>('checkout/sessions', {

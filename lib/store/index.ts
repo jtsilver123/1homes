@@ -16,12 +16,21 @@ export interface Store {
   /** The guest's own page. null when the link is wrong. */
   guestStay(key: string): Promise<GuestStay | null>;
   guestNote(key: string, t: Trip): Promise<void>;
+  /** Takes back a request the owners have not answered. */
+  guestWithdraw(key: string): Promise<void>;
+  /** Pays what is due on an approved stay. Returns the card page to go to, or nothing in the demo, where it is simply marked paid. */
+  pay(key: string): Promise<string | undefined>;
+  /** A link for a friend, from a guest who has stayed. Returns its key. */
+  passOn(key: string, sender: string, name: string): Promise<string>;
   /** null when it was withdrawn or is too old. */
   openInvite(key: string): Promise<OpenInvite | null>;
   invites(home: string): Promise<Invite[]>;
-  /** Returns the key for its link. */
-  invite(i: InviteInput): Promise<string>;
+  /** Returns the key for its link. `hold`: keep its dates for them alone, for this many days. */
+  invite(i: InviteInput, hold?: number): Promise<string>;
   withdraw(key: string): Promise<void>;
+  /** Suggestions already taken or put aside. */
+  hushed(home: string): Promise<string[]>;
+  hush(home: string, key: string, until: string): Promise<void>;
   guide(home: string): Promise<Guide>;
   saveGuide(home: string, g: Guide): Promise<void>;
   /** Us only. */
@@ -45,7 +54,8 @@ export interface Store {
   removeOwner(o: Owner): Promise<void>;
   list(home?: string): Promise<Booking[]>;
   update(id: string, p: Partial<BookingInput>): Promise<void>;
-  insert(b: BookingInput): Promise<void>;
+  /** Returns its id. */
+  insert(b: BookingInput): Promise<string>;
   channels(home?: string): Promise<Channel[]>;
   updateChannel(id: string, p: ChannelInput): Promise<void>;
   addChannel(home: string, name: string): Promise<void>;

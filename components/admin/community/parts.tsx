@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { beside, firstOf, initials, words, type Card, type Club, type Visit, type Who } from '@/lib/community';
+import { REACH, beside, firstOf, hrefOf, initials, words, type Card, type Club, type Visit, type Who } from '@/lib/community';
 import { fmt } from '@/lib/format';
 import { PROPERTIES, propertyOf } from '@/lib/properties';
 import { community } from '@/lib/store/community';
@@ -49,6 +49,7 @@ export function MemberCard({ card: c, visits = [], badge, foot }: { card: Card; 
     {c.about && <p className="c-ab-t">{c.about}</p>}
     {c.interests && <ul className="c-chips">{words(c.interests).map((w, i) => <li key={i}>{w}</li>)}</ul>}
     {(lines.some(l => l[1]) || c.rents) && <dl>{lines.map(([k, v]) => v && <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}{c.rents && <div><dt>Rents</dt><dd>Yes, when they are away</dd></div>}</dl>}
+    {c.links.length > 0 && <ul className="c-reach" aria-label="Ways to reach them">{c.links.map(l => { const to = hrefOf(l); return to && <li key={l.kind}><a href={to} title={l.value} {...to.startsWith('https') && { target: '_blank', rel: 'noopener noreferrer nofollow' }}>{REACH[l.kind].name}</a></li>; })}</ul>}
     {foot && <div className="acts c-minor c-mc-foot">{foot}</div>}
   </article>;
 }

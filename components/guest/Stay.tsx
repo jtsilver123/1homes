@@ -2,6 +2,7 @@
 import Link from 'next/link';
 import { useCallback, useEffect, useState, type FormEvent, type ReactNode } from 'react';
 import { errorText, fmt, usd } from '@/lib/format';
+import { inviteText } from '@/lib/messages';
 import { nights } from '@/lib/pricing';
 import { PROPERTIES, amenitiesOf, propertyOf } from '@/lib/properties';
 import { homeOf } from '@/lib/site';
@@ -18,7 +19,10 @@ export function Stay({ id }: { id: string }) {
   const load = useCallback(async () => { try { setS(await store.guestStay(id)); setError(''); } catch (e) { setError(errorText(e)); } }, [id]);
   useEffect(() => { load(); }, [load]);
   // A card payment is confirmed a few seconds after the guest comes back from paying.
-  useEffect(() => { if (s?.status !== 'hold') return; const t = setInterval(load, 4000); return () => clearInterval(t); }, [s?.status, load]);
+  const [back, setBack] = useState(false), [sealed, setSealed] = useState(true);
+  useEffect(() => { try { setSealed(!localStorage.getItem('gift-' + id)); } catch {} setBack(new URLSearchParams(location.search).has('paid')); }, [id]);
+  const paying = s?.status === 'hold' || (back && !!s?.payable);
+  useEffect(() => { if (!paying) return; const t = setInterval(load, 4000); return () => clearInterval(t); }, [paying, load]);
 
   if (error) return <Note title="Your page did not load"><p>{error}</p><button className="btn" onClick={load}>Try again</button></Note>;
   if (s === undefined) return <><Demo /><Header /><main className="wait" aria-busy="true"><p className="vh" role="status">Loading your stay</p></main></>;
@@ -30,29 +34,34 @@ export function Stay({ id }: { id: string }) {
   const [title, text] = s.status === 'request' ? ['Your request is with the owners', 'They will reply by email. Nothing has been charged, and your dates are held once they approve. This page changes when they do.']
     : s.status === 'hold' ? ['Finishing your payment', 'This page updates by itself once your payment is through.']
     : s.status === 'conflict' ? ['The owners will be in touch', 'Something about these dates needs sorting out. They will email you.']
-    : closed ? ['These dates did not work out', 'You are welcome to choose others.']
-    : past ? [say('thank you for staying'), 'We hope Cabo was good to you. You are welcome back any time.']
+    : closed ? s.gift ? ['This stay is off', `Ask ${s.gift.from} about other dates.`] : ['These dates did not work out', 'You are welcome to choose others.']
+    : past ? [say('thank you for staying'), s.share ? 'We hope Cabo was good to you. You are welcome back any time.' : 'We hope Cabo was good to you.']
     : here ? [say('welcome to Cabo'), 'Everything you need is below.']
     : [say(days === 1 ? 'you arrive tomorrow' : `${days} days until Cabo`), `${h.name} is yours from ${long(s.checkin)}.`];
+  const gift = s.gift && !closed && !past ? s.gift : null;
+  if (gift && sealed) return <Look at={h.property}><Demo /><main className="invite"><div className="art"><Photo shot={h.photos.find(p => /terrace/i.test(p.name)) ?? h.photos[0]} alt="" eager /></div><div className="letter"><p className="where">{h.name}</p><h1>{who}this one is on us</h1>{gift.note && <p className="said">{gift.note}</p>}<p className="from">{gift.from}</p><p>{long(s.checkin)} to {long(s.checkout)}. {n} {n === 1 ? 'night' : 'nights'} in Cabo, with nothing to pay.</p><button className="btn" onClick={() => { try { localStorage.setItem('gift-' + id, '1'); } catch {} setSealed(false); scrollTo(0, 0); }}>Open your stay</button></div></main></Look>;
   const due = s.total === null ? 0 : s.total - (s.paid ?? 0);
 
   return <Look at={h.property}>
     <Demo /><Header mark={h.name} />
     <main className="stay">
-      <section className="hello"><div className="art"><Photo shot={h.photos.find(p => /terrace/i.test(p.name)) ?? h.photos[0]} alt="" eager /></div><div className="t"><h1>{title}</h1><p>{text}</p>{(closed || past) && s.slug && <Link className="btn" href={`${page}/book`}>{past ? 'Come back' : 'See other dates'}</Link>}</div></section>
+      <section className="hello"><div className="art"><Photo shot={h.photos.find(p => /terrace/i.test(p.name)) ?? h.photos[0]} alt="" eager /></div><div className="t"><h1>{title}</h1><p>{text}</p>{s.slug && (closed && s.direct && !s.gift ? <Link className="btn" href={`${page}/book`}>See other dates</Link> : past && s.share && !s.again && !s.gift && <Link className="btn" href={`${page}/book`}>Come back</Link>)}</div></section>
+      {s.direct && !s.gift && !closed && !past && <Steps s={s} due={due} here={here} />}
+      {past && s.again && <section className="s-again"><div className="in"><h2>The same week, next year</h2><p>{long(s.again.in)} to {long(s.again.out)} is open. Ask for it now and it is held once the owners say yes.</p><Link className="btn" href={`${page}/book?in=${s.again.in}&out=${s.again.out}&guests=${s.guests}`}>Ask for our week</Link></div></section>}
       <div className="in cols">
         <section><h2>Your stay</h2><dl>
           <Row t="Arrive">{long(s.checkin)}</Row><Row t="Leave">{long(s.checkout)}, {n} {n === 1 ? 'night' : 'nights'}</Row>
           <Row t="Guests">{s.guests}</Row>{!closed && <Row t="Times">{h.arrival}</Row>}
-          {s.total !== null && !closed && <Row t="Price">{usd(s.total)}{sure && (due > 0 ? `, ${usd(due)} still due` : ', paid in full')}</Row>}
-        </dl>{sure && !past && <Calendar s={s} name={h.name} />}</section>
+          {gift && <Row t="From">{gift.from}, with nothing to pay</Row>}{s.total !== null && !closed && <Row t="Price">{usd(s.total)}{sure && (due > 0 ? `, ${usd(due)} still due` : ', paid in full')}</Row>}
+        </dl>{s.payable && <Pay id={id} due={due} waiting={back} reload={load} />}{s.status === 'request' && <Withdraw id={id} reload={load} />}{sure && !past && <Calendar s={s} name={h.name} />}</section>
         {sure && !past && <section><h2>When you arrive</h2>{s.guide && Object.values(s.guide).some(Boolean) ? <dl className="guide">
           <Row t="Address">{s.guide.address && <>{s.guide.address}<br /><a href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(s.guide.address)}`} target="_blank" rel="noreferrer">Open the map</a></>}</Row>
           <Row t="Getting in">{s.guide.entry}</Row><Row t="WiFi">{s.guide.wifi}</Row><Row t="If you need anything">{s.guide.help}</Row><Row t="From the owners">{s.guide.tips}</Row>
         </dl> : <><p>{s.today < s.opens ? `The address, how to get in and the WiFi appear here on ${long(s.opens)}, a week before you arrive.` : 'The owners will send the address and how to get in.'}</p><dl><Row t="Getting here">{h.gettingHere}</Row></dl></>}</section>}
         {sure && !past && <About id={id} s={s} reload={load} />}
+        {s.share && <PassOn id={id} home={h.name} from={s.name} />}
         {!closed && <section><h2>Good to know</h2><dl><Row t="Beds">{h.beds}</Row><Row t="In the home">{h.inside}</Row><Row t="Amenities">{amenitiesOf(h)}</Row><Row t="House rules">{h.rules}</Row><Row t="If plans change">{s.cancellation}</Row>
-          <Row t="Questions">{s.email && <a href={`mailto:${s.email}?subject=${encodeURIComponent(`Our stay, ${fmt(s.checkin)}`)}`}>Write to the owners</a>}</Row></dl>{s.slug && !past && <p><Link href={h.property === 'hacienda' ? '/hacienda/cabo' : '/cabo'}>What to do in Cabo</Link></p>}</section>}
+          <Row t="Questions">{s.email && <a href={`mailto:${s.email}?subject=${encodeURIComponent(`Our stay, ${fmt(s.checkin)}`)}`}>Write to the owners</a>}</Row></dl>{s.slug && !past && <p><Link href={(p => p && p !== PROPERTIES[0] ? `${p.path}/cabo` : '/cabo')(propertyOf(h.property))}>What to do in Cabo</Link></p>}</section>}
       </div>
       <p className="in small">This page is only for you and your group. Anyone with the link can open it.</p>
     </main>
@@ -86,4 +95,43 @@ function Calendar({ s, name }: { s: GuestStay; name: string }) {
     const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([file], { type: 'text/calendar' })); a.download = 'cabo.ics'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
   };
   return <button className="link" onClick={save}>Add to my calendar</button>;
+}
+
+/** Where things stand, from asking to arriving. */
+function Steps({ s, due, here }: { s: GuestStay; due: number; here: boolean }) {
+  const sure = s.status === 'confirmed', list: [string, boolean][] = [['You asked', true], [sure ? 'Owners said yes' : 'Owners reply', sure], ...(s.total ? [[sure && due <= 0 ? 'Paid' : 'Payment', sure && due <= 0] as [string, boolean]] : []), ['In Cabo', sure && here]];
+  const now = list.findIndex(([, done]) => !done);
+  return <ol className="s-steps" aria-label="Where your stay stands">{list.map(([t, done], i) => <li key={t} className={done ? 's-done' : i === now ? 's-now' : ''} aria-current={i === now ? 'step' : undefined}><span>{t}<span className="vh">{done ? ', done' : i === now ? ', next' : ''}</span></span></li>)}</ol>;
+}
+
+function Pay({ id, due, waiting, reload }: { id: string; due: number; waiting: boolean; reload(): Promise<void> }) {
+  const [busy, setBusy] = useState(false), [error, setError] = useState('');
+  const go = async () => {
+    setBusy(true); setError('');
+    try { const url = await store.pay(id); if (url) { location.href = url; return; } await reload(); } catch (e) { setError(errorText(e)); }
+    setBusy(false);
+  };
+  return <div className="s-pay">{waiting ? <p role="status">Your payment is on its way. This page updates by itself.</p> : <><button className="btn" disabled={busy} onClick={go}>{busy ? 'One moment…' : `Pay ${usd(due)} by card`}</button><p className="small">{store.demo ? 'In this preview nothing is charged.' : 'You pay on Stripe’s secure page and come straight back here.'}</p></>}<p className="err" role="alert">{error}</p></div>;
+}
+
+function Withdraw({ id, reload }: { id: string; reload(): Promise<void> }) {
+  const [sure, setSure] = useState(false), [busy, setBusy] = useState(false), [error, setError] = useState('');
+  const go = async () => { setBusy(true); try { await store.guestWithdraw(id); await reload(); } catch (e) { setError(errorText(e)); setBusy(false); } };
+  return <div>{sure ? <p className="s-ask">Take back your request? <button className="link" autoFocus disabled={busy} onClick={go}>Yes, take it back</button> <button className="link" disabled={busy} onClick={() => setSure(false)}>Keep it</button></p> : <button className="link" onClick={() => setSure(true)}>Plans changed? Take back your request</button>}<p className="err" role="alert">{error}</p></div>;
+}
+
+/** A guest who stayed can send a friend a page with both their names on it. */
+function PassOn({ id, home, from }: { id: string; home: string; from: string }) {
+  const [made, setMade] = useState<{ name: string; sender: string; link: string }>(), [busy, setBusy] = useState(false), [error, setError] = useState(''), [copied, setCopied] = useState(false);
+  const save = async (e: FormEvent<HTMLFormElement>) => {
+    e.preventDefault(); const d = new FormData(e.currentTarget), t = (k: string) => String(d.get(k)).trim(); setBusy(true); setError(''); setCopied(false);
+    try { const k = await store.passOn(id, t('sender'), t('name')); setMade({ name: t('name'), sender: t('sender'), link: `${location.origin}/invite/${k}` }); } catch (x) { setError(errorText(x)); }
+    setBusy(false);
+  };
+  const copy = async () => { try { await navigator.clipboard.writeText(made!.link); setCopied(true); } catch { setError('Copy was blocked by the browser. Select the link instead.'); } };
+  const share = async () => { try { await navigator.share({ text: inviteText({ ...made!, home }) }); } catch (e) { if ((e as Error).name !== 'AbortError') copy(); } };
+  return <section className="about"><h2>Someone you’d love to see here?</h2>
+    {made ? <div role="status"><p>{made.name}’s page is ready. Send it however you like.</p><p className="s-link">{made.link}</p><div className="s-acts">{'share' in navigator && <button className="btn" onClick={share}>Share</button>}<button className="btn ghost" onClick={copy}>{copied ? 'Copied' : 'Copy link'}</button><a className="btn ghost" href={`/invite/${made.link.split('/').pop()}`} target="_blank" rel="noreferrer">See their page</a></div><button className="link" onClick={() => setMade(undefined)}>Make another</button></div>
+      : <form onSubmit={save}><p>Make a friend their own page. It shows your names and the home, and nothing about your stay.</p><label>Your name<input name="sender" required maxLength={80} defaultValue={from} /></label><label>Their first name<input name="name" required maxLength={80} /></label><button className="btn" disabled={busy}>{busy ? 'Making it…' : 'Make their page'}</button></form>}
+    <p className="err" role="alert">{error}</p></section>;
 }

@@ -297,10 +297,14 @@ dialog form{padding:18px}
 .link-box{padding:14px;background:var(--soft);overflow-wrap:anywhere}
 .opts.two{border:0;padding:0;margin:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:10px}
 
-/* Each property has its own look. Colours and mood are ours, not the property's branding. */
+/* Something to decide: what it is on the left, what to do on the right. */
+.open{display:grid;gap:14px}
+.open p{margin-top:4px;max-width:44em}
+.open .was{margin-right:6px}.open .was s{color:var(--mute)}.open .was b{font-size:21px;font-weight:500}
+@media(min-width:900px){.open{grid-template-columns:1fr auto;align-items:center;gap:32px}.open .acts{justify-content:flex-end}}
+
+/* Each property has its own look. The colours are ours and are set in lib/properties.ts. */
 .look{min-height:100vh;background:var(--ground,#f6f4f0);color:var(--ink)}
-.look[data-property=one]{--ground:#f3f1ea;--ink:#20251d;--sea:#47583a;--clay:#8c5230;--soft:#e4e4d6;--sand:#ece3d3;--line:#cdcdbc;--mute:#575c4e;--bar:#26301f}
-.look[data-property=hacienda]{--ground:#fbf4ea;--ink:#33201a;--sea:#23566b;--clay:#a4472a;--soft:#f1e2d0;--sand:#f7dfcf;--line:#e0ccb6;--mute:#6d574b;--bar:#6b2f1f}
 .look .ab{background:var(--bar,var(--ink))}
 .look .at{color:#fff;letter-spacing:.08em;text-transform:uppercase;font-size:15px;white-space:nowrap}
 .vista{margin:24px 0 0;height:clamp(160px,26vw,320px);overflow:hidden}

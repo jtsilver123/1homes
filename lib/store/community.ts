@@ -112,14 +112,14 @@ let mem: Data | undefined;
 
 function seed(): Data {
   const day = (n: number) => add(today(), n), ago = (h: number) => new Date(Date.now() - h * 36e5).toISOString();
-  const card = (id: string, name: string, o: Partial<Person>): Person => ({ id, kind: 'person', name, photo: '', place: '', about: '', interests: '', languages: '', since: null, contact: '', rents: false, homes: [], units: [], team: false, ...o });
+  const card = (id: string, name: string, o: Partial<Person>): Person => ({ id, kind: 'person', name, photo: '', place: '', about: '', interests: '', languages: '', since: null, contact: '', links: [], rents: false, homes: [], units: [], team: false, ...o });
   const visit = (profile: string, a: number, b: number, to: Audience = 'owners'): Trip => ({ id: uid(), profile, arrive: day(a), leave: day(b), to });
   const post = (room: string, from: string, h: number, body: string, by = ''): Post => ({ id: uid(), room, from, by, body, at: ago(h) });
   return {
     me: null, home: { property: 'one', unit: '' }, held: [], friends: ['p-nora', 'p-ines', 'p-team'], waiting: ['p-dario'], asked: [], blocked: [], log: [{ id: 'l1', by: 'Lia', action: 'Removed a message', about: 'Otto Sample in Welcome', copy: 'Anyone want to buy a jet ski?', at: ago(60) }, { id: 'l2', by: 'Lia', action: 'Added a room', about: 'Rentals', copy: '', at: ago(400) }], reports: [{ id: 'x1', message: 'p1', event: null, reason: 'Looks like an advert.', at: ago(3), text: 'Selling my old jet ski, great price, call today!!', profile: 'p-otto', name: 'Otto Sample', by: '', held: false, reporter: 'Rosa Example' }],
     people: [
       card('p-nora', 'Nora & Theo', { kind: 'couple', place: 'Portland, Oregon', about: 'Slow mornings, long swims. We come down every winter and always cook too much.', interests: 'Snorkelling, Cooking, Sunrise walks', languages: 'English, Greek', since: 2019, homes: ['Casa Example'], units: [{ property: 'one', unit: '803' }], rents: true }),
-      card('p-rosa', 'Rosa Example', { place: 'Guadalajara', about: 'Architect. Happy to share who fixed our terrace.', interests: 'Design, Tennis, Mezcal', languages: 'Spanish, English', since: 2015, contact: 'Ask me in Home care', open: true, units: [{ property: 'hacienda', unit: '' }] }),
+      card('p-rosa', 'Rosa Example', { place: 'Guadalajara', about: 'Architect. Happy to share who fixed our terrace.', interests: 'Design, Tennis, Mezcal', languages: 'Spanish, English', since: 2015, contact: '', links: [{ kind: 'instagram', value: 'rosa.example' }, { kind: 'email', value: 'rosa@example.com' }], open: true, units: [{ property: 'hacienda', unit: '' }] }),
       card('p-ines', 'Ines & Paul', { kind: 'couple', place: 'Montréal', about: 'New here, and still working out the water taxi.', interests: 'Sailing, Yoga', languages: 'French, English', since: 2026, units: [{ property: 'hacienda', unit: '14 B' }] }),
       card('p-otto', 'Otto Sample', { place: 'Denver', about: 'Mostly here for the fishing and the quiet.', interests: 'Fishing, Astronomy', languages: 'English', since: 2021, rents: true, open: true, units: [{ property: 'one', unit: '' }] }),
       card('p-uma', 'Uma Invented', { homes: ['Villa Sample'], findable: true, units: [{ property: 'hacienda', unit: '1204' }] }),

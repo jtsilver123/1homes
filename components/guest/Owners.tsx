@@ -1,60 +1,71 @@
 'use client';
-import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
-import { errorText } from '@/lib/format';
-import { store } from '@/lib/store';
-import { Done } from './Done';
-import { Demo, Footer, Header } from './Frame';
-import { Turnstile } from './Turnstile';
+import Link from 'next/link';
+import { useState, type ReactNode } from 'react';
+import { usd } from '@/lib/format';
+import { PROPERTIES } from '@/lib/properties';
+import { homeOf } from '@/lib/site';
+import type { SiteData } from '@/lib/types';
+import { Demo, Footer, Header, Photo } from './Frame';
+import { useSites } from './SiteData';
 
-const RENT: [string, string][] = [
-  ['A small number of homes', 'We look at each home before guests see it.'],
-  ['One place for every stay', 'Direct bookings sit beside your Airbnb, Vrbo and Booking.com calendars. A stay sold on one closes those dates on the others when their calendars update, and every stay gets a checklist.'],
-  ['Help with your accounts', 'We guide you through setting up your listings on the other sites.'],
-  ['Paid to your bank', 'For owners with a US or Canadian bank account, card payments are sent to it after the guest arrives.'],
-  ['Fees', 'We go through them together before anything is signed.'],
+const WHERE = ['Your own page', 'Airbnb', 'Vrbo'], NIGHTS = Array.from({ length: 14 }, (_, i) => i + 6);
+const STAYS: Record<number, [number, number]> = { 0: [1, 6], 1: [4, 10], 2: [7, 13] };
+
+/** One stay, sold in one place, closing the same nights everywhere else. */
+function OneCalendar() {
+  const [at, setAt] = useState(1), [a, b] = STAYS[at];
+  return <div className="o-cal"><div className="o-pick" role="group" aria-label="Where is the stay booked?">{WHERE.map((w, i) => <button key={w} type="button" aria-pressed={i === at} onClick={() => setAt(i)}>{w}</button>)}</div>
+    <div className="o-rows" aria-hidden="true">{WHERE.map((w, i) => <div key={w} className="o-row"><span>{w}</span><div>{NIGHTS.map(n => <i key={n}>{n}</i>)}<b key={at} className={i === at ? 'o-sold' : 'o-shut'} style={{ left: `${a / 14 * 100}%`, width: `${(b - a) / 14 * 100}%` }}>{i === at ? 'Booked' : 'Closed'}</b></div></div>)}</div>
+    <p className="small" aria-live="polite">Booked on {at ? WHERE[at] : 'your own page'}, closed on the other two. Other platforms can take a few hours to read our calendar.</p></div>;
+}
+
+const Slip = ({ children, note }: { children: ReactNode; note?: string }) => <div className="o-slip"><div>{children}</div>{note && <p className="small">{note}</p>}</div>;
+const TOOLS: [string, string, ReactNode][] = [
+  ['Know what to charge', 'Suggestions for the seasons and holidays, each with its reason, worked out from your own calendar. You choose; no price ever changes by itself. It also shows what to list on Airbnb or Vrbo to keep the same amount you would direct.',
+    <Slip key="1"><b>Thanksgiving week</b><p>No rate of its own yet.</p><p className="o-big"><s>{usd(1450)}</s> {usd(1750)}</p><span className="o-chip">Use {usd(1750)}</span></Slip>],
+  ['Never miss an open week', 'We point out free dates while there is still time to do something: invite someone you know, look at the rate, or go yourselves.',
+    <Slip key="2"><b>February 8 to 14 is open</b><p>And it’s whale season.</p><span className="o-chip">Invite or gift</span><span className="o-chip o-plain">Go ourselves</span></Slip>],
+  ['Give a stay away', 'A birthday, a thank-you, an old friend. Choose the dates and write a note. They get their own page, with nothing to pay and no price in sight.',
+    <Slip key="3"><p className="o-note">Happy 40th. Bring your swimsuit and nothing else.</p><p>Ana and Alex</p></Slip>],
+  ['Guests who come back to you', 'Your guests book on your page, not in a list of thousands. After a direct stay they can ask for the same week next year, or pass your home on to a friend.',
+    <Slip key="4"><b>The same week, next year</b><p>It’s open. Ask for it now.</p><span className="o-chip">Ask for our week</span></Slip>],
+  ['Paid to your bank', 'Guests who book with you pay by card, and the money goes to your US or Canadian bank account after they arrive. Every stay shows what the guest paid, each fee and what you keep.',
+    <Slip key="5"><p className="o-ln"><span>Guest paid</span><span>{usd(7600)}</span></p><p className="o-ln"><span>Fees</span><span>shown line by line</span></p><p className="o-ln o-tot"><span>You keep</span><span>to your bank</span></p></Slip>],
+  ['Nothing forgotten', 'Every stay, wherever it was booked, gets the same checklist, from cleaning to a welcome. Open the app and the first page tells you who is there, what is waiting and what comes next.',
+    <Slip key="6"><p className="o-tick">Cleaner booked</p><p className="o-tick">Welcome note sent</p><p className="o-tick o-next">Fridge stocked</p></Slip>],
 ];
-const JOIN: [string, string][] = [
-  ['Profiles', 'Introduce yourself, as one person or a couple. You choose what others see.'],
-  ['Chat', 'Rooms for local tips, looking after a home and renting it out.'],
-  ['Events', 'Plan a dinner, a boat day or a walk, and see who is coming.'],
-  ['Who is in Cabo', 'Share your dates if you wish, and see who else is there.'],
+const CLUB: [string, string][] = [
+  ['Know your neighbours', 'A profile for one person or a couple. Owners who know your unit can find you, if you allow it.'],
+  ['See who is in town', 'Share your dates with friends, with every owner, or with nobody.'],
+  ['Plan something', 'A dinner, a boat day, a morning walk. Say who can come and see who will.'],
+  ['Ask people who know', 'Who fixed the terrace, who to call for a chef. Rooms for local tips, home care and renting.'],
 ];
-const EMPTY = { name: '', email: '', place: '', wants: '' as '' | 'rent' | 'community' | 'both', note: '' };
+const STEPS: [string, string][] = [
+  ['Tell us about your home', 'A few minutes, and you can stop and come back.'],
+  ['Show us it is yours', 'One document. Only you and our small team can open it, and we delete it once we have decided.'],
+  ['Come in', 'We look at every home ourselves. Once you are approved, the community opens and you can set up your home.'],
+];
 
-export function Owners() {
-  const [f, setF] = useState(EMPTY), [error, setError] = useState(''), [busy, setBusy] = useState(false), [sent, setSent] = useState('');
-  const [token, setToken] = useState(''), [attempt, setAttempt] = useState(0), box = useRef<HTMLDivElement>(null);
-  const checkFailed = useCallback(() => setError('The check that you are a person did not load. Please refresh the page.'), []);
-  useEffect(() => { if (sent) { box.current?.focus({ preventScroll: true }); box.current?.scrollIntoView({ block: 'center' }); } }, [sent]);
-  const field = (k: keyof typeof EMPTY) => ({ value: f[k], onChange: (e: { target: { value: string } }) => setF({ ...f, [k]: e.target.value }) });
-  const submit = async (e: FormEvent) => {
-    e.preventDefault(); if (!f.wants) return;
-    setBusy(true); setError('');
-    try { await store.apply({ ...f, wants: f.wants }, token); setSent(f.email); setF(EMPTY); }
-    catch (x) { setError(errorText(x)); setToken(''); setAttempt(n => n + 1); }
-    setBusy(false);
-  };
-  const dl = (rows: [string, string][]) => <dl>{rows.map(([t, d]) => <div key={t}><dt>{t}</dt><dd>{d}</dd></div>)}</dl>;
-
+export function Owners({ sites }: { sites?: SiteData[] | null }) {
+  const site = useSites(sites)[0], shots = site ? homeOf(site.settings).photos : [], shot = (re: RegExp, n: number) => shots.find(p => re.test(p.name)) ?? shots[n];
   return <>
-    <Demo /><Header links={[['/', 'Book a stay'], ['#rent', 'Renting'], ['#community', 'Community']]} />
+    <Demo /><Header clear={shots.length > 0} links={[['/', 'Book a stay'], ['#renting', 'Renting'], ['#community', 'Community']]} />
     <main className="owners">
-      <section className="band g-open"><div className="in"><p className="where">For owners in Cabo</p><h1>List your home</h1>
-        <p>Rent your home to guests who book with you directly, meet the other owners, or both.</p><a className="btn" href="#write">Write to us</a></div></section>
-      <section className="band rent" id="rent"><div className="in"><h2>Renting your home</h2>{dl(RENT)}</div></section>
-      <section className="band join" id="community"><div className="in"><div><h2>A private community of owners</h2><p>Open only to owners. If you keep your home for yourself and never rent it, you can still join.</p></div>{dl(JOIN)}</div></section>
-      <section className="band g-write" id="write"><div className="in"><div><h2>Write to us</h2><p>Tell us a little about your home. We read every note and reply by email.</p></div>
-        <div className="sum" ref={box} tabIndex={-1}>{sent ? <Done><h3>Thank you</h3><p>{store.demo ? 'In this preview your note stays in this browser.' : `Your note is with us. We will reply to ${sent}.`}</p></Done> : <form onSubmit={submit}>
-          <label>Name<input autoComplete="name" maxLength={120} required {...field('name')} /></label>
-          <label>Email<input type="email" autoComplete="email" maxLength={200} required {...field('email')} /></label>
-          <label>Where is the home?<input placeholder="Area or building" maxLength={200} required {...field('place')} /></label>
-          <label>I would like to<select required {...field('wants')}><option value="" disabled>Choose one</option><option value="rent">Rent my home</option><option value="community">Join the community only</option><option value="both">Rent my home and join the community</option></select></label>
-          <label>Anything to add? (optional)<textarea rows={3} maxLength={2000} {...field('note')} /></label>
-          {!store.demo && <Turnstile key={attempt} onToken={setToken} onFail={checkFailed} />}
-          <button disabled={busy || (!store.demo && !token)}>{busy ? 'Sending…' : 'Send'}</button>
-          <p className="err" role="alert">{error}</p>
-        </form>}</div>
-      </div></section>
+      <section className={`o-hero ${shots.length ? '' : 'o-bare'}`}><div className="o-art"><Photo shot={shot(/terrace/i, 0)} alt="" eager /></div><div className="o-say"><p className="where">For owners at {PROPERTIES.map(p => p.name).join(' and ')}</p><h1>Your home in Cabo, in good company</h1>
+        <p>One calm place to rent it, share it and look after it, and a private community of the people who own here too.</p><div className="o-acts"><Link className="btn" href="/join">Ask to join</Link><a className="btn ghost" href="#renting">See what is inside</a></div></div></section>
+
+      <section className="band o-one" id="renting"><div className="in"><div><h2>Every booking in one calendar</h2><p className="g-lead">Take bookings on your own page and keep your Airbnb and Vrbo listings. A stay sold in one place closes those nights in the others.</p></div><OneCalendar /></div></section>
+
+      <section className="band o-tools"><div className="in"><h2>Less to do, more to keep</h2>
+        {TOOLS.map(([t, d, slip]) => <article key={t}><div><h3>{t}</h3><p>{d}</p></div>{slip}</article>)}
+        <p className="small">Examples, with made-up numbers.</p></div></section>
+
+      <section className="o-club" id="community"><div className="o-pic"><Photo shot={shot(/pool/i, 1)} alt="" /></div><div className="o-in"><p className="where">Owners only</p><h2>A private community</h2><p>Guests never see it. Every member owns a home here, and has shown us so.</p>
+        <dl>{CLUB.map(([t, d]) => <div key={t}><dt>{t}</dt><dd>{d}</dd></div>)}</dl>
+        <p>Never rent your home? You are just as welcome.</p><Link className="btn" href="/join?wants=community">Join the community only</Link></div></section>
+
+      <section className="band o-steps"><div className="in"><h2>By approval, one home at a time</h2><ol>{STEPS.map(([t, d]) => <li key={t}><h3>{t}</h3><p>{d}</p></li>)}</ol>
+        <div className="o-end"><p>Fees are agreed with you before anything goes live. There is nothing to pay to ask.</p><Link className="btn" href="/join">Ask to join</Link></div></div></section>
     </main>
     <Footer />
   </>;

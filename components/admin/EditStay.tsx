@@ -14,7 +14,8 @@ export function EditStay({ b, channels, home: at, mine, jobs, toast, say, reload
   const ref = useRef<HTMLDialogElement>(null), [error, setError] = useState(''), [busy, setBusy] = useState(false);
   const [fee, setFee] = useState(String(b.fee_pct ?? 0)), [total, setTotal] = useState(String(b.total ?? '')), [channel, setChannel] = useState(b.channel ?? ''), id = b.id, home = homeOf(at.data).name;
   // Our rate stays as booked unless the source changes, which is how the database sets it.
-  const split = { total: +total || 0, fee_pct: +fee || 0, our_pct: id && channel === (b.channel ?? '') ? b.our_pct ?? 0 : Number(channel ? at.channel_pct : at.direct_pct) }, fixed = !!b.uid || Number(b.card_paid ?? 0) > 0;
+  const [comm, setComm] = useState(String(b.advisor_fee ?? 0)), [agent, setAgent] = useState(!!b.advisor?.name);
+  const split = { total: +total || 0, fee_pct: +fee || 0, our_pct: id && channel === (b.channel ?? '') ? b.our_pct ?? 0 : Number(channel ? at.channel_pct : at.direct_pct), advisor_fee: agent && !channel ? +comm || 0 : 0 }, fixed = !!b.uid || Number(b.card_paid ?? 0) > 0;
   useEffect(() => { const d = ref.current!; if (!d.open) d.showModal(); }, []);
 
   const save = async (e: FormEvent<HTMLFormElement>) => {
@@ -24,6 +25,7 @@ export function EditStay({ b, channels, home: at, mine, jobs, toast, say, reload
     const n = {
       home: at.id, checkin: t('checkin'), checkout: t('checkout'), name: t('name'), status: t('status') as Status, email: t('email'), phone: t('phone'),
       guests: +t('guests') || null, total: split.total, paid: +t('paid') || 0, fee_pct: split.fee_pct, notes: t('notes'),
+      ...(agent || b.advisor?.name) && { advisor: agent && !channel ? { name: t('agent').trim(), agency: t('agency').trim() } : {}, advisor_fee: split.advisor_fee, advisor_paid: agent && !channel ? t('agent_paid') || null : null },
       channel: fixed ? b.channel ?? null : channel || null,
     };
     setBusy(true); setError('');
@@ -44,10 +46,12 @@ export function EditStay({ b, channels, home: at, mine, jobs, toast, say, reload
     <div className="f"><label>{b.status === 'blocked' ? 'Reason' : 'Name'}<input name="name" defaultValue={b.name} /></label>
       <label>Status<select name="status" defaultValue={b.status}>{(CHOICES.includes(b.status) ? CHOICES : [...CHOICES, b.status]).map(k => <option key={k} value={k}>{LABEL[k]}</option>)}</select></label></div>
     <div className="f"><label>Email<input name="email" type="email" defaultValue={b.email} /></label><label>Phone<input name="phone" type="tel" defaultValue={b.phone} /></label><label>Guests<input name="guests" type="number" min="1" max="20" defaultValue={b.guests ?? ''} /></label></div>
-    <div className="f"><label>Total, $<input name="total" type="number" min="0" step="0.01" value={total} onChange={e => setTotal(e.target.value)} /></label><label>Paid, $<input name="paid" type="number" min="0" step="0.01" defaultValue={b.paid ?? ''} /></label></div>
+    {b.gift?.from && <p className="small">A gift from {b.gift.from}, with nothing to pay.</p>}
+    {!b.gift?.from && <><div className="f"><label>Total, $<input name="total" type="number" min="0" step="0.01" value={total} onChange={e => setTotal(e.target.value)} /></label><label>Paid, $<input name="paid" type="number" min="0" step="0.01" defaultValue={b.paid ?? ''} /></label></div>
     <div className="f"><label>Source<select disabled={fixed} value={channel} onChange={e => { setChannel(e.target.value); setFee(String(channels.find(c => c.id === e.target.value)?.fee ?? 0)); }}><option value="">Direct</option>{channels.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}</select></label>
-      <label>Platform fee, %<input type="number" min="0" max="100" step="0.01" value={fee} onChange={e => setFee(e.target.value)} /></label></div>
-    {split.total > 0 && b.status !== 'blocked' && <p className="split"><span>Guest total <b>{usd(split.total)}</b></span><span>Platform fee <b>{usd(channelFee(split))}</b></span>{hasFee(at, [split]) && <span>Our fee <b>{usd(ourFee(split))}</b></span>}<span>{mine ? 'You keep' : 'Owner keeps'} <b>{usd(kept(split))}</b></span></p>}
+      <label>Platform fee, %<input type="number" min="0" max="100" step="0.01" value={fee} onChange={e => setFee(e.target.value)} /></label></div></>}
+    {b.status !== 'blocked' && !channel && !b.gift?.from && (agent ? <><div className="f"><label>Travel advisor<input name="agent" required maxLength={120} defaultValue={b.advisor?.name} /></label><label>Agency<input name="agency" maxLength={120} defaultValue={b.advisor?.agency} /></label></div><div className="f"><label>Commission, $<input type="number" min="0" step="0.01" value={comm} onChange={e => setComm(e.target.value)} /></label><label>Paid on<input name="agent_paid" type="date" defaultValue={b.advisor_paid ?? ''} /></label></div><button type="button" className="link" onClick={() => setAgent(false)}>No travel advisor</button></> : <button type="button" className="link" onClick={() => setAgent(true)}>Booked by a travel advisor?</button>)}
+    {split.total > 0 && b.status !== 'blocked' && <p className="split"><span>Guest total <b>{usd(split.total)}</b></span><span>Platform fee <b>{usd(channelFee(split))}</b></span>{hasFee(at, [split]) && <span>Our fee <b>{usd(ourFee(split))}</b></span>}{split.advisor_fee > 0 && <span>Advisor <b>{usd(split.advisor_fee)}</b></span>}<span>{mine ? 'You keep' : 'Owner keeps'} <b>{usd(kept(split))}</b></span></p>}
     <label>Private notes<textarea name="notes" rows={2} defaultValue={b.notes} /></label>
     {id && b.email && <details><summary>Write to the guest with AI</summary><div className="ai">
       <label>What should it say? (optional)<input value={note} maxLength={1000} placeholder="We have a crib" onChange={e => setNote(e.target.value)} /></label>
@@ -58,6 +62,6 @@ export function EditStay({ b, channels, home: at, mine, jobs, toast, say, reload
     {jobs}
     {b.uid && <p className="small">Dates and status follow the channel’s calendar. Change or cancel the stay there.</p>}
     <p className="err" role="alert">{error}</p>
-    <div className="acts"><button disabled={busy}>{busy ? 'Saving…' : 'Save'}</button><button type="button" className="ghost" onClick={close}>Close</button>{b.status === 'confirmed' && b.guest_key && <button type="button" className="ghost" onClick={() => copyPage({ guest_key: b.guest_key! }, say)}>Copy their page link</button>}{b.status === 'confirmed' && b.email && <><a className="btn ghost" href={mailto(b.email, confirmedSubject(home), confirmation(b, home, homeOf(at.data).arrival, page))}>Email the guest</a><button type="button" className="ghost" onClick={() => copy(confirmation(b, home, homeOf(at.data).arrival, page))}>Copy confirmation email</button></>}</div>
+    <div className="acts"><button disabled={busy}>{busy ? 'Saving…' : 'Save'}</button><button type="button" className="ghost" onClick={close}>Close</button>{b.status === 'confirmed' && b.guest_key && <button type="button" className="ghost" onClick={() => copyPage({ guest_key: b.guest_key! }, say)}>Copy their page link</button>}{b.status === 'confirmed' && b.email && <><a className="btn ghost" href={mailto(b.email, confirmedSubject(home), confirmation(b, home, homeOf(at.data).arrival, page, !!at.data.payOnline))}>Email the guest</a><button type="button" className="ghost" onClick={() => copy(confirmation(b, home, homeOf(at.data).arrival, page, !!at.data.payOnline))}>Copy confirmation email</button></>}</div>
   </form>{toast}</dialog>;
 }

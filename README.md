@@ -19,12 +19,14 @@ npm run dev
 
 - `app/`, `components/`: the pages. `lib/site.ts` holds the site's name, the first home's starting details and the demo settings; owners change their home's details under Home in the admin.
 - `lib/pricing.ts`: the price a guest sees. It must match `quote()` in `supabase/migrations/0006_homes.sql`.
-- `lib/properties.ts`: the two properties, what their guests may use, and which page each home is on
+- `lib/properties.ts`: each property's name, page, amenities, wording, shape and colours, all in one entry. To add a property, add an entry; the switch, its pages, the owner side and the forms follow
+- `lib/advice.ts`: rate suggestions, matching rates on other sites, open weeks and who to thank
 - `components/guest/pages.ts`: the pages each home has
 - `lib/money.ts`: the platform's fee, our fee and what the owner keeps
 - `lib/store/`: every data call the pages make, with a demo version and a Supabase version.
 - `lib/server/`: code that holds secret keys, behind these addresses:
   - `/api/request` and `/api/checkout`: a guest's request or card payment, after the Turnstile check
+  - `/api/pay`: card payment for a stay the owners approved
   - `/api/apply`: an owner asking to join, after the Turnstile check
   - `/api/stripe-webhook`: Stripe reports a payment
   - `/api/sync`: reads channel calendars
@@ -52,7 +54,7 @@ npm run dev
 
 ### Card payment
 
-Fill in `STRIPE_SECRET_KEY` and `STRIPE_WEBHOOK_SECRET`, turn on their two lines in `cloudflare.config.ts`, and deploy. In Stripe, add a webhook to `/api/stripe-webhook` for `checkout.session.completed`. Test with Stripe test keys, then turn on online payment under Rates.
+Fill in `STRIPE_SECRET_KEY` and `STRIPE_WEBHOOK_SECRET`, turn on their two lines in `cloudflare.config.ts`, and deploy. In Stripe, add a webhook to `/api/stripe-webhook` for `checkout.session.completed`. Test with Stripe test keys, then choose under Rates: guests pay on their stay page once approved, or straight away without approval.
 
 ### More homes and owners
 

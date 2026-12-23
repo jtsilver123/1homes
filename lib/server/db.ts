@@ -30,7 +30,7 @@ export const leads = async (req: Request, home: unknown) => {
 };
 export const refused = () => reply({ error: 'Sign in as an owner of this home first.' }, 403);
 export const siteUrl = () => env('SITE_URL').replace(/\/$/, '');
-const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
+export const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 /** One row by id, or undefined. */
 export const row = async <T>(table: 'homes' | 'bookings', id: unknown) => UUID.test(String(id)) ? (await db<T[]>(`${table}?id=eq.${id}&select=*`, 'GET'))?.[0] : undefined;
 

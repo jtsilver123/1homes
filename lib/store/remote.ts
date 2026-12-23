@@ -63,9 +63,18 @@ export const remoteStore: Store = {
   apply: async (a, token) => { await call('/api/apply', { 'x-turnstile-token': token }, { ...a, invite: invited.get() }); },
   guestStay: k => open<GuestStay>('guest_stay', k),
   guestNote: (k, t) => ask<void>('guest_note', { p_key: k, p_trip: t }, true),
+  guestWithdraw: k => ask<void>('guest_withdraw', { p_key: k }, true),
+  pay: async k => (await call<{ url: string }>('/api/pay', {}, { key: k })).url,
+  passOn: (k, sender, name) => ask<string>('pass_on', { p_key: k, p_sender: sender, p_name: name }),
   openInvite: k => open<OpenInvite>('open_invite', k),
   invites: home => run<Invite[]>(c => c.from('invites').select('*').eq('home', home).order('created_at', { ascending: false }).limit(100)),
-  invite: async i => (await run<{ key: string }[]>(c => c.from('invites').insert(i).select('key')))[0].key,
+  async invite(i, hold) {
+    const [{ key: k }] = await run<{ key: string }[]>(c => c.from('invites').insert(i).select('key'));
+    if (hold) try { await run(c => c.rpc('hold_for', { p_key: k, p_days: hold })); } catch (e) { await this.withdraw(k); throw e; }
+    return k;
+  },
+  hushed: async home => (await run<{ key: string }[]>(c => c.from('hushed').select('key').eq('home', home).gte('until', today()))).map(x => x.key),
+  hush: (home, k, until) => one(c => c.from('hushed').upsert({ home, key: k, until }).select('key')),
   withdraw: k => one(c => c.from('invites').delete().eq('key', k).select('key')),
   guide: async home => (await run<Guide[]>(c => c.from('guides').select('address,entry,wifi,help,tips').eq('home', home)))[0] ?? EMPTY_GUIDE,
   saveGuide: (home, g) => one(c => c.from('guides').upsert({ home, ...g }).select('home')),
@@ -90,7 +99,7 @@ export const remoteStore: Store = {
     return home ? q.eq('home', home) : q.gte('checkout', add(today(), -14));
   }),
   update: (id, p) => one(c => c.from('bookings').update(p).eq('id', id).select('id')),
-  insert: b => one(c => c.from('bookings').insert(b).select('id')),
+  insert: async b => (await run<{ id: string }[]>(c => c.from('bookings').insert(b).select('id')))[0].id,
   channels: home => run<Channel[]>(c => { const q = c.from('channels').select('*').order('sort').order('name'); return home ? q.eq('home', home) : q; }),
   updateChannel: (id, p) => one(c => c.from('channels').update(p).eq('id', id).select('id')),
   addChannel: (home, name) => one(c => c.from('channels').insert({ home, name, sort: 99 }).select('id')),

@@ -18,6 +18,10 @@ export interface Settings {
   baseRate: number; cleaningFee: number; taxRate: number; minNights: number; maxGuests: number; maxAdvanceDays: number;
   seasons: Season[]; cancellation: string; contactEmail: string; instantBook: boolean; sample: boolean;
   home?: Partial<Home>;
+  /** Guests can pay by card on their own page once approved. Ours to switch on. */
+  payOnline?: boolean;
+  /** Commission for travel advisors, as a share of the nights. None when blank or 0. */
+  advisorPct?: number;
 }
 export interface Block { start: string; end: string }
 /** A home as any visitor may see it. */
@@ -30,7 +34,15 @@ export interface Booking {
   total: number; paid: number; channel: string | null; uid?: string | null; fee_pct: number; our_pct: number; card_paid: number; created_at: string; alerted_at?: string | null;
   /** Opens the guest's own page. */
   guest_key: string; trip: Partial<Trip>; invite?: string | null;
+  /** Dates kept for one invited guest until `hold_until`. */
+  held?: boolean; hold_until?: string | null;
+  /** Given by the owners, with nothing to pay. */
+  gift?: Partial<Gift>;
+  advisor?: Partial<Advisor>; advisor_fee?: number; advisor_paid?: string | null;
 }
+export interface Gift { from: string; note: string }
+/** A travel advisor booking for a client. */
+export interface Advisor { name: string; agency: string }
 /** What a guest tells the owners before they arrive. */
 export interface Trip { arriving: string; occasion: string; wishes: string }
 /** Private notes for guests with a confirmed stay, shown from a week before arrival. */
@@ -39,11 +51,13 @@ export interface Guide { address: string; entry: string; wifi: string; help: str
 export interface GuestStay {
   status: Status; checkin: string; checkout: string; guests: number | null; today: string; name: string; direct: boolean; total: number | null; paid: number | null;
   trip: Partial<Trip>; slug: string | null; home: Partial<Home>; email: string; cancellation: string; opens: string; guide: Guide | null;
+  /** They can pay by card here, pass the home on, and come back the same week next year. */
+  gift: Gift | null; payable: boolean; share: boolean; again: { in: string; out: string } | null;
 }
 export interface InviteInput { kind: 'guest' | 'owner'; home: string; sender: string; name: string; note: string; checkin: string | null; checkout: string | null }
-export interface Invite extends InviteInput { key: string; opened_at: string | null; used_at: string | null; created_at: string }
+export interface Invite extends InviteInput { key: string; from_stay?: string | null; opened_at: string | null; used_at: string | null; created_at: string }
 /** An invitation as the person invited sees it. */
-export interface OpenInvite { kind: 'guest' | 'owner'; sender: string; name: string; note: string; checkin: string | null; checkout: string | null; slug: string; home: { name: string; photo?: string } | null }
+export interface OpenInvite { kind: 'guest' | 'owner'; sender: string; name: string; note: string; checkin: string | null; checkout: string | null; slug: string; home: { name: string; photo?: string } | null; /** The last day these dates are kept for them. */ held: string | null }
 export type BookingInput = Omit<Booking, 'guest_key' | 'trip' | 'invite' | 'id' | 'uid' | 'message' | 'our_pct' | 'card_paid' | 'created_at' | 'alerted_at'>;
 
 export type HomeStatus = 'draft' | 'live' | 'paused';
@@ -72,6 +86,6 @@ export type ChannelInput = Partial<Pick<Channel, 'live' | 'fee' | 'listing_url' 
 export interface Task { id: string; home: string; name: string; anchor: 'checkin' | 'checkout'; days: number; sort: number }
 export interface Done { booking: string; task: string }
 
-export interface StayRequest { home: string; checkin: string; checkout: string; guests: number; name: string; email: string; phone: string; message: string; invite?: string }
+export interface StayRequest { home: string; checkin: string; checkout: string; guests: number; name: string; email: string; phone: string; message: string; invite?: string; advisor?: Advisor }
 export interface StayResult { total?: number; url?: string; key?: string }
 export interface SyncResult { name: string; ok: boolean; error?: string }

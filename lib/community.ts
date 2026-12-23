@@ -2,6 +2,9 @@ import { add, nights } from './pricing.ts';
 
 /** Facts a person can show or hide one by one. */
 export type Fact = 'photo' | 'place' | 'about' | 'interests' | 'languages' | 'since' | 'rents' | 'contact';
+/** A way to reach someone outside the community. The value is kept clean: a number, an address or a name on that site. */
+export type LinkKind = 'phone' | 'whatsapp' | 'email' | 'instagram' | 'facebook' | 'linkedin' | 'website';
+export interface Reach { kind: LinkKind; value: string }
 /** Who sees something: only the people on the profile, their friends, or any owner here. Guests never do. */
 export type Audience = 'me' | 'friends' | 'owners';
 export interface ProfileInput {
@@ -10,6 +13,8 @@ export interface ProfileInput {
   first: string; photo: string; place: string; about: string; interests: string; languages: string;
   /** The year they first owned here. */
   since: number | null; contact: string;
+  /** Each starts as only theirs. */
+  links: (Reach & { to: Audience })[];
   /** Homes they let members see by name. */
   homes: string[];
   share: Fact[];
@@ -27,7 +32,7 @@ export interface Partner { first: string; leads: boolean }
 /** A profile as friends, or any owner if it is public, receive it. Anything hidden arrives blank. */
 export interface Card {
   id: string; kind: 'person' | 'couple'; name: string; photo: string; place: string; about: string; interests: string; languages: string;
-  since: number | null; contact: string; rents: boolean; homes: string[]; units: { property: string; unit: string }[]; team: boolean;
+  since: number | null; contact: string; links: Reach[]; rents: boolean; homes: string[]; units: { property: string; unit: string }[]; team: boolean;
 }
 /** `id` is null, and the name only a first name, when this person may not see their card. */
 export interface Who { id: string | null; name: string; kind: 'person' | 'couple'; photo: string }
@@ -61,7 +66,7 @@ export interface Club {
   people: Card[]; visits: Visit[]; rooms: Room[]; events: CaboEvent[]; reports: number;
 }
 
-export const NEW: ProfileInput = { kind: 'person', name: '', first: '', photo: '', place: '', about: '', interests: '', languages: '', since: null, contact: '', homes: [], share: ['photo', 'place', 'about', 'interests', 'languages', 'since'], open: false, findable: true, unit_to: 'friends', units: [] };
+export const NEW: ProfileInput = { kind: 'person', name: '', first: '', photo: '', place: '', about: '', interests: '', languages: '', since: null, contact: '', links: [], homes: [], share: ['photo', 'place', 'about', 'interests', 'languages', 'since'], open: false, findable: true, unit_to: 'friends', units: [] };
 
 /** "Ana & Alex" once both of a couple have joined, or the name they typed. Must match title_of() in the database. */
 export const titleOf = (p: Pick<ProfileInput, 'kind' | 'name' | 'first'> & { partner?: Partner | null }) => {
@@ -72,13 +77,37 @@ export const titleOf = (p: Pick<ProfileInput, 'kind' | 'name' | 'first'> & { par
 export const firstOf = (p: Pick<ProfileInput, 'kind' | 'name' | 'first'>) => (p.kind === 'couple' && p.first.trim()) || p.name.trim().split(' ')[0];
 /** The quiet words after a first name: "of Ana & Alex", or "with Ana" when the writer has since left that profile. */
 export const beside = (who: Pick<Who, 'name' | 'kind'>) => `${who.kind === 'couple' ? 'of' : 'with'} ${who.name}`;
-/** What a friend, or any owner, sees of a profile. Must match profile_card() in supabase/migrations/0011_friends.sql; the tests compare the two. */
+/** What a friend, or any owner, sees of a profile. Must match profile_card() in supabase/migrations/0014_socials.sql; the tests compare the two. */
 export function cardOf(p: ProfileInput & { id?: string; partner?: Partner | null }, homes: Named[], team = false, friend = true): Card {
   const on = (f: Fact, v: string) => p.share.includes(f) ? v : '';
   return { id: p.id ?? '', kind: p.kind, name: titleOf(p), photo: on('photo', p.photo), place: on('place', p.place.trim()), about: on('about', p.about.trim()), interests: on('interests', p.interests.trim()),
     languages: on('languages', p.languages.trim()), since: p.share.includes('since') ? p.since : null, contact: on('contact', p.contact.trim()), rents: p.share.includes('rents'),
+    links: p.links.filter(l => l.to === 'owners' || (l.to === 'friends' && friend)).map(({ kind, value }) => ({ kind, value })),
     homes: homes.filter(h => p.homes.includes(h.id)).map(h => h.name),
     units: homes.flatMap(h => { const u = p.units.find(u => u.home === h.id); return u?.property ? [{ property: u.property, unit: p.unit_to === 'owners' || (p.unit_to === 'friends' && friend) ? u.unit.trim() : '' }] : []; }), team };
+}
+
+export const REACH: Record<LinkKind, { name: string; hint: string; site?: string }> = {
+  phone: { name: 'Phone', hint: '+1 503 555 0100' }, whatsapp: { name: 'WhatsApp', hint: '+1 503 555 0100' }, email: { name: 'Email', hint: 'you@example.com' },
+  instagram: { name: 'Instagram', hint: '@yourname', site: 'instagram.com' }, facebook: { name: 'Facebook', hint: 'facebook.com/yourname', site: 'facebook.com' },
+  linkedin: { name: 'LinkedIn', hint: 'linkedin.com/in/yourname', site: 'linkedin.com' }, website: { name: 'Website', hint: 'yoursite.com' },
+};
+/** What someone typed or pasted as the plain value we keep, or '' when it does not look right. A link can only ever lead to the site it names. */
+export function reachOf(kind: LinkKind, typed: string): string {
+  const s = typed.trim();
+  if (kind === 'phone' || kind === 'whatsapp') { const n = s.replace(/[^\d+]/g, ''); return /^\+?\d{7,15}$/.test(n) && /^[\d\s().+-]+$/.test(s) ? s : ''; }
+  if (kind === 'email') return /^[^@\s<>"?&]+@[^@\s<>"?&]+\.[^@\s<>"?&]+$/.test(s) ? s : '';
+  if (kind === 'website') { try { const u = new URL(/^https?:\/\//i.test(s) ? s : `https://${s}`); return u.hostname.includes('.') && !u.username ? (u.host + u.pathname + u.search).replace(/\/$/, '') : ''; } catch { return ''; } }
+  const site = REACH[kind].site!, path = s.replace(/^https?:\/\//i, '').replace(new RegExp(`^(?:[a-z-]+\\.)?${site.replace('.', '\\.')}/`, 'i'), '').replace(/^@/, '').split('#')[0];
+  if (kind === 'facebook' && /^profile\.php\?id=\d+/.test(path)) return path.match(/^profile\.php\?id=\d+/)![0];
+  const name = path.split('?')[0].replace(/\/$/, '').replace(kind === 'linkedin' ? /^in\// : /^$/, '');
+  return /^[\p{L}\d._%-]{1,100}$/u.test(name) ? name : '';
+}
+/** Where a kept value leads. It is checked again here, since it came from someone else. */
+export function hrefOf({ kind, value }: Reach): string | undefined {
+  const v = reachOf(kind, value); if (!v) return undefined;
+  const n = v.replace(/[^\d+]/g, '');
+  return kind === 'phone' ? `tel:${n}` : kind === 'whatsapp' ? `https://wa.me/${n.replace('+', '')}` : kind === 'email' ? `mailto:${v}` : kind === 'website' ? `https://${v}` : `https://www.${REACH[kind].site}/${kind === 'linkedin' ? 'in/' : ''}${v}`;
 }
 
 export const words = (s: string) => s.split(',').map(x => x.trim()).filter(Boolean);

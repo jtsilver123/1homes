@@ -293,9 +293,10 @@ figcaption a { text-underline-offset: 3px; text-decoration-color: #9a9184; }
   }
 }
 
-/* Two properties, two moods. Colours and patterns are ours, not either property's branding. */
+/* Each property has its mood. Colours and patterns are ours, not the property's branding. */
 .g-look { background: var(--linen); color: var(--ink); min-height: 100svh; }
-.g-look[data-at=hacienda] { --linen: #fbf4e9; --ink: #33201a; --mute: #6d574b; --line: #e2cdb6; --wood: #6f3120; --stone: #efdac2; --sea: #23566b; --clay: #a4472a;
+/* The arches shape. A property's colours are in lib/properties.ts. */
+.g-look[data-shape=arches] {
   --arches: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='300'%3E%3Cpath d='M30 300V120a90 90 0 0 1 180 0v180z' fill='%23c9764f' fill-opacity='.32'/%3E%3Cpath d='M54 300V122a66 66 0 0 1 132 0v178z' fill='%236f3120' fill-opacity='.3'/%3E%3C/svg%3E");
   --tiles: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='44' height='44'%3E%3Crect width='44' height='44' fill='%23fbf4e9'/%3E%3Cpath d='M22 4l8 10 10 8-10 8-8 10-8-10-10-8 10-8z' fill='%2323566b'/%3E%3Ccircle cx='22' cy='22' r='5' fill='%23e3a24f'/%3E%3Cpath d='M0 0h9L0 9zM44 0v9l-9-9zM0 44v-9l9 9zM44 44h-9l9-9z' fill='%23a4472a'/%3E%3C/svg%3E"); }
 .g-switch { display: flex; justify-content: center; background: var(--ink); color: #fff; padding: 6px; }
@@ -308,28 +309,31 @@ figcaption a { text-underline-offset: 3px; text-decoration-color: #9a9184; }
 .g-look:has(> .g-switch) .hero { height: calc(100svh - 56px); }
 .g-look:has(> .g-switch) .g-demo ~ main .hero { height: calc(100svh - 100px); }
 @media (max-width: 760px) { .g-look:has(> .g-switch) .g-demo ~ main .hero { height: calc(100svh - 126px); min-height: 520px; } }
-[data-at=hacienda] .hero { background: var(--wood); }
-[data-at=hacienda] .hero:not(.plain)::after { background: linear-gradient(#33201a99, #33201a00 30%, #33201a00 42%, #5a2616e6); }
-[data-at=hacienda] .hero.plain { background: linear-gradient(#f3d9b8, #e4a878); }
-[data-at=hacienda] .hero.plain .art { background: var(--arches) 50% 100% / clamp(170px, 24vw, 340px) auto repeat-x; }
-[data-at=hacienda] .hero.plain .blank { visibility: hidden; }
-[data-at=hacienda] .hero h1 { letter-spacing: .05em; }
-[data-at=hacienda] main > .hero + *::before { content: ''; display: block; height: 44px; margin: calc(-1 * clamp(80px, 11vw, 176px)) calc(-1 * max(5vw, 20px)) clamp(80px, 11vw, 176px); background: var(--tiles) 50% 0; }
-[data-at=hacienda] .g-rooms { background: linear-gradient(115deg, #ffffff0d, #0000 40%, #0000001f), var(--wood); }
-[data-at=hacienda] .entry .frame, [data-at=hacienda] .place .side { border-radius: 999px 999px 0 0; overflow: hidden; }
-[data-at=hacienda] .blank { background: var(--arches) 50% 100% / 200px auto repeat-x, linear-gradient(#f3d9b8, #e7b58a); }
+[data-shape=arches] .hero { background: var(--wood); }
+[data-shape=arches] .hero:not(.plain)::after { background: linear-gradient(#33201a99, #33201a00 30%, #33201a00 42%, #5a2616e6); }
+[data-shape=arches] .hero.plain { background: linear-gradient(#f3d9b8, #e4a878); }
+[data-shape=arches] .hero.plain .art { background: var(--arches) 50% 100% / clamp(170px, 24vw, 340px) auto repeat-x; }
+[data-shape=arches] .hero.plain .blank { visibility: hidden; }
+[data-shape=arches] .hero h1 { letter-spacing: .05em; }
+[data-shape=arches] main > .hero + *::before { content: ''; display: block; height: 44px; margin: calc(-1 * clamp(80px, 11vw, 176px)) calc(-1 * max(5vw, 20px)) clamp(80px, 11vw, 176px); background: var(--tiles) 50% 0; }
+[data-shape=arches] .g-rooms { background: linear-gradient(115deg, #ffffff0d, #0000 40%, #0000001f), var(--wood); }
+[data-shape=arches] .entry .frame, [data-shape=arches] .place .side { border-radius: 999px 999px 0 0; overflow: hidden; }
+[data-shape=arches] .blank { background: var(--arches) 50% 100% / 200px auto repeat-x, linear-gradient(#f3d9b8, #e7b58a); }
 @media (prefers-reduced-motion: no-preference) { .g-look main { animation: g-in .6s ease both; } @keyframes g-in { from { opacity: 0; } } }
-/* Hacienda's own shape is the arch */
-[data-at=hacienda] .door { border-radius: 50% 50% 32px 32px / 38% 38% 32px 32px; }
-[data-at=hacienda] .door:nth-child(2) { background: var(--sea); } [data-at=hacienda] .door:nth-child(3) { background: var(--clay); }
-[data-at=hacienda] .door.bare .ph { inset: 18px; width: auto; height: auto; background: none; border: 1.5px solid #ffffff5c; border-radius: inherit; }
-[data-at=hacienda] .onward i { border-radius: 999px 999px 8px 8px; background: var(--clay); }
-[data-at=hacienda] .g-foot::before { content: ''; display: block; height: 44px; margin: calc(-1 * clamp(64px, 8vw, 120px)) calc(-1 * max(5vw, 20px)) clamp(64px, 8vw, 120px); background: var(--tiles) 50% 0; }
-[data-at=hacienda] .g-foot { background: var(--wood); }
+[data-shape=arches] .door { border-radius: 50% 50% 32px 32px / 38% 38% 32px 32px; }
+[data-shape=arches] .door:nth-child(2) { background: var(--sea); } [data-shape=arches] .door:nth-child(3) { background: var(--clay); }
+[data-shape=arches] .door.bare .ph { inset: 18px; width: auto; height: auto; background: none; border: 1.5px solid #ffffff5c; border-radius: inherit; }
+[data-shape=arches] .onward i { border-radius: 999px 999px 8px 8px; background: var(--clay); }
+[data-shape=arches] .g-foot::before { content: ''; display: block; height: 44px; margin: calc(-1 * clamp(64px, 8vw, 120px)) calc(-1 * max(5vw, 20px)) clamp(64px, 8vw, 120px); background: var(--tiles) 50% 0; }
+[data-shape=arches] .g-foot { background: var(--wood); }
 @media (hover: hover) and (min-width: 861px) { .door:is(:hover, :focus-visible) { flex-grow: 1.5; } }
 @media (max-width: 860px) {
   .doors { flex-direction: column; }
   .door { flex: none; height: 62vw; }
-  [data-at=hacienda] .door { height: 96vw; }
+  [data-shape=arches] .door { height: 96vw; }
   .onward { flex-wrap: wrap; } .onward span { flex-basis: 100%; }
 }
+
+.g-kept { display: inline-block; background: color-mix(in srgb, var(--sea) 14%, #fff); border-radius: 999px; padding: 10px 22px; margin-bottom: 22px; }
+.g-adv dl { margin-top: 48px; }
+#start .onward { margin: 0; padding: 18px 22px; border-radius: var(--r); font-size: 19px; }
