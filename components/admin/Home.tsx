@@ -4,7 +4,7 @@ import { PROPERTIES, amenitiesOf } from '@/lib/properties';
 import { factsOf, homeOf } from '@/lib/site';
 import { store } from '@/lib/store';
 import type { Home as HomeInfo, Settings, Shot } from '@/lib/types';
-import { Empty, saveData, type ViewProps } from './shared';
+import { Empty, More, saveData, type ViewProps } from './shared';
 
 /** Text to paste when creating a listing on another site. Blanks are left out. */
 export function listing(s: Settings) {
@@ -54,9 +54,8 @@ export function Home({ home, settings: S, act, say, go }: ViewProps) {
       <Group fold title="Good to know"><div className="f">{field('arrival', 'Arrival and departure times', undefined, 2)}{field('rules', 'House rules', undefined, 2, 600)}</div></Group>
       <div className={`savebar ${dirty ? 'on' : ''}`}><button disabled={busy}>{busy ? 'Saving…' : 'Save details'}</button><span className="small" role="status">{dirty ? 'You have changes to save' : ''}</span></div>
     </form>
-    <h2>Text for your listings</h2>
-    <div className="card"><p style={{ marginBottom: 12 }}>Paste this when you list the home on Airbnb, Vrbo or anywhere else. It is built from the saved details above.</p>
-      <textarea readOnly rows={14} aria-label="Listing text" value={text} /><div className="acts" style={{ marginTop: 12 }}><button onClick={copy}>Copy text</button></div></div>
+    <More title="Text for your listings" hint="To paste on Airbnb, Vrbo or anywhere else"><p style={{ marginBottom: 12 }}>Paste this when you list the home on Airbnb, Vrbo or anywhere else. It is built from the saved details above.</p>
+      <textarea readOnly rows={14} aria-label="Listing text" value={text} /><div className="acts" style={{ marginTop: 12 }}><button onClick={copy}>Copy text</button></div></More>
   </>;
 }
 
@@ -102,11 +101,11 @@ function Photos({ home, photos, act, say }: { photos: Shot[] } & Pick<ViewProps,
   const pick = (label: string, go: (l: File[]) => void, many = false, say?: string, kind = 'ghost') => <label className={`btn file ${kind} ${busy ? 'off' : ''}`}>{label}<input type="file" accept="image/*" multiple={many} aria-label={say} disabled={!!busy} onChange={e => { const l = [...e.target.files ?? []]; e.target.value = ''; if (l.length) go(l); }} /></label>;
   return <>
     <div className="mh"><h2>Photos</h2><span className="small" role="status">{busy}</span>{pick('Add photos', add, true, undefined, '')}</div>
-    <p className="lead">The first photo is the one guests see first. Names and descriptions save by themselves. For a place you share with others, start the name with “Shared”, such as “Shared pool”.</p>
+    <p className="lead">Guests see the first photo first. Tap a photo’s name to change it.</p>
     {shown.length ? <ol className="shots" ref={list}>{shown.map((x, i) => { const n = x.name || `photo ${i + 1}`; return <li className="card" key={x.id} data-id={x.id}>
       <div className="cover"><img src={x.src} alt={x.name || `Photo ${i + 1}, not named yet`} loading="lazy" />{i === 0 && <span className="pill live">Cover</span>}</div>
       <details className="fold"><summary>{x.name || 'Name it, move it or replace it'}</summary><div className="stack">
-      <label>Name<input maxLength={60} placeholder="Terrace" defaultValue={x.name} onBlur={e => { const v = e.target.value.trim(); if (v !== x.name) edit(x.id, { name: v }, 'Name saved'); }} /></label>
+      <label>Name<span className="hint">For a place you share with others, start with “Shared”, such as “Shared pool”</span><input maxLength={60} placeholder="Terrace" defaultValue={x.name} onBlur={e => { const v = e.target.value.trim(); if (v !== x.name) edit(x.id, { name: v }, 'Name saved'); }} /></label>
       <label>Description<textarea rows={2} maxLength={240} defaultValue={x.text} onBlur={e => { const v = e.target.value.trim(); if (v !== x.text) edit(x.id, { text: v }, 'Description saved'); }} /></label>
       <div className="tools">
         <button type="button" className="ghost sq" data-move="up" disabled={!i} aria-label={`Move ${n} earlier`} onClick={() => move(x.id, -1, 'up')}>←</button><button type="button" className="ghost sq" data-move="down" disabled={i === shown.length - 1} aria-label={`Move ${n} later`} onClick={() => move(x.id, 1, 'down')}>→</button>

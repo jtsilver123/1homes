@@ -1,27 +1,30 @@
+import { useState } from 'react';
 import { add, nights, today } from '@/lib/pricing';
 import { errorText, fmt, people, usd } from '@/lib/format';
 import { advisorFee, channelFee, kept, ourFee } from '@/lib/money';
 import { store } from '@/lib/store';
 import type { Booking, Channel, Status } from '@/lib/types';
-import { Badge, Empty, Row, Sure, active, clashesOf, dates, hasFee, keeps, requestsOf, sourceOf, sum, type ViewProps } from './shared';
+import { Badge, Empty, More, Row, Sure, active, clashesOf, dates, hasFee, keeps, requestsOf, sourceOf, sum, type ViewProps } from './shared';
 
 export function Bookings(p: ViewProps) {
   const { bookings, channels, home, mine, edit } = p, t = today(), e90 = add(t, 90);
   const up = bookings.filter(b => active(b) && b.checkout >= t), requests = requestsOf(bookings), clashes = clashesOf(bookings);
   const sold = up.filter(b => b.status === 'confirmed'), ours = hasFee(home, sold), next = sold.find(b => b.checkin >= t);
   const booked = sum(sold, b => Math.max(0, nights(b.checkin < t ? t : b.checkin, b.checkout > e90 ? e90 : b.checkout)));
-  const rest = bookings.filter(b => !up.includes(b) && !requests.includes(b) && !clashes.includes(b)).reverse();
+  const [all, setAll] = useState(false), rest = bookings.filter(b => !up.includes(b) && !requests.includes(b) && !clashes.includes(b)).reverse();
   return <>
     <Asks {...p} />
     <div className="mh two"><h2>Upcoming</h2><button className="ghost" onClick={() => edit({ status: 'blocked', checkin: '', checkout: '' })}>Close dates</button><button onClick={() => edit({ status: 'confirmed', checkin: '', checkout: '' })}>Add a stay</button></div>
+    {up.length ? <div className="rows">{(all ? up : up.slice(0, 5)).map(b => <Row key={b.id} b={b} channels={channels} edit={edit} />)}</div> : <Empty>Nothing booked yet. Every stay will show here, wherever it was booked.</Empty>}
+    {up.length > 5 && !all && <p><button className="link" onClick={() => setAll(true)}>See all {up.length}</button></p>}
+    {sold.length > 0 && <More title="Totals" hint={`${booked} of the next 90 nights are booked`}>
     <div className="st">
       <div><b>{next ? fmt(next.checkin) : 'None'}</b>next arrival</div>
       <div><b>{booked} of 90</b>nights booked ahead</div>
       <div><b>{usd(sum(sold, kept))}</b>{keeps(mine)}</div>
       <div><b>{usd(sum(sold, b => channelFee(b) + ourFee(b) + advisorFee(b)))}</b>{sum(sold, advisorFee) > 0 ? `fees: ${[`${usd(sum(sold, channelFee))} platforms`, ours && `${usd(sum(sold, ourFee))} ours`, `${usd(sum(sold, advisorFee))} advisors`].filter(Boolean).join(', ')}` : ours ? `fees: ${usd(sum(sold, channelFee))} platforms, ${usd(sum(sold, ourFee))} ours` : 'platform fees'}</div>
     </div>
-    {up.length ? <div className="rows">{up.map(b => <Row key={b.id} b={b} channels={channels} edit={edit} />)}</div> : <Empty>Nothing booked yet. Every stay will show here, wherever it was booked.</Empty>}
-    <Sources sold={sold} channels={channels} keeps={keeps(mine)} fee={ours} />
+    <Sources sold={sold} channels={channels} keeps={keeps(mine)} fee={ours} /></More>}
     {rest.length > 0 && <details style={{ marginTop: 28 }}><summary>Past and cancelled ({rest.length})</summary><div className="rows">{rest.map(b => <Row key={b.id} b={b} channels={channels} edit={edit} />)}</div></details>}
   </>;
 }
@@ -63,7 +66,7 @@ function Sources({ sold, channels, keeps, fee }: { sold: Booking[]; channels: Ch
   if (!by.size) return null;
   const list = [...by].map(([name, l]) => ({ name, n: l.length, total: sum(l, b => b.total), kept: sum(l, kept), platform: sum(l, channelFee), ours: sum(l, ourFee) })).sort((a, b) => b.total - a.total), max = Math.max(1, list[0].total);
   const w = (n: number) => ({ width: `${n / max * 100}%` });
-  return <><h2>Where upcoming stays come from</h2><div className="card src">
+  return <><h3>Where they were booked</h3><div className="src">
     {list.map(s => <div key={s.name}><Badge name={s.name} /><span className="bar" aria-hidden="true"><s style={w(s.kept)} /><u style={w(s.platform)} /><em style={w(s.ours)} /></span><span>{s.n} {s.n > 1 ? 'stays' : 'stay'}, {usd(s.kept)} kept</span></div>)}
     <p className="small key"><span><i className="k1" />{keeps[0].toUpperCase() + keeps.slice(1)}</span><span><i className="k2" />Platform fee</span>{fee && <span><i className="k3" />Our fee</span>}</p>
     <p className="small">Card fees on stays paid here come off at payout and are not included.</p>

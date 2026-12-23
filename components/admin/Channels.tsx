@@ -4,10 +4,10 @@ import { channelFee, kept } from '@/lib/money';
 import { exportUrl, store } from '@/lib/store';
 import type { Channel, ChannelInput } from '@/lib/types';
 import { GENERAL, GUIDES } from './guides';
-import { Badge, keeps, type ViewProps } from './shared';
+import { Badge, More, keeps, type ViewProps } from './shared';
 
 export function Channels({ home, mine, channels, settings, act, say }: ViewProps) {
-  const [more, setMore] = useState(false);
+  const [more, setMore] = useState(false), using = channels.filter(c => c.live || c.import_url), rest = channels.filter(c => !using.includes(c)), card = (c: Channel) => <ChannelCard key={c.id} c={c} total={settings.baseRate * 5} keeps={keeps(mine)} act={act} say={say} />;
   const [busy, setBusy] = useState(false);
   const sync = async () => {
     setBusy(true);
@@ -24,10 +24,10 @@ export function Channels({ home, mine, channels, settings, act, say }: ViewProps
   };
   return <>
     <div className="mh"><h2>Booking sites</h2><button onClick={sync} disabled={busy}>{busy ? 'Checking…' : 'Check for new bookings'}</button></div>
-    <p className="lead">Connect Airbnb, Vrbo and others here. A stay booked on one closes those dates on the rest. Other sites can take a few hours to catch up. If you turn a site off, it shows every date as taken.</p>
-    {channels.map(c => <ChannelCard key={c.id} c={c} total={settings.baseRate * 5} keeps={keeps(mine)} act={act} say={say} />)}
-    {!more ? <button className="ghost" onClick={() => setMore(true)}>Add another booking site</button> :
-    <form className="card" onSubmit={addChannel}><h3>Add a booking site</h3><div className="f" style={{ marginTop: 12 }}><label>Name<input name="name" maxLength={60} required placeholder="Booking.com" /></label></div><div className="acts" style={{ marginTop: 12 }}><button>Add</button></div></form>}
+    <p className="lead">A stay booked on one site closes those dates on the rest. It can take a few hours.</p>
+    {using.map(card)}
+    <More title="Other booking sites" hint={rest.length ? rest.slice(0, 3).map(c => c.name).join(', ') + (rest.length > 3 ? ' and more' : '') : 'Add one you use'}>{rest.map(card)}{!more ? <button className="ghost" onClick={() => setMore(true)}>Add another booking site</button> :
+    <form className="card" onSubmit={addChannel}><h3>Add a booking site</h3><div className="f" style={{ marginTop: 12 }}><label>Name<input name="name" maxLength={60} required placeholder="Booking.com" /></label></div><div className="acts" style={{ marginTop: 12 }}><button>Add</button></div></form>}</More>
   </>;
 }
 
@@ -54,10 +54,10 @@ function ChannelCard({ c, total, keeps, act, say }: { c: Channel; total: number;
   const copy = async () => { try { await navigator.clipboard.writeText(link); say('Copied'); } catch { say('Copy was blocked. Select the text instead.', true); } };
   return <form className="card" onSubmit={save}>
     <div className="hd"><h3><Badge name={c.name} /></h3><label className="sw"><input type="checkbox" name="live" key={String(c.live)} defaultChecked={c.live} aria-label={c.kind === 'manual' ? `Using ${c.name}` : `${c.name}, open for booking`} onChange={e => turn(e.currentTarget.checked)} />{c.live ? 'On' : 'Off'}</label></div>
-    {c.note && <p style={{ marginBottom: 12 }}>{c.note}</p>}
-    <p>{c.fee == null ? `Add the fee to see what ${keeps === 'you keep' ? keeps : 'the ' + keeps}.` : `On a 5-night ${usd(stay.total)} stay, the platform takes ${usd(channelFee(stay))}, we take nothing and ${keeps === 'you keep' ? keeps : 'the ' + keeps} ${usd(kept(stay))}.`}</p>
     {c.kind === 'calendar' && <p className="small">{!c.import_url ? 'Calendar not connected yet' : c.last_error ? 'We could not read its calendar' : c.last_sync ? 'Calendar connected' : 'Calendar link saved, not checked yet'}{c.live ? '' : '. Turned off, so it shows every date as taken'}</p>}
-    <details open={!!(c.import_url || c.last_error)}><summary>{c.kind === 'calendar' ? 'Connect the calendar, fee and links' : 'Fee and link'}</summary>
+    <details open={!!c.last_error}><summary>{c.kind === 'calendar' ? c.import_url ? 'Calendar, fee and links' : `Connect ${c.name}` : 'Fee and link'}</summary>
+      {c.note && <p style={{ marginBottom: 12 }}>{c.note}</p>}
+      <p>{c.fee == null ? `Add the fee to see what ${keeps === 'you keep' ? keeps : 'the ' + keeps}.` : `On a 5-night ${usd(stay.total)} stay, the platform takes ${usd(channelFee(stay))}, we take nothing and ${keeps === 'you keep' ? keeps : 'the ' + keeps} ${usd(kept(stay))}.`}</p>
       {c.kind === 'calendar' && <ol className="how">
         <li>{guide.theirs} Paste it here.<label>Calendar link from {c.name}<input name="import_url" type="url" defaultValue={c.import_url} placeholder="https://" onChange={() => setBad('')} /></label></li>
         <li>Now copy our link. {guide.ours}<label>Our calendar link<input readOnly value={link} onFocus={e => e.target.select()} /></label><button type="button" className="ghost" onClick={copy}>Copy our link</button></li>

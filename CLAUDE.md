@@ -44,6 +44,7 @@ This repo is public. Keep addresses, guest details, keys, real calendar links an
 - An owner's phone, email and socials each start as only theirs; they choose nobody, friends or all owners.
 - `/owners` has two parts: the home (when to stay, when to rent, booked here or on other sites) and the community. One place for both.
 - Owners are often older, busy and not good with tech. Use plain words, one clear next step and big buttons, for guests too.
+- Never show an owner everything at once. A page opens on the one thing that matters, and the rest waits in a closed row that says what is inside (`More` in `components/admin/shared.tsx`). Today names only the most pressing thing.
 - Stay or rent (`stayOrRent` and `bestWeeks` in `lib/advice.ts`) uses only the home's own rates and calendar, and says so. It never claims to know demand.
 - The savings calculator on `/owners` (`lib/compare.ts`) compares the building's rental program, a booking site and us. Its 10% is an example until our fee is agreed, and 40% for a building program is only a starting point owners change. It must show when we cost more, as we do for direct stays against Vrbo alone. Recheck Airbnb's (16% in Mexico) and Vrbo's (12%) fees now and then.
 - An owner who joins for the community only has `stayOnly` on their home, so nothing asks them to get it ready to rent. One button on Today changes that.

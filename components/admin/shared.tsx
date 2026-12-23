@@ -117,3 +117,6 @@ export function Row({ b, channels, edit }: { b: Booking } & Pick<ViewProps, 'cha
     <span>{b.gift?.from ? <span className="small">Your gift</span> : b.total ? <>{usd(kept(b))} kept<br /><span className="small">of {usd(b.total)}{fees && `, ${fees}`}</span></> : b.channel ? <span className="small">Add the price</span> : null}</span>
   </button>;
 }
+
+/** Something that can wait: one quiet line that says what is inside, opened only by those who want it. */
+export const More = ({ title, hint, children }: { title: string; hint?: string; children: ReactNode }) => <details className="card more"><summary><b>{title}</b>{hint && <span>{hint}</span>}</summary><div>{children}</div></details>;

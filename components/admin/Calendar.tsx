@@ -5,7 +5,7 @@ import { OpenWeeks } from './Advice';
 import { store } from '@/lib/store';
 import type { Booking } from '@/lib/types';
 import { OWNER_STAY } from './Today';
-import { LABEL, Sure, active, sourceOf, type ViewProps } from './shared';
+import { LABEL, More, Sure, active, sourceOf, type ViewProps } from './shared';
 
 /** What a night is: ours, a guest's, being held, or closed. A night with no booking is open. */
 type Kind = 'us' | 'guest' | 'ch' | 'held' | 'shut';
@@ -43,7 +43,7 @@ export function Calendar(p: ViewProps) {
       })}
       {Array.from({ length: (7 - new Date(addMonths(month, 1)).getUTCDay()) % 7 }, (_, i) => <div key={'y' + i} />)}
     </div>
-    <p className="small key"><span><i className="n-us" />{mine ? 'You are here' : 'Owners are here'}</span><span><i className="n-guest" />Guest, booked direct</span><span><i className="n-ch" />Guest, from another site</span><span><i className="n-held" />Held</span><span><i className="n-shut" />Closed</span><span><i className="k-open" />Open</span></p>
+    <p className="small key">{([['us', mine ? 'You are here' : 'Owners are here'], ['guest', 'Guest, booked direct'], ['ch', 'Guest, from another site'], ['held', 'Held'], ['shut', 'Closed']] as const).filter(([k]) => kinds.includes(k)).map(([k, l]) => <span key={k}><i className={`n-${k}`} />{l}</span>)}<span><i className="k-open" />Open</span></p>
     <p className="small">Tap an open day to close it, or a stay to see it. </p>
     <OpenWeeks {...p} />
     <Subscribe {...p} />
@@ -55,10 +55,10 @@ function Subscribe({ home, say }: ViewProps) {
   const [key, setKey] = useState(''), [busy, setBusy] = useState(false), url = `${location.origin}/schedule/${key}.ics`, web = url.replace(/^https?:/, 'webcal:');
   const get = async (fresh = false) => { setBusy(true); try { setKey(await store.scheduleLink(home.id, fresh)); if (fresh) say('You have a new link. The old one has stopped.'); } catch (e) { say(errorText(e), true); } setBusy(false); };
   const copy = async () => { try { await navigator.clipboard.writeText(url); say('Link copied'); } catch { say(url, true); } };
-  return <><h2>In your own calendar</h2><div className="card stack">
+  return <More title="In your own calendar" hint="See it in Google, Apple or Outlook"><div className="stack">
     <p>See this schedule beside everything else you have on, in Google, Apple or Outlook. It follows every change here, though those apps can take some hours to look again, Google up to a day.</p>
     {!key ? <div className="acts"><button className="ghost" disabled={busy} onClick={() => get()}>{busy ? 'One moment…' : 'Add to my calendar'}</button></div> : store.demo ? <p className="small">In this preview there is no real link to add. On the live site, buttons for Google and Apple Calendar appear here.</p> : <>
       <div className="acts"><a className="btn" href={`https://calendar.google.com/calendar/render?cid=${encodeURIComponent(web)}`} target="_blank" rel="noreferrer">Google Calendar</a><a className="btn ghost" href={web}>Apple Calendar</a><button className="ghost" onClick={copy}>Copy link</button><Sure label="Replace link" say="Replace this link" ask="Any calendar using the old one stops updating." yes="Replace it" go={() => get(true)} /></div>
       <p className="small">The link is yours alone, so do not pass it on. It shows dates and where a stay was booked, never a guest’s name or what they paid.</p></>}
-  </div></>;
+  </div></More>;
 }

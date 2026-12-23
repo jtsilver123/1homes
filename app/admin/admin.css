@@ -418,3 +418,15 @@ body:has(.savebar.on) #msg{bottom:96px}
 /* The phone menu has no room for Ask, so it stays within reach here. */
 .askme{display:none}
 @media(max-width:700px){.askme{display:block;position:fixed;right:16px;bottom:calc(16px + env(safe-area-inset-bottom));z-index:5;box-shadow:0 6px 20px #0003}.look main.am{padding-bottom:96px}}
+
+/* One quiet line for what can wait */
+.more{padding:0 20px}#admin .view>.more{margin:0 0 10px}#admin .view>h2+.more,#admin .view>*:not(.more)+.more{margin-top:28px}
+.more>summary{display:grid;grid-template-columns:1fr auto;gap:2px 16px;align-items:center;padding:16px 0;list-style:none}.more>summary::-webkit-details-marker{display:none}
+.more>summary b{font-weight:500}.more>summary span{grid-column:1;color:var(--mute);font-size:16px}
+.more>summary::after{content:'';grid-area:1/2/span 2;width:9px;height:9px;border:solid var(--mute);border-width:0 1.5px 1.5px 0;transform:rotate(45deg);margin-right:4px}.more[open]>summary::after{transform:rotate(-135deg)}
+.more[open]>div{padding-bottom:20px}.more>div>.card:last-child{margin-bottom:0}.more .todo{border:0;padding-inline:0}.more .st{margin-bottom:20px}.more .src{margin-top:12px}
+.how1 ul{list-style:none;margin:12px 0 18px;padding:0;display:grid;gap:10px}.how1{margin-top:4px}
+.now p .link{font-size:inherit}.now p b{font-weight:500}
+.sum>summary{display:flex;flex-wrap:wrap;gap:4px 16px;justify-content:space-between;align-items:baseline;list-style:none}.sum>summary::-webkit-details-marker{display:none}.sum>summary b{font-weight:500;font-size:20px}.sum>summary .small{text-decoration:underline;text-underline-offset:4px}.sum[open]>summary .small{color:var(--mute)}.sum{margin-bottom:8px}
+@media(max-width:700px){.shots{grid-template-columns:1fr 1fr;gap:10px}.shots li:has(details[open]){grid-column:1/-1}.shots .card{padding:0 0 4px;overflow:hidden}.shots .fold{padding-inline:12px}.shots summary{font-size:16px}}
+@media(max-width:700px){.shots .cover{margin:0}.shots .cover .pill{left:10px;top:10px}}

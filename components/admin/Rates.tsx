@@ -2,7 +2,7 @@ import { useRef, useState, type FormEvent } from 'react';
 import { fmt, usd } from '@/lib/format';
 import type { Season } from '@/lib/types';
 import { RateHelp } from './Advice';
-import { saveData, type ViewProps } from './shared';
+import { More, saveData, type ViewProps } from './shared';
 
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'], two = (n: number) => String(n).padStart(2, '0');
 const has = (s: Season, day: string) => s.from <= s.to ? day >= s.from && day <= s.to : day >= s.from || day <= s.to;
@@ -48,8 +48,8 @@ function Form({ me, home, settings: S, act, dirty, touch }: ViewProps & { dirty:
   return <form ref={form} onSubmit={save} onChange={() => { touch(); setAsk(''); }} onInvalidCapture={e => { const d = (e.target as HTMLElement).closest('details'); if (d) d.open = true; }}>
     <h2>Rates</h2>
     <div className="card"><div className="f">
-      {num('baseRate', 'Usual price a night, $', S.baseRate, 1, 1)}{num('cleaningFee', 'Cleaning, $', S.cleaningFee)}{num('taxRate', 'Tax, %', +(S.taxRate * 100).toFixed(4), 0.01)}
-      {num('minNights', 'Minimum nights', S.minNights, 1, 1)}{num('maxGuests', 'Most guests', S.maxGuests, 1, 1)}{num('maxAdvanceDays', 'How many days ahead guests can book', S.maxAdvanceDays)}
+      {num('baseRate', 'Usual price a night, $', S.baseRate, 1, 1)}{num('cleaningFee', 'Cleaning, $', S.cleaningFee)}
+      {num('minNights', 'Minimum nights', S.minNights, 1, 1)}
     </div></div>
     <h2>Seasons</h2>
     <div className="card">{!seasons.length && <p>Your usual rate applies all year. Add a season to charge a different rate for some weeks.</p>}
@@ -62,11 +62,14 @@ function Form({ me, home, settings: S, act, dirty, touch }: ViewProps & { dirty:
       {out && <p role="status">{out.x.s.name || 'That season'} goes when you press Save. <button type="button" className="link" onClick={() => { setSeasons(l => [...l.slice(0, out.i), out.x, ...l.slice(out.i)]); setOut(undefined); }}>Put it back</button></p>}
       <button type="button" className="ghost" onClick={() => { touch(); const id = nextId.current++; setSeasons(l => [...l, { id, fresh: true, s: { name: '', from: '12-20', to: '01-04', rate: S.baseRate, minNights: S.minNights } }]); }}>Add a season</button>
     </div>
-    <h2>Booking</h2>
-    <div className="card f" style={{ gridTemplateColumns: '1fr' }}>
+    <More title="Tax, cancellation and other rules" hint="Set once, and change them when you need to"><div className="stack">
+      <div className="f">{num('taxRate', 'Tax, %', +(S.taxRate * 100).toFixed(4), 0.01)}{num('maxGuests', 'Most guests', S.maxGuests, 1, 1)}{num('maxAdvanceDays', 'How many days ahead guests can book', S.maxAdvanceDays)}</div>
       <label>Cancellation terms<textarea name="cancellation" rows={2} maxLength={300} defaultValue={S.cancellation} /></label>
-      <label>Contact email shown to guests<input name="contactEmail" type="email" defaultValue={S.contactEmail} /></label>
       {num('advisorPct', 'Travel advisor commission, % of the nights (0 for none)', S.advisorPct ?? 0, 0.5)}
+    </div></More>
+    <h2>Taking bookings</h2>
+    <div className="card f" style={{ gridTemplateColumns: '1fr' }}>
+      <label>Contact email shown to guests<input name="contactEmail" type="email" defaultValue={S.contactEmail} /></label>
       {me.team && <label className="sw"><input type="checkbox" name="payOnline" defaultChecked={!!S.payOnline} />Guests can pay by card on their own page once approved (needs Stripe)</label>}
       {me.team ? <label className="sw"><input type="checkbox" name="instantBook" defaultChecked={S.instantBook} />Take payment online without approval (needs Stripe)</label>
         : <p className="small">{S.instantBook ? 'Guests pay online when they book, without waiting for approval.' : 'Guests ask first, and you approve each stay.'} Ask our team to change this.</p>}

@@ -4,7 +4,7 @@ import { fmt } from '@/lib/format';
 import { add, today } from '@/lib/pricing';
 import { store } from '@/lib/store';
 import type { Booking, Task } from '@/lib/types';
-import { Badge, Empty, Sure, dates, sourceOf, type ViewProps } from './shared';
+import { Badge, Empty, More, Sure, dates, sourceOf, type ViewProps } from './shared';
 
 type Tick = Pick<ViewProps, 'act' | 'channels'>;
 
@@ -19,11 +19,11 @@ export function Checklist({ home, bookings, channels, tasks, done, act, edit }: 
   };
   return <>
     {group('To do now', late, 'Nothing is due. Jobs appear here on the day they are needed.')}
-    {group('Next two weeks', soon)}
+    {soon.length > 0 && <More title="Next two weeks" hint={`${soon.length} ${soon.length === 1 ? 'job' : 'jobs'} coming up`}><Stays list={soon} {...{ now, act, channels, edit }} /></More>}
     {ticked.length > 0 && <details style={{ marginTop: 20 }}><summary>Done lately ({ticked.length})</summary><Stays list={ticked} {...{ now, act, channels, edit }} /></details>}
-    <h2>Jobs for every stay</h2>
+    <More title="Change the list" hint="Add or remove a job for every stay">
     <p className="lead">Each confirmed stay gets this list, whether it was booked here, on Airbnb or anywhere else. If the dates change, the due days move with them.</p>
-    <div className="card">
+    <div>
       {tasks.map(t => <div className="job" key={t.id}><span>{t.name}<br /><span className="small">{whenLabel(t)}</span></span>
         <Sure label="Remove" say={`Remove ${t.name}`} yes="Remove from every stay" go={() => act(() => store.removeTask(t.id), 'Removed')} /></div>)}
       <form className="f end" onSubmit={addTask}>
@@ -31,13 +31,13 @@ export function Checklist({ home, bookings, channels, tasks, done, act, edit }: 
         <label>When<select name="when" defaultValue={whenKey({ anchor: 'checkout', days: 0 })}>{Object.entries(WHEN).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></label>
         <button>Add job</button>
       </form>
-    </div>
+    </div></More>
   </>;
 }
 
 /** Jobs under the stay they are for, so a guest is named once. */
-export function Stays({ list, now, act, channels, edit, most = Infinity }: { list: Job[]; now: string; most?: number } & Tick & Pick<ViewProps, 'edit'>) {
-  return byStay(list).slice(0, most).map(l => { const b = l[0].booking, late = l.filter(j => !j.done && j.due < now).length; return <section className="todo by" key={b.id}>
+export function Stays({ list, now, act, channels, edit }: { list: Job[]; now: string } & Tick & Pick<ViewProps, 'edit'>) {
+  return byStay(list).map(l => { const b = l[0].booking, late = l.filter(j => !j.done && j.due < now).length; return <section className="todo by" key={b.id}>
     <button className="link who" onClick={() => edit(b)}><Badge name={sourceOf(b, channels)} /> <span><b>{b.name || 'Guest'}</b>, {dates(b)}</span></button>
     {l.map(j => <div className={`job ${j.done ? 'done' : ''}`} key={j.task.id}><Check j={j} act={act}>{j.task.name}{j.nextArrival && <span className="small"> The next guest arrives the same day.</span>}</Check><span className="small">{j.due === now ? 'Today' : fmt(j.due, { weekday: 'short', month: 'short', day: 'numeric' })}</span></div>)}
     {late > 0 && <p className="small err">{late === 1 ? 'One is' : `${late} are`} past the day set for it.</p>}
