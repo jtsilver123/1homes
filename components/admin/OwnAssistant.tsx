@@ -3,7 +3,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { ADDRESS, type Connected, type Made } from '@/lib/assistants';
 import { errorText } from '@/lib/format';
 import { store } from '@/lib/store';
-import { Pill, Sure, day, type ViewProps } from './shared';
+import { More, Pill, Sure, day, type ViewProps } from './shared';
 
 /** Connects the assistant an owner already uses, so they can run the home by sending it a message. */
 export function Own({ home, say }: ViewProps) {
@@ -13,8 +13,8 @@ export function Own({ home, say }: ViewProps) {
   const link = (store.demo ? 'https://your-site.com' : location.origin) + ADDRESS;
   const copy = async () => { try { await navigator.clipboard.writeText(link); say('Copied'); } catch { say('Copy was blocked. Select the text instead.', true); } };
   const run = async (f: () => Promise<void>, done: string) => { try { await f(); say(done); } catch (e) { say(errorText(e), true); } await load(); };
-  return <><h2>Use your own assistant</h2>
-    <p className="lead">Already use an AI assistant, such as Claude, ChatGPT or Muse? Connect it once, then just message it: “Who is coming next?” or “Close the first week of May for us.”</p>
+  return <More title="Already use ChatGPT, Claude or Muse?" hint={list?.length ? `${list.map(a => a.name).join(', ')} can see this home` : 'You can message it about your home'}>
+    <p className="lead">Connect it once, then just message it: “Who is coming next?” or “Close the first week of May for us.”</p>
     {error && <p className="err" role="alert">{error}</p>}
     {!!list?.length && <div className="card">{list.map(a => <div className="line" key={a.client}><span><b>{a.name}</b> <Pill kind={a.changes ? 'good' : ''}>{a.changes ? 'Can make changes' : 'Can only look'}</Pill><br /><span className="small">{a.used_at ? `Last used ${day(a.used_at)}` : `Connected ${day(a.created_at)}`}</span></span>
       <span className="acts">{a.changes ? <button className="link" onClick={() => run(() => store.letChange(a.client, false), `${a.name} can now only look.`)}>Only let it look</button>
@@ -27,5 +27,5 @@ export function Own({ home, say }: ViewProps) {
         <li>It opens a page here. Sign in, and choose whether it can only look, or make changes too.</li></ol>
       <p className="small">Your assistant’s company will see what it reads: guest names, messages, dates and amounts. It never sees guests’ contact details, door codes or your bank, and it cannot change prices.</p>
       {store.demo && <p><Link href="/connect">See what connecting looks like</Link></p>}</details>
-  </>;
+  </More>;
 }

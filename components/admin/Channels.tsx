@@ -52,21 +52,26 @@ function ChannelCard({ c, total, keeps, act, say }: { c: Channel; total: number;
   const put = (live: boolean) => () => store.updateChannel(c.id, { live, fee: c.fee, listing_url: c.listing_url });
   const turn = (live: boolean) => act(put(live), c.kind === 'manual' ? 'Saved' : live ? c.import_url ? `${c.name} is on` : `${c.name} is on. Now connect its calendar below.` : `${c.name} is off. Its calendar will show every date as taken.`, put(c.live));
   const copy = async () => { try { await navigator.clipboard.writeText(link); say('Copied'); } catch { say('Copy was blocked. Select the text instead.', true); } };
-  return <form className="card" onSubmit={save}>
+  const fee = <>
+      {c.note && <p style={{ marginBottom: 12 }}>{c.note}</p>}
+      <p>{c.fee == null ? `Add the fee to see what ${keeps === 'you keep' ? keeps : 'the ' + keeps}.` : `On a 5-night ${usd(stay.total)} stay, the platform takes ${usd(channelFee(stay))}, we take nothing and ${keeps === 'you keep' ? keeps : 'the ' + keeps} ${usd(kept(stay))}.`}</p>
+      <div className="f"><label>Fee, %<input name="fee" type="number" min="0" max="100" step="0.01" defaultValue={c.fee ?? ''} placeholder="Add the fee" /></label><label>Listing link<input name="listing_url" type="url" defaultValue={c.listing_url} /></label></div>
+  </>;
+  return <form className="card" onSubmit={save} onInvalidCapture={e => { const d = (e.target as HTMLElement).closest('details'); if (d) d.open = true; }}>
     <div className="hd"><h3><Badge name={c.name} /></h3><label className="sw"><input type="checkbox" name="live" key={String(c.live)} defaultChecked={c.live} aria-label={c.kind === 'manual' ? `Using ${c.name}` : `${c.name}, open for booking`} onChange={e => turn(e.currentTarget.checked)} />{c.live ? 'On' : 'Off'}</label></div>
     {c.kind === 'calendar' && <p className="small">{!c.import_url ? 'Calendar not connected yet' : c.last_error ? 'We could not read its calendar' : c.last_sync ? 'Calendar connected' : 'Calendar link saved, not checked yet'}{c.live ? '' : '. Turned off, so it shows every date as taken'}</p>}
     <details open={!!c.last_error}><summary>{c.kind === 'calendar' ? c.import_url ? 'Calendar, fee and links' : `Connect ${c.name}` : 'Fee and link'}</summary>
-      {c.note && <p style={{ marginBottom: 12 }}>{c.note}</p>}
-      <p>{c.fee == null ? `Add the fee to see what ${keeps === 'you keep' ? keeps : 'the ' + keeps}.` : `On a 5-night ${usd(stay.total)} stay, the platform takes ${usd(channelFee(stay))}, we take nothing and ${keeps === 'you keep' ? keeps : 'the ' + keeps} ${usd(kept(stay))}.`}</p>
+      {c.kind === 'calendar' && !c.import_url && <p><b>You will need a computer for this.</b> It takes about 5 minutes. Stuck? Ask us and we will do it with you.</p>}
       {c.kind === 'calendar' && <ol className="how">
-        <li>{guide.theirs} Paste it here.<label>Calendar link from {c.name}<input name="import_url" type="url" defaultValue={c.import_url} placeholder="https://" onChange={() => setBad('')} /></label></li>
+        {guide.theirs.map(t => <li key={t}>{t}</li>)}
+        <li>Paste it here.<label>Calendar link from {c.name}<input name="import_url" type="url" defaultValue={c.import_url} placeholder="https://" onChange={() => setBad('')} /></label></li>
         <li>Now copy our link. {guide.ours}<label>Our calendar link<input readOnly value={link} onFocus={e => e.target.select()} /></label><button type="button" className="ghost" onClick={copy}>Copy our link</button></li>
-        <li>Turn {c.name} on at the top of this card, then press Save below. We check it right away.</li>
+        <li>{!c.live && `Turn ${c.name} on at the top of this card. `}Press Save below. We check it right away.</li>
         {guide.note && <li>{guide.note}</li>}
       </ol>}
       {c.kind === 'calendar' && <p className="err" role="alert">{bad}</p>}
       {c.kind === 'calendar' && <details className="fold"><summary>Not on {c.name} yet?</summary><p>{guide.start ?? `Create an owner account on ${c.name} and list the home.`} The Home page here has text you can paste.{guide.join && <> <a href={guide.join} target="_blank" rel="noopener">Start on {c.name}</a></>}</p></details>}
-      <div className="f"><label>Fee, %<input name="fee" type="number" min="0" max="100" step="0.01" defaultValue={c.fee ?? ''} placeholder="Add the fee" /></label><label>Listing link<input name="listing_url" type="url" defaultValue={c.listing_url} /></label></div>
+      {c.kind === 'calendar' ? <details className="fold"><summary>Fee and listing link</summary>{fee}</details> : fee}
       {c.kind === 'calendar' ? <p className={c.last_error ? 'err' : 'small'} style={{ marginTop: 10 }}>{c.last_error ? 'We could not read this calendar. ' + c.last_error : c.last_sync ? 'Last checked ' + new Date(c.last_sync).toLocaleString() : 'Not checked yet.'}</p> : <p className="small">No calendar link, so this switch is only your own record.</p>}
       <div className="acts" style={{ marginTop: 12 }}><button disabled={busy}>{busy ? 'Checking…' : 'Save'}</button>{c.listing_url.startsWith('https://') && <a className="btn ghost" href={c.listing_url} target="_blank" rel="noopener">Open listing</a>}</div>
     </details>

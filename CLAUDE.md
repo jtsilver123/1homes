@@ -70,7 +70,7 @@ This repo is public. Keep addresses, guest details, keys, real calendar links an
 - Each card payment is counted once (`payments`). Stays are cancelled, never deleted. A new main owner must connect their own bank.
 - A booking site's calendar that suddenly comes back empty changes nothing until the second empty read.
 - A failed email must never fail the booking it reports.
-- Until "These rates are real" is ticked under Rates (`sample` in the home's settings), the database refuses every request.
+- Until "My prices are right. Let guests book" is switched on under Rates (`sample` in the home's settings), the database refuses every request.
 - When a paid stay is cancelled, we refund it in Stripe and mark it as refunded under Payments (`refunded_at`, which only we can set). The reminder stays until then.
 - A calendar link is private, so a sync error is saved and shown only in our own words, never the raw error.
 - Read public values as `process.env.NEXT_PUBLIC_X`, written out in full. They are filled in at build time, so a lookup by name is empty once deployed.

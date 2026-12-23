@@ -57,7 +57,7 @@ Work down the list in this order: a domain on Cloudflare, Supabase, Turnstile, s
 5. **Deploy.** Sign in with `npx cf auth login`, then run `npm run deploy`. Add your domain to the Worker. The calendar sync then runs every 15 minutes.
 6. **Email and first sign-in.** Set up Email below now, or nobody hears about requests. Then sign in at `/admin` and make yourself a Superadmin in Supabase's SQL editor:
    `insert into admins select id from auth.users where email = 'you@example.com';`
-7. **Rates.** Refresh `/admin`, open the home, then Money, then Rates. Enter real rates, tax, terms and a contact email, and tick the box saying the rates are real. Until then the database refuses requests.
+7. **Rates.** Refresh `/admin`, open the home, then Money, then Rates. Enter real rates, tax, terms and a contact email, and switch on “My prices are right. Let guests book”. Until then the database refuses requests.
 
 ### Card payment
 

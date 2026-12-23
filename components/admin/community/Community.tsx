@@ -33,8 +33,8 @@ export function Community({ homes, me, say, view, show }: { view: View; show(v: 
   if (club === null) return <div className="cm"><h2>For owners here</h2><p className="lead">This part is only for people who own a home here. If you think that is a mistake, please contact our team.</p></div>;
 
   const sample = community.demo && <p className="c-sample">A demo. Everyone here is made up.</p>;
-  // A co-owner whose partner is here already is offered that profile first. Superadmins can otherwise go straight in.
-  if (!club.profile && (!(skip ?? (me.team && !club.offers.length)) || view === 'My profile')) return <div className="cm"><Setup club={club} act={act} say={say} team={me.team} skip={() => { setSkip(true); go('Who’s here'); }} />{sample}</div>;
+  // A co-owner whose partner is here already is offered that profile first. Everyone else goes straight in, and is asked for a profile when they need one.
+  if (!club.profile && (!(skip ?? !club.offers.length) || view === 'My profile')) return <div className="cm"><Setup club={club} act={act} say={say} team={me.team} skip={() => { setSkip(true); go('Who’s here'); }} done={() => go('Who’s here')} />{sample}</div>;
 
   const views: View[] = ['Who’s here', 'Friends', 'Chat', 'Events', 'My profile', ...me.team ? ['Monitor' as const] : []], props = { club, act, say, go, target, team: me.team }, now = today();
   const here = club.visits.flatMap(v => v.who && v.shared && hereNow(v, now) && !(club.profile && v.profile === club.profile.id) ? [v.who] : []).filter((w, i, l) => !w.id || l.findIndex(x => x.id === w.id) === i), waiting = club.circle.waiting.length;

@@ -14,7 +14,7 @@ export function Bookings(p: ViewProps) {
   const [all, setAll] = useState(false), rest = bookings.filter(b => !up.includes(b) && !requests.includes(b) && !clashes.includes(b)).reverse();
   return <>
     <Asks {...p} />
-    <div className="mh two"><h2>Upcoming</h2><button className="ghost" onClick={() => edit({ status: 'blocked', checkin: '', checkout: '' })}>Close dates</button><button onClick={() => edit({ status: 'confirmed', checkin: '', checkout: '' })}>Add a stay</button></div>
+    <div className="mh two"><h2>Upcoming</h2><button className="ghost" onClick={() => edit({ status: 'blocked', checkin: '', checkout: '' })}>{mine ? 'Keep dates for us' : 'Close dates'}</button><button onClick={() => edit({ status: 'confirmed', checkin: '', checkout: '' })}>Add a stay</button></div>
     {up.length ? <div className="rows">{(all ? up : up.slice(0, 5)).map(b => <Row key={b.id} b={b} channels={channels} edit={edit} />)}</div> : <Empty>Nothing booked yet. Every stay will show here, wherever it was booked.</Empty>}
     {up.length > 5 && !all && <p><button className="link" onClick={() => setAll(true)}>See all {up.length}</button></p>}
     {sold.length > 0 && <More title="Totals" hint={`${booked} of the next 90 nights are booked`}>
@@ -31,31 +31,37 @@ export function Bookings(p: ViewProps) {
 
 const meet = (a: Booking, b: Booking) => a.checkin < b.checkout && b.checkin < a.checkout;
 
+/** Answers a request and tells the guest. `done` runs once the guest has been emailed or the owner knows they were not. */
+const answer = async (b: Booking, status: 'confirmed' | 'declined', { act, say, edit }: Pick<ViewProps, 'act' | 'say' | 'edit'>, done?: () => void) => {
+  if (!await act(() => store.update(b.id, { status }, b.status), status === 'confirmed' ? 'Approved. The dates are theirs.' : `Declined ${b.name}.`)) return;
+  let problem = '';
+  try { if (await store.notify(b.id)) { done?.(); say(status === 'confirmed' ? `Approved. ${b.name} has a confirmation email.` : `Declined. ${b.name} has an email.`); return; } } catch (e) { problem = errorText(e); }
+  if (status === 'declined') { done?.(); say(`Declined, but no email was sent${problem ? `. ${problem}` : ', so let them know yourself'}`, !!problem); return; }
+  // Not sent: open the stay, where the owner can email the guest themselves.
+  edit({ ...b, status });
+  say(problem ? `Approved, but the guest was not emailed. ${problem}` : 'Approved, but no email was sent. Press “Email the guest” to tell them.', !!problem);
+};
+/** Someone else already has these nights. Nights we kept for this very guest are not in their way. */
+const gone = (b: Booking, bookings: Booking[]) => bookings.find(x => x.id !== b.id && (active(x) || (x.status === 'conflict' && x.channel)) && !(x.held && x.invite && x.invite === b.invite) && meet(x, b));
+/** Approve and Decline, on the list and inside the stay itself. */
+export function Reply({ b, done, ...p }: { b: Booking; done?(): void } & Pick<ViewProps, 'act' | 'say' | 'edit' | 'bookings'>) {
+  const first = b.name.split(' ')[0] || 'the guest';
+  return <><Sure label="Decline" look="ghost" say={`Decline ${b.name}`} ask={`Decline and email ${first}?`} yes="Yes, decline" no="Not yet" go={() => answer(b, 'declined', p, done)} />{!gone(b, p.bookings) && <Sure label="Approve" look="" say={`Approve ${b.name}`} ask={`Approve and email ${first}?`} yes="Yes, approve" no="Not yet" go={() => answer(b, 'confirmed', p, done)} />}</>;
+}
+
 /** Requests and double bookings: whatever is waiting on a decision. Nothing at all when there are none. */
 export function Asks({ bookings, channels, home, mine, edit, act, say }: ViewProps) {
   const requests = requestsOf(bookings), clashes = clashesOf(bookings), first = (b: Booking) => b.name.split(' ')[0] || 'the guest';
   const others = (b: Booking) => requests.filter(x => x !== b && meet(x, b));
-  // Nights we kept for this very guest are not in their way.
-  const gone = (b: Booking) => bookings.find(x => x !== b && (active(x) || (x.status === 'conflict' && x.channel)) && !(x.held && x.invite && x.invite === b.invite) && meet(x, b));
-  const set = async (b: Booking, status: Status) => {
-    const ok = await act(() => store.update(b.id, { status }, b.status), b.status === 'conflict' && status === 'confirmed' ? 'Kept. This stay is confirmed.' : status === 'confirmed' ? 'Approved. The dates are theirs.' : b.status === 'request' ? `Declined ${b.name}.` : 'Done. This stay is off your calendar.',
-      b.status === 'conflict' ? () => store.update(b.id, { status: b.status }) : undefined);
-    if (!ok || b.status === 'conflict') return;
-    let problem = '';
-    try { if (await store.notify(b.id)) { say(status === 'confirmed' ? `Approved. ${b.name} has a confirmation email.` : `Declined. ${b.name} has an email.`); return; } } catch (e) { problem = errorText(e); }
-    if (status === 'declined') { say(`Declined, but no email was sent${problem ? `. ${problem}` : ', so let them know yourself'}`, !!problem); return; }
-    // Not sent: open the stay, where the owner can email the guest themselves.
-    edit({ ...b, status });
-    say(problem ? `Approved, but the guest was not emailed. ${problem}` : 'Approved, but no email was sent. Press “Email the guest” to tell them.', !!problem);
-  };
+  const settle = (b: Booking, status: Status) => act(() => store.update(b.id, { status }, b.status), status === 'confirmed' ? 'Kept. This stay is confirmed.' : 'Done. This stay is off your calendar.', () => store.update(b.id, { status: b.status }));
   return <>
     {clashes.length > 0 && <><h2>Double booked</h2>{clashes.map(b => <div className="rq bad" key={b.id}>
-      <div><h3>{b.name || 'Guest'}, {dates(b)}</h3>From {sourceOf(b, channels)}. {gone(b) ? `${gone(b)!.name || 'Another guest'} already has some of these nights, so only one can stay. Cancel one of them where it was booked, then come back here.` : 'Nothing else is on these nights now, so you can keep this stay.'}</div>
-      <div><button className="ghost" onClick={() => edit(b)}>Open</button><Sure label="I cancelled this one" look={gone(b) ? '' : 'ghost'} say={`I cancelled ${b.name || 'this stay'}`} ask="Take it off your calendar?" yes="Yes, take it off" no="Not yet" go={() => set(b, 'declined')} />{!gone(b) && <button onClick={() => set(b, 'confirmed')}>Keep this stay</button>}</div>
+      <div><h3>{b.name || 'Guest'}, {dates(b)}</h3>From {sourceOf(b, channels)}. {gone(b, bookings) ? `${gone(b, bookings)!.name || 'Another guest'} already has some of these nights, so only one can stay. Cancel one of them where it was booked, then come back here.` : 'Nothing else is on these nights now, so you can keep this stay.'}</div>
+      <div><button className="ghost" onClick={() => edit(b)}>Open</button><Sure label="I cancelled this one" look={gone(b, bookings) ? '' : 'ghost'} say={`I cancelled ${b.name || 'this stay'}`} ask="Take it off your calendar?" yes="Yes, take it off" no="Not yet" go={() => settle(b, 'declined')} />{!gone(b, bookings) && <button onClick={() => settle(b, 'confirmed')}>Keep this stay</button>}</div>
     </div>)}</>}
     {requests.length > 0 && <><h2>Waiting for your reply</h2>{requests.map(b => <div className="rq" key={b.id}>
-      <div><h3>{b.name}, {dates(b)}</h3>{people(b.guests)}, {usd(b.total)}{kept(b) !== Number(b.total) && `. ${mine ? 'You keep' : 'Owner keeps'} ${usd(kept(b))}`}{b.message && <><br /><span className="small">“{b.message}”</span></>}{b.advisor?.name && <><br /><span className="small">Through {b.advisor.name}, {b.advisor.agency}{advisorFee(b) > 0 && `. Commission ${usd(advisorFee(b))}`}</span></>}{gone(b) ? <><br /><b className="small err">These dates are now taken, so it can only be declined.</b></> : others(b).length > 0 && <><br /><b className="small">Overlaps with {others(b).map(x => `${first(x)}’s request`).join(' and ')}. You can approve only one.</b></>}</div>
-      <div><button className="ghost" onClick={() => edit(b)}>Open</button><Sure label="Decline" look="ghost" say={`Decline ${b.name}`} ask={`Decline and email ${first(b)}?`} yes="Yes, decline" no="Not yet" go={() => set(b, 'declined')} />{!gone(b) && <Sure label="Approve" look="" say={`Approve ${b.name}`} ask={`Approve and email ${first(b)}?`} yes="Yes, approve" no="Not yet" go={() => set(b, 'confirmed')} />}</div>
+      <div><h3>{b.name}, {dates(b)}</h3>{people(b.guests)}, {usd(b.total)}{kept(b) !== Number(b.total) && `. ${mine ? 'You keep' : 'Owner keeps'} ${usd(kept(b))}`}{b.message && <><br /><span className="small">“{b.message}”</span></>}{b.advisor?.name && <><br /><span className="small">Through {b.advisor.name}, {b.advisor.agency}{advisorFee(b) > 0 && `. Commission ${usd(advisorFee(b))}`}</span></>}{gone(b, bookings) ? <><br /><b className="small err">These dates are now taken, so it can only be declined.</b></> : others(b).length > 0 && <><br /><b className="small">Overlaps with {others(b).map(x => `${first(x)}’s request`).join(' and ')}. You can approve only one.</b></>}</div>
+      <div><button className="ghost" onClick={() => edit(b)}>Open</button><Reply {...{ b, act, say, edit, bookings }} /></div>
     </div>)}</>}
   </>;
 }

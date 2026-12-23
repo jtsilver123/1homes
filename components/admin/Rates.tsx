@@ -41,7 +41,7 @@ function Form({ me, home, settings: S, act, dirty, touch }: ViewProps & { dirty:
       minNights: num('minNights'), maxGuests: num('maxGuests'), maxAdvanceDays: num('maxAdvanceDays'),
       seasons: seasons.map(({ s }) => ({ ...s, name: s.name.trim() })),
       cancellation: text('cancellation'), contactEmail: text('contactEmail'), sample: !d.has('real'), advisorPct: num('advisorPct'), ...me.team && { instantBook: d.has('instantBook'), payOnline: d.has('payOnline') },
-    })), !d.has('real') ? 'Rates saved. Guests cannot book until you switch on “These rates are real”.' : home.status === 'live' ? 'Rates saved. The site shows them now.' : 'Rates saved');
+    })), !d.has('real') ? 'Rates saved. Guests cannot book until you switch on “Let guests book”.' : home.status === 'live' ? 'Rates saved. The site shows them now.' : 'Rates saved');
   };
   const num = (name: string, label: string, value: number, step = 1, min = 0) => <label>{label}<input name={name} type="number" min={min} step={step} defaultValue={value} required /></label>;
   // A closed season with something missing is opened, so the browser can point at it.
@@ -73,7 +73,7 @@ function Form({ me, home, settings: S, act, dirty, touch }: ViewProps & { dirty:
       {me.team && <label className="sw"><input type="checkbox" name="payOnline" defaultChecked={!!S.payOnline} />Guests can pay by card on their own page once approved (needs Stripe)</label>}
       {me.team ? <label className="sw"><input type="checkbox" name="instantBook" defaultChecked={S.instantBook} />Take payment online without approval (needs Stripe)</label>
         : <p className="small">{S.instantBook ? 'Guests pay online when they book, without waiting for approval.' : 'Guests ask first, and you approve each stay.'} Ask our team to change this.</p>}
-      <label className="sw"><input type="checkbox" name="real" defaultChecked={!S.sample} />These rates are real, and guests can book at them</label>
+      <label className="sw"><input type="checkbox" name="real" defaultChecked={!S.sample} />My prices are right. Let guests book</label>
     </div>
     {ask && <div className="ask" role="alert"><p>{ask}</p><div className="acts"><button type="button" onClick={() => { sure.current = ask; form.current?.requestSubmit(); }}>Yes, save it</button><button type="button" className="ghost" onClick={() => setAsk('')}>Let me change it</button></div></div>}
     <div className="savebar on"><button>Save rates</button><span className="small" role="status">{dirty ? 'You have changes to save' : ''}</span></div>

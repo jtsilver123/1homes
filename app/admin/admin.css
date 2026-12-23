@@ -416,8 +416,6 @@ body:has(.savebar.on) #msg{bottom:96px}
 /* Connecting an owner's own assistant. */
 .steps{margin:6px 0 14px;padding-left:22px;display:grid;gap:14px}.steps label{margin:8px 0}
 /* The phone menu has no room for Ask, so it stays within reach here. */
-.askme{display:none}
-@media(max-width:700px){.askme{display:block;position:fixed;right:16px;bottom:calc(16px + env(safe-area-inset-bottom));z-index:5;box-shadow:0 6px 20px #0003}.look main.am{padding-bottom:96px}}
 
 /* One quiet line for what can wait */
 .more{padding:0 20px}#admin .view>.more{margin:0 0 10px}#admin .view>h2+.more,#admin .view>*:not(.more)+.more{margin-top:28px}
@@ -430,3 +428,7 @@ body:has(.savebar.on) #msg{bottom:96px}
 .sum>summary{display:flex;flex-wrap:wrap;gap:4px 16px;justify-content:space-between;align-items:baseline;list-style:none}.sum>summary::-webkit-details-marker{display:none}.sum>summary b{font-weight:500;font-size:20px}.sum>summary .small{text-decoration:underline;text-underline-offset:4px}.sum[open]>summary .small{color:var(--mute)}.sum{margin-bottom:8px}
 @media(max-width:700px){.shots{grid-template-columns:1fr 1fr;gap:10px}.shots li:has(details[open]){grid-column:1/-1}.shots .card{padding:0 0 4px;overflow:hidden}.shots .fold{padding-inline:12px}.shots summary{font-size:16px}}
 @media(max-width:700px){.shots .cover{margin:0}.shots .cover .pill{left:10px;top:10px}}
+.askme{display:none!important}@media(max-width:700px){#admin .ab .askme{display:inline-flex!important}}
+.job:has(.sure),.card .job:has(.sure){grid-template-columns:1fr}.job .sure{flex-wrap:wrap}
+.answer{margin-bottom:10px}.answer:has(.sure)>:not(.sure){display:none}
+@media(max-width:700px){#admin .ab a.wide{display:none}#admin .mh.two>button{padding-inline:10px;white-space:nowrap}}

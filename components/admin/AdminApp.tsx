@@ -31,7 +31,7 @@ import { HOME_STATUS, clashesOf, dueCount, payState, requestsOf, type Data, type
 const TABS: Record<Tab, FC<ViewProps>> = { Today, Bookings, Calendar, Checklist, Payouts, Rates, Home, Welcome, Channels, People: Access, Setup, Invite, Assistant };
 /** What the person sees along the top, and the pages inside each. */
 const PLACES: [string, Tab[]][] = [['Today', ['Today']], ['Stays', ['Bookings', 'Calendar', 'Checklist']], ['Money', ['Payouts', 'Rates']], ['Home', ['Home', 'Welcome', 'Channels', 'People', 'Setup']], ['Invite', ['Invite']], ['Ask', ['Assistant']]];
-const NAMES: Partial<Record<Tab, string>> = { Home: 'Details and photos', Welcome: 'Welcome guide', Bookings: 'All stays', Payouts: 'Payments', Channels: 'Booking sites', People: 'Who can sign in' };
+const NAMES: Partial<Record<Tab, string>> = { Home: 'Details and photos', Welcome: 'Door code and WiFi', Bookings: 'All stays', Payouts: 'Payments', Channels: 'Booking sites', People: 'Who can sign in' };
 const ALL = 'all', KEY = 'admin-home';
 const recall = () => { try { return localStorage.getItem(KEY); } catch { return null; } };
 const remember = (id: string) => { try { localStorage.setItem(KEY, id); } catch {} };
@@ -132,13 +132,13 @@ export function AdminApp() {
       {me.team && <span className="demo wide" title={me.email}>Superadmin</span>}
       {store.demo && <span className="demo wide">Demo with sample bookings</span>}
       {data?.club && <button className="q" aria-pressed={!!social} aria-label={social ? 'Back from the community' : undefined} onClick={() => social ? go(tab) : circle()}>{social ? 'Back' : 'Community'}{team && !social && reports > 0 && <span className="count" aria-label={`${reports} reported`}>{reports}</span>}</button>}
-      {!home ? <Link href="/">View site</Link> : home.status === 'live' ? <Link href={`/homes/${home.slug}`}>View page</Link> : null}
+      {home && !all && <button className="q askme" aria-pressed={!social && tab === 'Assistant'} onClick={() => go('Assistant')}>Ask</button>}
+      {!home ? <Link href="/">View site</Link> : home.status === 'live' ? <Link className="wide" href={`/homes/${home.slug}`}>View page</Link> : null}
       {<button className="q" onClick={out}>Sign out</button>}
     </header>
     {!all && !social && <nav className="tabs" ref={bar} aria-label="Sections">{PLACES.map(([name, tabs]) => { const n = list(tabs).reduce((n, t) => n + (t === 'Checklist' ? 0 : counts[t]?.[0] ?? 0), 0); // jobs are counted inside, so this number means someone is waiting
       return <button key={name} className={name === 'Ask' ? 'ask' : undefined} aria-current={name === inside[0]} onClick={() => go(tabs[0])}>{name}{n > 0 && <span className="count" aria-label={`${n} waiting`}>{n}</span>}</button>; })}</nav>}
     {!all && !social && list(inside[1]).length > 1 && <nav className="subs" aria-label={inside[0]}>{list(inside[1]).map(t => <button key={t} aria-current={t === tab} onClick={() => go(t)}>{NAMES[t] ?? t}{!!counts[t]?.[0] && <span className="count" aria-label={counts[t].join(' ')}>{counts[t][0]}</span>}</button>)}</nav>}
-    {!all && !social && !draft && tab !== 'Assistant' && <button className="askme" onClick={() => go('Assistant')}>Ask</button>}
     {met && data?.club && <main className="am" hidden={!social}><Community homes={homes} me={me} say={say} view={social || VIEWS[0]} show={circle} /></main>}
     <main className="am" hidden={!!social} onInput={e => { if ((e.target as Element).closest('form')) typed.current = true; }}>
       {me.team && !all && homes.length > 1 && <p className="crumb"><button className="link" onClick={() => open(ALL)}>All homes</button> <span aria-hidden="true">/</span> {home && homeOf(home.data).name}</p>}

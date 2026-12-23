@@ -37,10 +37,9 @@ export function Checklist({ home, bookings, channels, tasks, done, act, edit }: 
 
 /** Jobs under the stay they are for, so a guest is named once. */
 export function Stays({ list, now, act, channels, edit }: { list: Job[]; now: string } & Tick & Pick<ViewProps, 'edit'>) {
-  return byStay(list).map(l => { const b = l[0].booking, late = l.filter(j => !j.done && j.due < now).length; return <section className="todo by" key={b.id}>
+  return byStay(list).map(l => { const b = l[0].booking; return <section className="todo by" key={b.id}>
     <button className="link who" onClick={() => edit(b)}><Badge name={sourceOf(b, channels)} /> <span><b>{b.name || 'Guest'}</b>, {dates(b)}</span></button>
     {l.map(j => <div className={`job ${j.done ? 'done' : ''}`} key={j.task.id}><Check j={j} act={act}>{j.task.name}{j.nextArrival && <span className="small"> The next guest arrives the same day.</span>}</Check><span className="small">{j.due === now ? 'Today' : fmt(j.due, { weekday: 'short', month: 'short', day: 'numeric' })}</span></div>)}
-    {late > 0 && <p className="small err">{late === 1 ? 'One is' : `${late} are`} past the day set for it.</p>}
   </section>; });
 }
 

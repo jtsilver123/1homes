@@ -1,3 +1,4 @@
+import Link from 'next/link';
 import { useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { errorText } from '@/lib/format';
 import { PROPERTIES, amenitiesOf } from '@/lib/properties';
@@ -38,7 +39,7 @@ export function Home({ home, settings: S, act, say, go }: ViewProps) {
   return <>
     <Photos {...{ home, act, say }} photos={h.photos} />
     <h2>About the home</h2>
-    <p className="lead">Guests read this on the site. Leave a field blank and it is left off the page.</p>
+    <p className="lead">Guests read this on the site. Leave a field blank and it is left off the page.{home.status === 'live' && <> <Link href={`/homes/${home.slug}`}>See the page</Link></>}</p>
     <form onSubmit={save} onChange={() => setDirty(true)}>
       <Group title="The basics">
         <label>Which property is it in?<span className="hint">Sets the look of your side of the site</span><select name="property" defaultValue={h.property ?? ''}><option value="">Not one of these</option>{PROPERTIES.map(p => <option key={p.id} value={p.id}>{p.full}</option>)}</select></label>
