@@ -104,6 +104,16 @@ Fill in `ANTHROPIC_API_KEY`, turn on its line in `cloudflare.config.ts`, and dep
 
 Each channel card in the admin has its steps. In short: paste the channel's iCal link, then paste your link into the channel. Turning a channel off makes that link show the next two years as taken. Calendar links carry dates only: no prices, guest names or messages. Channels refresh them on their own schedule, so a double booking is still possible in the gap; it appears at the top of Bookings.
 
+### Get found
+
+Do this last, once the site is on its own domain with real prices.
+
+1. Add the domain in [Google Search Console](https://search.google.com/search-console) and submit `https://your-domain/sitemap.xml`. Check there that the site is included in Google's AI search features.
+2. Import it from there into [Bing Webmaster Tools](https://www.bing.com/webmasters). Other search tools use Bing's results too.
+3. In Cloudflare, under Security, Settings, "AI Crawler and Agent access policies", keep Search and Agents on Allow.
+4. Ask for the front page and two guides to be indexed. New sites can take weeks to appear, and nobody can promise a position.
+5. Links from real places help most: the owners' own pages, travel advisors, local businesses.
+
 ## Not built yet
 
 - Pushing prices or listings to channels, which needs a channel manager.

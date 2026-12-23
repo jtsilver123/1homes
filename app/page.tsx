@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import { Front, Later } from '@/components/guest/Front';
-import { HomeLd, homeMeta, meta } from '@/components/guest/seo';
+import { HomeLd, homeMeta, meta, SiteLd } from '@/components/guest/seo';
 import { homesAt, pathOf, placesOf } from '@/lib/properties';
 import { loadSites } from '@/lib/server/site';
 import { BRAND } from '@/lib/site';
@@ -16,5 +16,5 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export default async function Page() {
   const sites = await loadSites(), here = homesAt(sites ?? [], placesOf(sites ?? [])[0]);
-  return sites ? <>{here.length === 1 && <HomeLd site={here[0]} path={pathOf(here[0], sites)} />}<Front sites={sites} /></> : <Later />;
+  return sites ? <><SiteLd />{here.length === 1 && <HomeLd site={here[0]} path={pathOf(here[0], sites)} />}<Front sites={sites} /></> : <Later />;
 }

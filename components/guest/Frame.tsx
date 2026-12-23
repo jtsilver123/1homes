@@ -7,6 +7,7 @@ import { BRAND } from '@/lib/site';
 import { SOFT } from '@/lib/soft';
 import { store } from '@/lib/store';
 import type { Shot, SiteData } from '@/lib/types';
+import { caboOf } from './pages';
 
 /** A soft preview behind a photo until it arrives. */
 export const softly = (src: string) => SOFT[src] ? { backgroundImage: `url(${SOFT[src]})` } : undefined;
@@ -32,7 +33,7 @@ function Switch({ places, at }: { places: Property[]; at: PropertyId }) {
 /** Everything around a guest page: the look, the switch, the header and the footer. */
 export function Page({ place, sites, mark, clear, links, book, foot, children }: { place: Property; sites: SiteData[]; mark?: string; clear?: boolean; links: [string, string][]; book?: string; foot?: { place?: string; email?: string }; children: ReactNode }) {
   const places = placesOf(sites);
-  return <Look at={place.id}>{places.length > 1 && <Switch places={places} at={place.id} />}<Demo /><Header mark={mark} home={places.length > 1 ? place.path : '/'} clear={clear} links={links} book={book} /><main>{children}</main><Footer mark={mark} note={place.note} {...foot} /></Look>;
+  return <Look at={place.id}>{places.length > 1 && <Switch places={places} at={place.id} />}<Demo /><Header mark={mark} home={places.length > 1 ? place.path : '/'} clear={clear} links={links} book={book} /><main>{children}</main><Footer mark={mark} note={place.note} cabo={caboOf(place, sites)} {...foot} /></Look>;
 }
 /** The top of an inner page. */
 export const Title = ({ over, children }: { over: string; children: ReactNode }) => <div className="g-title"><p className="where">{over}</p><h1>{children}</h1></div>;
@@ -57,10 +58,10 @@ export function Header({ mark = BRAND, home = '/', clear, links = [], book, sign
 
 export const Demo = () => store.demo ? <div className="g-demo">Preview: rates and terms are samples, and requests are saved only in this browser. <Link href="/admin">Open the owner side</Link></div> : null;
 
-export function Footer({ mark = BRAND, place, note, email }: { mark?: string; place?: string; note?: string; email?: string }) {
+export function Footer({ mark = BRAND, place, note, email, cabo = '/cabo' }: { cabo?: string; mark?: string; place?: string; note?: string; email?: string }) {
   return <footer className="g-foot"><div className="in"><div className="mark">{mark}</div><div className="row2">
     <p>{place ? `${place}. Rented to you by the people who own it.` : 'Each home is rented to you by the people who own it.'}{note && ` ${note}`}</p>
-    <nav aria-label="Footer">{email && <a href={`mailto:${email}`}>{email}</a>}<Link href="/owners">For owners</Link><Link href="/advisors">For travel advisors</Link><Link href="/admin">Owner sign-in</Link></nav>
+    <nav aria-label="Footer">{email && <a href={`mailto:${email}`}>{email}</a>}<Link href={cabo}>Cabo guides</Link><Link href="/owners">For owners</Link><Link href="/advisors">For travel advisors</Link><Link href="/admin">Owner sign-in</Link></nav>
   </div></div></footer>;
 }
 
