@@ -3,10 +3,12 @@ import Link from 'next/link';
 import { useEffect, type CSSProperties, type ReactNode } from 'react';
 import { usd } from '@/lib/format';
 import { amenitiesOf, homesAt, isShared } from '@/lib/properties';
+import { PLANS } from '@/lib/plans';
 import { factsOf, homeOf } from '@/lib/site';
 import type { Shot, SiteData } from '@/lib/types';
 import { Booking } from './Booking';
 import { keepStay } from './Browse';
+import { FloorPlan } from './FloorPlan';
 import { Page, Photo, Title } from './Frame';
 import { bookFor, caboOf, linksFor, pageOf, placeOf, type PageId } from './pages';
 import { Rooms } from './Rooms';
@@ -20,7 +22,7 @@ export const Next = ({ to, name }: { to: string; name: string }) => <Link classN
 /** One home, a page at a time. Without `page`, its front. */
 export function HomePage({ site, sites, page }: { site: SiteData; sites: SiteData[]; page?: PageId }) {
   const { settings: S } = site, h = homeOf(S), place = placeOf(site), own = h.photos.filter(p => !isShared(p)), [cover, ...rest] = own.length ? own : h.photos, facts = factsOf(S), many = homesAt(sites, place).length > 1;
-  const find = (r: RegExp) => rest.find(p => r.test(p.name)) ?? rest[0], shared: Shot[] = [...(place?.shared ?? []), ...h.photos.filter(isShared)], view = shared[0], may = amenitiesOf(h), cabo = caboOf(place, sites), to = (p: PageId) => pageOf(site, p);
+  const find = (r: RegExp) => rest.find(p => r.test(p.name)) ?? rest[0], shared: Shot[] = [...(place?.shared ?? []), ...h.photos.filter(isShared)], view = shared[0], may = amenitiesOf(h), cabo = caboOf(place, sites), plan = PLANS[h.plan ?? ''], to = (p: PageId) => pageOf(site, p);
 
   useEffect(() => { if (page !== 'book') keepStay(site.id); }, [page, site.id]);
 
@@ -36,7 +38,8 @@ export function HomePage({ site, sites, page }: { site: SiteData; sites: SiteDat
 
   const pages: Record<PageId, () => ReactNode> = {
     rooms: () => <><Title over={h.name}>The rooms</Title>
-      {rest.length ? <Rooms shots={own} /> : <section className="band slim"><div className="in"><p>Photos are on their way.</p></div></section>}
+      {plan && <FloorPlan plan={plan} shots={own} />}
+      {rest.length ? <Rooms shots={own} title={plan && 'Every photo'} /> : <section className="band slim"><div className="in"><p>Photos are on their way.</p></div></section>}
       {(h.inside || h.beds) && <section className="band with"><div className="in"><div><h2>Private to you</h2><dl><Rows rows={[['Beds', h.beds], ['In the home', h.inside]]} /></dl></div></div></section>}
       <Next to={to('building')} name="Pools and building" /></>,
     building: () => <><Title over={h.name}>Pools and building</Title>

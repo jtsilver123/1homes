@@ -12,6 +12,8 @@ export interface Home {
   building: string; amenities: string;
   placeTitle: string; placeText: string; nearby: string; gettingHere: string;
   arrival: string; rules: string; photos: Shot[];
+  /** Its floor plan in lib/plans.ts, once we have drawn one. */
+  plan?: string;
 }
 export interface Season { name: string; from: string; to: string; rate: number; minNights: number }
 export interface Settings {

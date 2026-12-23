@@ -20,7 +20,7 @@ export const slugOf = (name: string) => name.normalize('NFD').replace(/[\u0300-\
 
 /** The first home. The same details are the starting row in supabase/migrations/0006_homes.sql. The name is a working name; the amenities need confirming. */
 const FIRST: Home = {
-  property: 'one', name: 'Médano Residence', area: 'Médano Beach, Cabo San Lucas',
+  property: 'one', plan: 'medano-residence', name: 'Médano Residence', area: 'Médano Beach, Cabo San Lucas',
   headline: 'A private home, with pools and the beach downstairs',
   tagline: 'A three-bedroom condo above Médano Beach, facing Land’s End across the bay.',
   intro: 'Three bedrooms, a full kitchen and a covered terrace, finished in wood, local stone and hand-applied stucco. It is a private condo in a larger building with shared pools. Médano is the main swimming beach in Cabo San Lucas. The marina is next door. You book with the people who own the home.',

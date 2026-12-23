@@ -9,7 +9,7 @@ import type { Connected } from '../assistants.ts';
 import type { Store } from './index.ts';
 
 interface Data { assistants?: Connected[]; homes: HomeRow[]; owners: Owner[]; payouts: Payout[]; applications: Application[]; guides: Record<string, Guide>; invites: Invite[]; channels: Channel[]; bookings: Booking[]; tasks: Task[]; done: Done[]; hushed: { home: string; key: string; until: string }[]; credits: Credit[]; terms: number | null }
-const KEY = 'homes-demo-7';
+const KEY = 'homes-demo-8';
 let mem: Data | undefined;
 
 /** Who is looking at the preview: us, an owner who is not a Superadmin, or nobody signed in. */

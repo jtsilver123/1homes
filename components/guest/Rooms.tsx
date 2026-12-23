@@ -5,7 +5,7 @@ import { Photo } from './Frame';
 
 const pace = () => matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth';
 
-export function Rooms({ shots }: { shots: Shot[] }) {
+export function Rooms({ shots, title }: { shots: Shot[]; /** Shown when something else on the page already walks through the home. */ title?: string }) {
   const reel = useRef<HTMLDivElement>(null), nav = useRef<HTMLDivElement>(null), [at, setAt] = useState(0);
   useEffect(() => {
     const n = nav.current, b = n?.children[at] as HTMLElement | undefined;
@@ -15,7 +15,7 @@ export function Rooms({ shots }: { shots: Shot[] }) {
   const go = (i: number) => reel.current!.scrollTo({ left: Math.max(0, Math.min(shots.length - 1, i)) * step(), behavior: pace() });
   const key = (e: KeyboardEvent) => { const d = { ArrowRight: 1, ArrowLeft: -1 }[e.key]; if (d) { e.preventDefault(); go(at + d); } };
   return <section className="g-rooms">
-    <h2 className="g-vh">Walk through the home</h2>
+    <h2 className={title ? '' : 'g-vh'}>{title ?? 'Walk through the home'}</h2>
     <div className="reel" ref={reel} tabIndex={0} role="region" aria-label="Rooms" onKeyDown={key} onScroll={e => { const r = e.currentTarget; setAt(r.scrollLeft + r.clientWidth > r.scrollWidth - 4 ? shots.length - 1 : Math.round(r.scrollLeft / step())); }}>
       {shots.map((s, i) => <article key={s.id} className={i === at ? 'g-on' : ''}><div className="pic"><Photo shot={s} /></div><div className="cap"><h3>{s.name}</h3>{s.text && <p>{s.text}</p>}</div></article>)}
     </div>

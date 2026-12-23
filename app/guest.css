@@ -49,6 +49,42 @@ dt { font-weight: 500; }
 .facts dt { font-weight: 400; }
 .facts dd { font-size: clamp(34px, 4.4vw, 58px); font-weight: 300; line-height: 1.1; }
 
+/* The home from above. Rooms with a photo carry a label to tap. */
+.g-plan { max-width: 1560px; margin: 0 auto; padding: 0 max(3vw, 20px) clamp(56px, 7vw, 104px); }
+.g-lead { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 6px 32px; margin-bottom: 22px; }
+.g-lead p { color: var(--mute); } .g-lead span { display: none; }
+.g-plan .map { border-radius: 32px; overflow: auto hidden; background: #f3ebdc; scrollbar-width: none; }
+.g-plan .map::-webkit-scrollbar { display: none; }
+.g-plan svg { display: block; width: 100%; min-width: 1180px; height: auto; aspect-ratio: 2390 / 1020; }
+.g-plan text { fill: #24211d; text-anchor: middle; text-transform: uppercase; font-size: 16.5px; font-weight: 500; letter-spacing: .08em; }
+.g-plan text.sub { fill: #5d554b; text-transform: none; font-size: 16px; font-weight: 400; letter-spacing: 0; }
+.g-plan text.quiet { fill: #5d5346; font-size: 14px; }
+.g-plan text.water, .g-plan text.far { fill: #fff; font-weight: 400; letter-spacing: .3em; pointer-events: none; }
+.g-plan text.far { font-size: 18px; letter-spacing: .04em; text-transform: none; }
+.spot { cursor: pointer; outline: none; }
+.spot .box { fill: #fff; fill-opacity: 0; stroke: #a05a38; stroke-width: 0; transition: fill-opacity .25s, stroke-width .25s; }
+.spot:hover .box { fill-opacity: .22; }
+.spot .pill rect { fill: #fffdf9; stroke: #24211d26; transition: fill .25s; }
+.spot[aria-pressed=true] .box { stroke-width: 5; fill-opacity: .12; }
+.spot[aria-pressed=true] .pill rect { fill: #24211d; }
+.spot[aria-pressed=true] text, .spot[aria-pressed=true] text.sub { fill: #fff; }
+.spot:focus-visible .box { stroke: #24211d; stroke-width: 7; }
+.g-spot { display: grid; grid-template-columns: 1.15fr 1fr; margin-top: 20px; border-radius: 32px; overflow: hidden; background: #fffdf9; }
+.g-spot .frame { border-radius: 0; height: clamp(280px, 30vw, 430px); }
+.g-say { padding: clamp(24px, 3.4vw, 56px); display: flex; flex-direction: column; justify-content: center; }
+.g-say h3 { font-size: clamp(24px, 2.4vw, 34px); font-weight: 400; text-transform: uppercase; letter-spacing: .07em; }
+.g-say p { margin-top: 10px; max-width: 32em; } .g-say .sub { color: var(--mute); margin-top: 4px; }
+.g-steps { display: flex; gap: 10px; margin-top: 26px; }
+.g-steps .quiet { background: none; color: var(--ink); }
+.g-scale { margin-top: 14px; text-align: center; font-size: 15px; color: var(--mute); }
+@media (max-width: 760px) {
+  .g-lead span { display: inline; }
+  .g-plan .map { margin: 0 -20px; border-radius: 0; }
+  .g-spot { grid-template-columns: 1fr; }
+  .g-steps button:last-child { flex: 1; padding-inline: 14px; }
+}
+@media (prefers-reduced-motion: no-preference) { .g-spot .ph { animation: g-appear .5s; } }
+
 /* Rooms run edge to edge, set in oiled timber */
 .g-rooms { color: #f4eee4; padding: clamp(64px, 8vw, 120px) 0; background: repeating-linear-gradient(91deg, #0000 0 5px, #0000000d 5px 6px, #0000 6px 17px, #ffffff06 17px 18px), repeating-linear-gradient(90deg, #0000 0 219px, #00000038 219px 221px), var(--wood); }
 .reel { display: flex; gap: 20px; overflow-x: auto; padding: 0 max(5vw, 20px); scroll-padding: 0 max(5vw, 20px); scroll-snap-type: x mandatory; scrollbar-width: none; }
@@ -68,6 +104,8 @@ dt { font-weight: 500; }
 .arrows button { width: 50px; min-height: 50px; padding: 0; border-radius: 50%; background: none; border-color: #f4eee4; font-size: 20px; }
 .arrows button:hover:not(:disabled) { background: #f4eee4; color: var(--ink); }
 .g-rooms :focus-visible { outline-color: #f4eee4; outline-offset: -3px; }
+
+.g-rooms h2:not(.g-vh) { padding: 0 max(5vw, 20px); margin-bottom: clamp(24px, 3vw, 44px); }
 
 /* What is private, beside what is shared */
 .with .in { display: grid; grid-template-columns: 1fr 1fr; gap: 64px clamp(40px, 7vw, 120px); }
