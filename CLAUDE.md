@@ -19,6 +19,9 @@ This repo is public. Keep addresses, guest details, keys, real calendar links an
 - Turning a channel off makes our calendar link show two years as taken. It does not remove the listing.
 - Each stay shows its source, the platform fee and what we keep. The fee % is saved on the booking.
 - The Supabase service role key and Stripe keys stay on the server. Keep the Stripe signature check.
+- Booking.com labels real bookings "CLOSED - Not available", so everything in its calendar counts as sold.
+- AI help reads the records and never changes or sends anything. Guest emails, phone numbers and calendar links are not sent to it.
+- A failed email must never fail the booking it reports.
 - Read public values as `process.env.NEXT_PUBLIC_X`, written out in full. They are filled in at build time, so a lookup by name is empty once deployed.
 - `request_stay` is only callable by our server, so nobody can skip the Turnstile check.
 - Use only accounts the owners connect for this project, never a work account.
@@ -26,10 +29,19 @@ This repo is public. Keep addresses, guest details, keys, real calendar links an
 
 ## Still open
 
-- Placeholders: the name "Casa Arco", rates, channel fees, minimum stay, cancellation terms, tax, photos.
-- Confirm with the owners: bed layout, plunge pool, and whether direct guests can use the pools, spa, gym and beach access.
-- Not tested: real Supabase, owner sign-in, real Stripe, live Airbnb and Vrbo calendars.
-- Not built: email alerts, pushing prices to channels, AI help in the admin.
+- Placeholders: the name "Casa Arco", rates, channel fees, minimum stay, cancellation terms, tax. Owners set the name, photos, beds and amenities under Home in the admin.
+- Confirmed by the owner: 3 bedrooms, 4 beds, 3.5 bathrooms. They own the home and say they are allowed to use its photos from the 1 Homes listing. `public/home/` holds the 11 they picked: two king rooms, a room with two beds, a plunge pool. The listing also shows a second home with turquoise cushions and a firepit; it is not this one, so do not use it. Still to confirm: whether direct guests can use the pools, spa, gym and beach access.
+- Not tested: real Supabase, owner sign-in, real Stripe, live Airbnb, Vrbo and Booking.com calendars, real emails, AI help with a real key.
+- Not built: pushing prices or listings to channels, which needs a channel manager.
+
+## Next: more owners (planned, not built)
+
+- Three roles: superadmins see everything; an owner runs only their own home; guests browse all homes.
+- Every setting, booking, channel, photo and calendar link needs a home id, with access rules in the database. Today the code assumes one home.
+- Guests pay by card on the site. Stripe Connect pays each owner after our fee, and owners link their bank through Stripe's own bank sign-in. Each payout shows what the guest paid, our fee and what reached the bank.
+- The fee is a setting, and the rate is saved on each booking. It is not decided yet.
+- Stripe's self-serve cross-border payouts do not list Mexico, and its bank sign-in is for US banks. Owners paid in Mexico need another route; ask Stripe before building it.
+- Ask a Mexican tax adviser whether we must withhold tax on owners' payouts.
 
 ## Order of work
 

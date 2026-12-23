@@ -63,3 +63,19 @@ dialog form{padding:24px;display:grid;gap:14px}
 .count{margin-left:8px;min-width:22px;padding:3px 7px;border-radius:11px;background:var(--clay);color:#fff;font-size:14px;line-height:16px}
 .rq,.card,.row{transition:background .2s,border-color .2s}
 @media(prefers-reduced-motion:no-preference){@keyframes pop{from{opacity:0;translate:0 12px}}#msg,dialog[open]{animation:pop .22s ease-out}}
+summary{cursor:pointer;padding:12px 0}
+.how{margin:0 0 18px;padding-left:22px;max-width:48em}
+.how li{margin-bottom:8px;padding-left:4px}
+.ai{display:grid;gap:14px;padding-bottom:8px}
+.ph8{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:14px}
+.ph8 .card{margin:0;display:grid;gap:12px;align-content:start}
+.ph8 img,.ph8 .none{width:100%;aspect-ratio:3/2;object-fit:cover;background:var(--stone);display:grid;place-items:center;color:var(--mute)}
+.ph8 .btn{position:relative;overflow:hidden;color:var(--ink);font-size:16px}
+.ph8 input{position:absolute;inset:0;opacity:0;margin:0;height:100%;cursor:pointer}
+.ph8 .btn:focus-within{outline:3px solid var(--sea);outline-offset:2px}
+.ph8 .link{background:none;color:inherit;border:0;padding:0 8px;font-weight:400;text-decoration:underline;text-underline-offset:4px}
+.talk{display:grid;gap:14px;max-width:46em}
+.talk p{white-space:pre-wrap;padding:14px 18px;background:#fff;border:1px solid var(--line)}
+.talk .user{background:var(--stone);justify-self:end}
+.talk .wait{color:var(--mute)}
+.talk:not(:empty){margin-bottom:20px}

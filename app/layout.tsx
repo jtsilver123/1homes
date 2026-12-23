@@ -5,7 +5,7 @@ import { SITE } from '@/lib/site';
 import './globals.css';
 
 export const metadata: Metadata = {
-  title: `${SITE.name} Cabo`,
+  title: `${SITE.home.name} Cabo`,
   description: 'A three-bedroom ocean view home above Médano Beach in Cabo San Lucas. Book direct with the owners.',
 };
 export const viewport: Viewport = { width: 'device-width', initialScale: 1, themeColor: '#f1ede4' };

@@ -1,5 +1,6 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { Booking, Channel, SiteData, StayResult, SyncResult } from '../types.ts';
+import { shrink } from '../image.ts';
 import type { Store } from './index.ts';
 
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL ?? '', key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ?? '';
@@ -20,10 +21,17 @@ async function one(f: (c: SupabaseClient) => Answer) {
   if (!(await run<unknown[]>(f)).length) throw new Error('Nothing was saved. Sign in again.');
 }
 async function call<T>(path: string, headers: Record<string, string>, body: unknown): Promise<T> {
-  const r = await fetch(path, { method: 'POST', headers: { 'content-type': 'application/json', ...headers }, body: JSON.stringify(body) }).catch(() => { throw new Error(RETRY); });
+  const photo = body instanceof Blob;
+  const r = await fetch(path, { method: 'POST', headers: { 'content-type': photo ? 'image/jpeg' : 'application/json', ...headers }, body: photo ? body : JSON.stringify(body) }).catch(() => { throw new Error(RETRY); });
   const d = await r.json().catch(() => null) as { error?: string } | null;
   if (!r.ok || d === null) throw new Error(d?.error ?? RETRY);
   return d as T;
+}
+
+/** A call to our server as the signed-in owner. */
+async function asOwner<T>(path: string, body: unknown, headers = {}): Promise<T> {
+  const { data } = await (await sb()).auth.getSession();
+  return call<T>(path, { authorization: `Bearer ${data.session?.access_token ?? ''}`, ...headers }, body);
 }
 
 export const remoteStore: Store = {
@@ -46,5 +54,8 @@ export const remoteStore: Store = {
   channels: () => run<Channel[]>(c => c.from('channels').select('*').order('sort').order('name')),
   updateChannel: (id, p) => one(c => c.from('channels').update(p).eq('id', id).select('id')),
   addChannel: name => one(c => c.from('channels').insert({ name, sort: 99 }).select('id')),
-  async sync() { const { data } = await (await sb()).auth.getSession(); return call<SyncResult[]>('/api/sync', { authorization: `Bearer ${data.session?.access_token ?? ''}` }, {}); },
+  sync: () => asOwner<SyncResult[]>('/api/sync', {}),
+  notify: async id => (await asOwner<{ sent: boolean }>('/api/notify', { id })).sent,
+  assist: async q => (await asOwner<{ text: string }>('/api/assist', q)).text,
+  uploadPhoto: async (room, file) => (await asOwner<{ url: string }>('/api/photos', await shrink(file, 2400), { 'x-room': room })).url,
 };

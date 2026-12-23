@@ -6,6 +6,17 @@ export const env = (k: string) => process.env[k] ?? '';
 export const supabase = () => ({ url: process.env.NEXT_PUBLIC_SUPABASE_URL ?? '', key: process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ?? '' });
 export const reply = (body: unknown, status = 200) => Response.json(body, { status, headers: { 'cache-control': 'no-store' } });
 
+/** Is this request from a signed-in owner? Asked with their own token, never the service role key. */
+export async function isOwner(req: Request) {
+  const token = (req.headers.get('authorization') ?? '').replace(/^Bearer /, '');
+  if (!token) return false;
+  const r = await fetch(`${supabase().url}/rest/v1/rpc/is_admin`, {
+    method: 'POST', cache: 'no-store', body: '{}',
+    headers: { apikey: supabase().key, authorization: `Bearer ${token}`, 'content-type': 'application/json' },
+  });
+  return r.ok && (await r.json()) === true;
+}
+
 /** An error whose message is safe to show a guest: our own `raise exception` in the database. */
 export class GuestError extends Error {}
 

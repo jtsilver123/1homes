@@ -1,5 +1,6 @@
 import 'server-only';
-import { db, env, reply, supabase } from './db.ts';
+import { db, env, isOwner, reply } from './db.ts';
+import { calendarDown, clashes } from './email.ts';
 import type { Channel, SyncResult } from '../types.ts';
 
 export interface CalendarEvent { uid: string; start: string; end: string; block: boolean; name: string }
@@ -13,7 +14,9 @@ export function parse(text: string): CalendarEvent[] {
     else if (l === 'END:VEVENT') {
       if (e?.start && e.status !== 'CANCELLED') {
         const end = e.end > e.start ? e.end : new Date(Date.parse(e.start) + 864e5).toISOString().slice(0, 10), s = e.summary ?? '';
-        out.push({ uid: e.uid || `${e.start}_${end}`, start: e.start, end, block: /not available|blocked|unavailable/i.test(s), name: s });
+        // Booking.com labels its real bookings "CLOSED - Not available". Skipping them would let someone else book the same dates.
+        const closed = /^closed\b/i.test(s);
+        out.push({ uid: e.uid || `${e.start}_${end}`, start: e.start, end, block: !closed && /not available|blocked|unavailable/i.test(s), name: closed ? 'Channel guest' : s });
       }
       e = null;
     } else if (e) {
@@ -29,22 +32,14 @@ export function parse(text: string): CalendarEvent[] {
 }
 
 /** The schedule sends SYNC_KEY; the Sync button sends the signed-in owner's token. */
-async function allowed(req: Request) {
-  if (env('SYNC_KEY') && req.headers.get('x-sync-key') === env('SYNC_KEY')) return true;
-  const token = (req.headers.get('authorization') ?? '').replace(/^Bearer /, '');
-  if (!token) return false;
-  const r = await fetch(`${supabase().url}/rest/v1/rpc/is_admin`, {
-    method: 'POST', cache: 'no-store', body: '{}',
-    headers: { apikey: supabase().key, authorization: `Bearer ${token}`, 'content-type': 'application/json' },
-  });
-  return r.ok && (await r.json()) === true;
-}
+const allowed = async (req: Request) => (!!env('SYNC_KEY') && req.headers.get('x-sync-key') === env('SYNC_KEY')) || isOwner(req);
+const HOURS = 36e5;
 
 /** Reads each channel's iCal link into the bookings table. */
 export async function handler(req: Request) {
   if (!(await allowed(req))) return reply({ error: 'Sign in as an owner to sync.' }, 403);
-  let list: Pick<Channel, 'id' | 'name' | 'import_url'>[];
-  try { list = await db('channels?import_url=neq.&select=id,name,import_url', 'GET'); }
+  let list: Pick<Channel, 'id' | 'name' | 'import_url' | 'last_sync' | 'alerted_at'>[];
+  try { list = await db('channels?import_url=neq.&select=id,name,import_url,last_sync,alerted_at', 'GET'); }
   catch (e) { console.error(e); return reply({ error: 'The channel list did not load. Please try again.' }, 502); }
   const results: SyncResult[] = [];
   for (const c of list) {
@@ -53,12 +48,15 @@ export async function handler(req: Request) {
       const f = await fetch(c.import_url, { cache: 'no-store', signal: AbortSignal.timeout(15000) });
       if (!f.ok) throw new Error(`The calendar link answered ${f.status}.`);
       await db('rpc/sync_channel', 'POST', { p_id: c.id, p_events: parse(await f.text()) });
+      if (c.alerted_at) await db(`channels?id=eq.${c.id}`, 'PATCH', { alerted_at: null });
       results.push({ name: c.name, ok: true });
     } catch (e) { // Keep the dates we already have; show the owner what went wrong.
       const error = (e as Error).message;
       await db(`channels?id=eq.${c.id}`, 'PATCH', { last_error: error }).catch(console.error);
+      if (!c.alerted_at && c.last_sync && Date.now() - Date.parse(c.last_sync) > 3 * HOURS) await calendarDown(c, error);
       results.push({ name: c.name, ok: false, error });
     }
   }
+  await clashes();
   return reply(results);
 }

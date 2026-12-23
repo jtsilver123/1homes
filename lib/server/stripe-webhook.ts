@@ -1,5 +1,6 @@
 import 'server-only';
 import { db, env } from './db.ts';
+import { clashes, paid } from './email.ts';
 
 async function signed(raw: string, header: string) {
   const parts = header.split(',').map(p => p.split('=') as [string, string]);
@@ -27,6 +28,8 @@ export async function handler(req: Request) {
       console.error(e);
       return new Response('Database error', { status: 500 }); // Stripe retries
     }
+    await paid(s.client_reference_id);
+    await clashes();
   }
   return new Response('ok');
 }

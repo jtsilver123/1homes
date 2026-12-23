@@ -1,6 +1,7 @@
-// Drawn rooms, used wherever lib/site.ts has no photo. Every room looks out on the same view, so the light changes together.
+// Drawn rooms, used wherever the owners have not added a photo. Every room looks out on the same view, so the light changes together.
 // The drawings are fixed strings written here; nothing a visitor types reaches them.
-import { SITE, type Room } from '@/lib/site';
+import type { Room } from '@/lib/site';
+import { Photo } from './HomeInfo';
 
 type N = number;
 const R = (x: N, y: N, w: N, h: N, f: string, o = '') => `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${f}" ${o}/>`, p = (d: string, f: string, o = '') => `<path d="${d}" fill="${f}" ${o}/>`;
@@ -13,7 +14,7 @@ const plant = (x: N, y: N, s = 1) => `<g transform="translate(${x} ${y}) scale($
 const sofa = (x: N, y: N, w: N) => p(`M${x} ${y + 20}q0-26 26-26h${w - 52}q26 0 26 26v150H${x}z`, 'var(--fab2)') + [0, 1, 2].map(i => R(x + 14 + i * (w - 28) / 3, y + 8, (w - 28) / 3 - 6, 96, 'var(--fab)', 'rx="16"')).join('') + R(x - 14, y + 92, w + 28, 62, 'var(--fab)', 'rx="18"') + R(x - 14, y + 140, w + 28, 40, 'var(--fab2)', 'rx="8"') + R(x + 50, y + 26, 84, 72, '#d7a94b', `rx="12" transform="rotate(-9 ${x + 92} ${y + 62})"`) + R(x + w - 140, y + 24, 88, 74, '#e7dfd1', `rx="12" transform="rotate(8 ${x + w - 96} ${y + 60})"`);
 const bed = (x: N, y: N, w: N, throwc = '#4f7d8a') => R(x - 26, y - 130, w + 52, 170, 'var(--wd)', 'rx="6"') + R(x - 26, y - 130, w + 52, 14, 'var(--wd2)') + R(x + 16, y - 52, w / 2 - 28, 72, '#fbf7ef', 'rx="20"') + R(x + w / 2 + 12, y - 52, w / 2 - 28, 72, '#f1eadd', 'rx="20"') + p(`M${x} ${y + 8}h${w}l24 150h${-w - 48}z`, '#f7f2e8') + p(`M${x - 11} ${y + 80}h${w + 22}l13 78h${-w - 48}z`, throwc) + R(x - 34, y + 156, w + 68, 30, 'var(--wd)') + R(x - 20, y + 186, 16, 26, 'var(--wd2)') + R(x + w + 4, y + 186, 16, 26, 'var(--wd2)');
 const pendant = (x: N, y: N, c = '#c8743f') => R(x - 2, 70, 4, y - 70, '#26221e') + p(`M${x - 46} ${y + 50}q6-50 46-50t46 50z`, c) + lamp(x, y + 60, 130);
-const art: Record<Room, () => string> = {
+const art: Partial<Record<Room, () => string>> = {
   hero: () => shell(740) + beams + frame(120, 120, 1360, 560, 4) + p('M0 84h120q-20 300 0 690H0z', '#e9e0d0') + p('M40 84h18v690H40zM84 84h14v690H84z', '#0001') + p('M1600 84h-120q20 300 0 690h120z', '#e9e0d0') + p('M1540 84h16v690h-16z', '#0001') + plant(1400, 700, 1.1) + sofa(170, 690, 560) + sofa(830, 690, 480) + p('M520 900q180-40 420 0l-20 40H540z', 'var(--wd)') + p('M520 900q180-40 420 0-200 26-420 0z', '#b58a63') + plant(700, 850, .5) + lamp(90, 560, 260) + lamp(1500, 480, 260),
   living: () => shell(740) + beams + frame(330, 130, 1150, 520, 3) + R(60, 200, 190, 540, 'var(--w2)') + [280, 400, 520].map(y => R(76, y, 158, 10, 'var(--wd)')).join('') + p('M100 280v-54h22v54zM128 280v-40h16v40zM150 280v-62h20v62z', 'var(--sea)') + p('M100 400q34-70 70 0zM110 520v-44h80v44z', '#b0714c') + sofa(440, 660, 760) + p('M560 890q240-50 520 0l-30 46H600z', 'var(--wd)') + p('M560 890q240-50 520 0-250 30-520 0z', '#b58a63') + plant(1390, 690, 1.2) + plant(820, 842, .5) + lamp(300, 420, 260),
   kitchen: () => shell(760) + frame(960, 150, 540, 470, 2) + R(60, 190, 780, 200, 'var(--wd)') + [255, 450, 645].map(x => R(x, 190, 4, 200, 'var(--wd2)')).join('') + R(60, 520, 840, 240, 'var(--wd2)') + R(50, 500, 860, 24, '#e4dccf') + R(400, 420, 130, 80, '#26221e') + p('M700 500v-46q0-22 26-22v14q-12 0-12 12v42z', '#26221e') + p('M130 500q0-46 60-46t60 46z', '#b0714c') + R(300, 690, 900, 210, 'var(--wd)') + R(270, 662, 960, 32, '#ece5d8') + [420, 640, 860, 1080].map(x => p(`M${x - 44} 800h88v14h-88zM${x - 34} 814h10l-10 130h-10zM${x + 24} 814h10l10 130h-10zM${x - 44} 800v-84h10v84zM${x + 34} 800v-84h10v84zM${x - 44} 716h88v26h-88z`, '#26221e')).join('') + p('M690 662q0-34 70-34t70 34z', '#e7dfd1') + '<circle cx="735" cy="630" r="17" fill="#d99a35"/><circle cx="768" cy="624" r="18" fill="#c66a2e"/><circle cx="795" cy="632" r="15" fill="#8ca34d"/>' + pendant(480, 240) + pendant(750, 240) + pendant(1020, 240),
@@ -23,6 +24,8 @@ const art: Record<Room, () => string> = {
   terrace: () => R(0, 0, 1600, 1000, 'var(--w2)') + V(0, 90, 1600, 640) + R(0, 0, 1600, 80, 'var(--wd)') + [0, 1, 2, 3, 4, 5, 6, 7].map(i => R(i * 215, 0, 40, 100, 'var(--wd2)')).join('') + R(70, 80, 90, 700, 'url(#gw)') + R(1440, 80, 90, 700, 'url(#gw)') + R(0, 720, 1600, 280, 'var(--fl)') + R(160, 560, 1280, 8, '#26221e') + Array.from({ length: 33 }, (_, i) => R(165 + i * 39.5, 566, 4, 156, '#26221e')).join('') + lamp(800, 760, 320) + p('M640 800h320l-30 110H670z', '#8c8174') + R(620, 780, 360, 26, '#b5aa9b', 'rx="8"') + p('M730 782q-10-50 26-84 0 30 18 36 0-54 34-84 0 54 26 70 14-14 12-34 36 40 14 96z', '#ec8a35') + p('M764 782q-4-34 20-52 6 20 18 22 6-16 4-28 28 28 18 58z', '#ffd27a') + [[230, 1], [1370, -1]].map(([x, s]) => `<g transform="translate(${x} 0) scale(${s} 1)">${p('M-30 700l54-14 40 150h170v26H40z', 'var(--wd)')}${p('M0 706l40-10 38 130h150q14 0 14 18H56z', '#eae2d3')}${R(46, 860, 16, 70, 'var(--wd2)') + R(204, 860, 16, 70, 'var(--wd2)')}</g>`).join('') + plant(1500, 770, 1.1),
   pool: () => R(0, 0, 1600, 1000, 'var(--w1)') + V(0, 0, 1600, 660) + R(0, 0, 130, 700, 'url(#gw)') + R(0, 0, 1600, 56, 'var(--wd)') + R(130, 600, 1470, 60, '#cfe5e6', 'opacity=".25"') + R(130, 596, 1470, 6, '#26221e') + R(0, 660, 1600, 340, '#cbbfae') + p('M260 690h1130l130 230H130z', '#4aa3ad') + p('M260 690h1130l18 32H242z', '#2f7d8a') + p('M130 920h1390v26H130z', '#e9e0d2') + p('M320 770h260v5H320zM700 800h330v6H700zM1100 762h200v5h-200zM360 860h300v7H360zM900 872h360v7H900z', '#fff', 'opacity=".5"') + plant(80, 690, 1.3) + plant(1510, 640, 1) + lamp(140, 300, 260),
 };
+// Rooms without a drawing of their own borrow the closest one.
+const LIKE: Partial<Record<Room, Room>> = { dining: 'kitchen', king2: 'primary', bath2: 'bath' };
 
 const defs = `<defs>
 <linearGradient id="gs" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--s1)"/><stop offset="1" style="stop-color:var(--s2)"/></linearGradient>
@@ -44,8 +47,6 @@ const defs = `<defs>
 export const SceneDefs = () => <svg width="0" height="0" style={{ position: 'absolute' }} aria-hidden="true" dangerouslySetInnerHTML={{ __html: defs }} />;
 
 export function Scene({ room, alt, eager }: { room: Room; alt: string; eager?: boolean }) {
-  const photo = SITE.photos[room];
-  if (photo) return <img className="ph" src={photo} alt={alt} loading={eager ? 'eager' : 'lazy'} />;
-  return <svg className="scene" viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice" role="img" aria-label={`${alt} (illustration)`}
-    dangerouslySetInnerHTML={{ __html: art[room]() + '<rect width="1600" height="1000" fill="#0a1020" style="opacity:var(--dim)"/>' }} />;
+  return <Photo room={room} alt={alt} eager={eager}><svg className="scene" viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice" role="img" aria-label={`${alt} (illustration)`}
+    dangerouslySetInnerHTML={{ __html: art[LIKE[room] ?? room]!() + '<rect width="1600" height="1000" fill="#0a1020" style="opacity:var(--dim)"/>' }} /></Photo>;
 }

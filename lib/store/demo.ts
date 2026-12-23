@@ -1,3 +1,4 @@
+import { shrink } from '../image.ts';
 import { add, overlaps, quote, today } from '../pricing.ts';
 import { SITE } from '../site.ts';
 import type { Booking, Channel, Settings, Status } from '../types.ts';
@@ -68,4 +69,10 @@ export const demoStore: Store = {
     d.channels.push({ id: uid(), name, kind: 'calendar', note: '', fee: null, live: false, listing_url: '', import_url: '', export_key: uid(), last_sync: null, last_error: '', sort: d.channels.length }); save();
   },
   async sync() { throw new Error('Calendar sync starts once Supabase is connected.'); },
+  async notify() { return false; },
+  async assist() { throw new Error('AI help starts once Supabase and an Anthropic key are connected.'); },
+  async uploadPhoto(_, file) { // small, so a few fit in this browser's storage
+    const b = await shrink(file, 900);
+    return new Promise(ok => { const r = new FileReader(); r.onload = () => ok(String(r.result)); r.readAsDataURL(b); });
+  },
 };

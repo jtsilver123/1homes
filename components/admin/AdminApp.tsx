@@ -3,17 +3,19 @@ import Link from 'next/link';
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
 import { errorText } from '@/lib/format';
 import { today } from '@/lib/pricing';
-import { SITE } from '@/lib/site';
+import { homeOf } from '@/lib/site';
 import { store } from '@/lib/store';
 import type { Booking, Channel, Settings } from '@/lib/types';
+import { Assistant } from './Assistant';
 import { Bookings } from './Bookings';
 import { Calendar } from './Calendar';
 import { Channels } from './Channels';
 import { EditStay } from './EditStay';
+import { Home } from './Home';
 import { Rates } from './Rates';
 import type { Draft, Say, ViewProps } from './shared';
 
-const TABS = { Bookings, Calendar, Channels, Rates };
+const TABS = { Bookings, Calendar, Channels, Rates, Home, Assistant };
 interface Data { bookings: Booking[]; channels: Channel[]; settings: Settings }
 
 export function AdminApp() {
@@ -39,10 +41,10 @@ export function AdminApp() {
   const View = TABS[tab], toast = note && <div id="msg" role="status" className={note.bad ? 'err' : ''}>{note.text}{note.undo && <button onClick={note.undo}>Undo</button>}</div>;
   const now = today(), waiting = data.bookings.filter(b => b.status === 'conflict' || (b.status === 'request' && b.checkin >= now)).length;
   return <>
-    <header className="ab"><b>{SITE.name}</b>{store.demo && <span>Demo with sample bookings</span>}<Link href="/">View site</Link>{!store.demo && <button className="q" onClick={async () => { await store.signOut(); setData(undefined); setState('out'); }}>Sign out</button>}</header>
+    <header className="ab"><b>{homeOf(data.settings).name}</b>{store.demo && <span>Demo with sample bookings</span>}<Link href="/">View site</Link>{!store.demo && <button className="q" onClick={async () => { await store.signOut(); setData(undefined); setState('out'); }}>Sign out</button>}</header>
     <nav className="tabs">{(Object.keys(TABS) as (keyof typeof TABS)[]).map(t => <button key={t} aria-current={t === tab} onClick={() => { setTab(t); scrollTo(0, 0); }}>{t}{t === 'Bookings' && waiting > 0 && <span className="count" aria-label={`${waiting} waiting`}>{waiting}</span>}</button>)}</nav>
     <main className="am"><View {...data} edit={setDraft} say={say} act={act} /></main>
-    {draft && <EditStay key={draft.id ?? 'new'} b={draft} channels={data.channels} toast={toast} say={say} saved={reload} close={() => setDraft(undefined)} />}
+    {draft && <EditStay key={draft.id ?? 'new'} b={draft} channels={data.channels} home={homeOf(data.settings).name} toast={toast} say={say} saved={reload} close={() => setDraft(undefined)} />}
     {!draft && toast}
   </>;
 }

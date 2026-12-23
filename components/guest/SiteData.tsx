@@ -9,12 +9,12 @@ const Context = createContext<Value | null>(null);
 export const useSiteData = () => useContext(Context)!;
 
 /** Live rates, terms and taken dates, shared by the calendar and the text around it. */
-export function SiteDataProvider({ children }: { children: ReactNode }) {
-  const [data, setData] = useState<SiteData>({ settings: SITE.demo, blocks: [] }), [status, setStatus] = useState<Value['status']>('loading');
+export function SiteDataProvider({ initial, children }: { initial?: SiteData; children: ReactNode }) {
+  const [data, setData] = useState<SiteData>(initial ?? { settings: SITE.demo, blocks: [] }), [status, setStatus] = useState<Value['status']>(initial ? 'ready' : 'loading');
   const refresh = useCallback(async () => {
     try { setData(await store.getSite()); setStatus('ready'); } catch { setStatus('failed'); }
   }, []);
-  useEffect(() => { refresh(); }, [refresh]);
+  useEffect(() => { if (!initial) refresh(); }, [initial, refresh]);
   return <Context value={{ ...data, status, refresh }}>{children}</Context>;
 }
 

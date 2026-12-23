@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react';
 import { usd } from '@/lib/format';
 import { exportUrl, store } from '@/lib/store';
 import type { Channel, ChannelInput } from '@/lib/types';
+import { GENERAL, GUIDES } from './guides';
 import { Badge, type ViewProps } from './shared';
 
 export function Channels({ channels, settings, act, say }: ViewProps) {
@@ -28,7 +29,7 @@ export function Channels({ channels, settings, act, say }: ViewProps) {
 }
 
 function ChannelCard({ c, example, act, say }: { c: Channel; example: number } & Pick<ViewProps, 'act' | 'say'>) {
-  const link = exportUrl(c);
+  const link = exportUrl(c), guide = GUIDES[c.name] ?? GENERAL;
   const save = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     const d = new FormData(e.currentTarget), fee = String(d.get('fee'));
@@ -41,7 +42,15 @@ function ChannelCard({ c, example, act, say }: { c: Channel; example: number } &
     <div className="hd"><h3><Badge name={c.name} /></h3><label className="sw"><input type="checkbox" name="live" key={String(c.live)} defaultChecked={c.live} onChange={e => e.currentTarget.form!.requestSubmit()} />{c.kind === 'manual' ? 'Using it' : 'Open for booking'}</label></div>
     {c.note && <p style={{ marginBottom: 12 }}>{c.note}</p>}
     <p>{c.fee == null ? 'Add the fee to see what you keep.' : `On a 5-night ${usd(example)} stay, the platform takes ${usd(example * c.fee / 100)} and you keep ${usd(example * (1 - c.fee / 100))}.`}</p>
-    <details open={!!(c.import_url || c.last_error)}><summary style={{ cursor: 'pointer', padding: '12px 0' }}>Fee and links</summary>
+    {c.kind === 'calendar' && <p className="small">{c.import_url ? 'Calendar connected' : 'Calendar not connected yet'}{c.live ? '' : '. Switched off, so it sees every date as taken'}</p>}
+    <details open={!!(c.import_url || c.last_error)}><summary>{c.kind === 'calendar' ? 'Connect the calendar, fee and links' : 'Fee and link'}</summary>
+      {c.kind === 'calendar' && <ol className="how">
+        <li>List the home on {c.name}. The Home page here has text you can paste.</li>
+        <li>{guide.theirs} Paste it below as their calendar link, then save.</li>
+        <li>Copy your calendar link below. {guide.ours}</li>
+        <li>Switch on Open for booking above, then choose Sync now.</li>
+        {guide.note && <li>{guide.note}</li>}
+      </ol>}
       <div className="f"><label>Fee, %<input name="fee" type="number" min="0" max="100" step="0.01" defaultValue={c.fee ?? ''} placeholder="Add the fee" /></label><label>Listing link<input name="listing_url" type="url" defaultValue={c.listing_url} /></label></div>
       {c.kind === 'calendar' ? <>
         <div className="f" style={{ marginTop: 14 }}><label>Their calendar link (iCal)<input name="import_url" type="url" defaultValue={c.import_url} placeholder="https://" /></label><label>Your calendar link, to paste there<input readOnly value={link} /></label></div>

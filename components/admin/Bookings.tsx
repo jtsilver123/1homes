@@ -1,12 +1,12 @@
 import { add, nights, today } from '@/lib/pricing';
-import { fmt, usd } from '@/lib/format';
+import { errorText, fmt, usd } from '@/lib/format';
 import { store } from '@/lib/store';
 import type { Booking, Channel, Status } from '@/lib/types';
 import { Badge, Row, active, dates, feeOf, sourceOf, type ViewProps } from './shared';
 
 const sum = (l: Booking[], f: (b: Booking) => number) => l.reduce((n, b) => n + f(b), 0);
 
-export function Bookings({ bookings, channels, edit, act }: ViewProps) {
+export function Bookings({ bookings, channels, edit, act, say }: ViewProps) {
   const t = today(), e90 = add(t, 90);
   const up = bookings.filter(b => active(b) && b.checkout >= t);
   const requests = bookings.filter(b => b.status === 'request' && b.checkin >= t);
@@ -15,9 +15,14 @@ export function Bookings({ bookings, channels, edit, act }: ViewProps) {
   const booked = sum(sold, b => Math.max(0, nights(b.checkin < t ? t : b.checkin, b.checkout > e90 ? e90 : b.checkout)));
   const rest = bookings.filter(b => !up.includes(b) && !requests.includes(b) && !clashes.includes(b)).reverse();
   const set = async (b: Booking, status: Status) => {
-    const ok = await act(() => store.update(b.id, { status }), status === 'confirmed' ? 'Approved. The dates are blocked; now email the guest.' : status === 'declined' && b.status === 'request' ? `Declined ${b.name}. Let them know by email.` : 'Dismissed',
+    const ok = await act(() => store.update(b.id, { status }), status === 'confirmed' ? 'Approved. The dates are blocked.' : status === 'declined' && b.status === 'request' ? `Declined ${b.name}. Let them know by email.` : 'Dismissed',
       status === 'declined' ? () => store.update(b.id, { status: b.status }) : undefined);
-    if (ok && status === 'confirmed') edit({ ...b, status });
+    if (!ok || status !== 'confirmed') return;
+    let problem = '';
+    try { if (await store.notify(b.id)) { say(`Approved. ${b.name} has a confirmation email.`); return; } } catch (e) { problem = errorText(e); }
+    // Not sent: open the stay, where the owner can email the guest themselves.
+    edit({ ...b, status });
+    say(problem ? `Approved, but the guest was not emailed. ${problem}` : 'Approved. The dates are blocked; now email the guest.', !!problem);
   };
   return <>
     <div className="st">

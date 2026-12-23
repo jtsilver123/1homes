@@ -1,7 +1,9 @@
 'use client';
 import { useEffect, useState } from 'react';
+import { useHome } from './HomeInfo';
 
-export function Header({ name }: { name: string }) {
+export function Header() {
+  const { name } = useHome();
   const [solid, setSolid] = useState(false);
   useEffect(() => {
     const f = () => setSolid(scrollY > 80);
