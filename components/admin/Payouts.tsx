@@ -33,7 +33,7 @@ export function Payouts({ home, me, mine, main, bookings, payouts, act, say, rel
       <dl className={fee ? '' : 'three'}>
         <div><dt>Guest paid</dt><dd>{usd(r.p?.gross ?? r.b.card_paid)}</dd></div>
         <div><dt>Card fee</dt><dd>{r.p ? '− ' + usd(r.p.card_fee) : <span className="small">{r.state === 'closed' ? 'None yet' : 'Taken at payout'}</span>}</dd></div>
-        {fee && <div><dt>Our fee</dt><dd>{r.p ? '− ' + usd(r.p.our_fee) : r.state === 'closed' ? <span className="small">None yet</span> : '− ' + usd(r.ours - cover(r.b))}{(r.p?.credit ?? cover(r.b)) > 0 && <span className="small">{r.p ? '' : 'about '}{usd(Number(r.p?.credit ?? cover(r.b)))} covered by credit</span>}</dd></div>}
+        {fee && <div><dt>Our fee</dt><dd>{r.p ? '− ' + usd(r.p.our_fee) : r.state === 'closed' ? <span className="small">None yet</span> : '− ' + usd(r.ours - cover(r.b))}{(r.p?.credit ?? cover(r.b)) > 0 && <><br /><span className="small">{r.p ? '' : 'about '}{usd(Number(r.p?.credit ?? cover(r.b)))} covered by credit</span></>}</dd></div>}
         <div className="net"><dt>{who}</dt><dd>{r.p ? usd(r.p.net) : r.state === 'closed' ? <span className="small">Nothing yet</span> : <>{usd(r.b.card_paid - r.ours + cover(r.b))}<span className="small">less the card fee</span></>}</dd></div>
       </dl>
       {Number(r.b.advisor_fee) > 0 && <p className="small">{r.b.advisor_paid ? `The ${usd(Number(r.b.advisor_fee))} commission to ${r.b.advisor?.name} is marked as paid.` : `${mine ? 'You pay' : 'The owner pays'} ${r.b.advisor?.name} a ${usd(Number(r.b.advisor_fee))} commission after the stay. It is not taken off here.`}</p>}

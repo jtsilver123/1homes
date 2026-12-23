@@ -13,6 +13,8 @@ let mem: Data | undefined;
 /** Who is looking at the preview: us, an owner who is not a Superadmin, or nobody signed in. */
 const YOU = 'you@example.com', AS = 'homes-demo-as';
 let as: string | undefined;
+/** Who signed out last here, so signing in again is the same person. */
+const last = () => { try { return localStorage.getItem(`${AS}-last`) ?? 'team'; } catch { return 'team'; } };
 export const looking = () => { if (!as) { try { as = localStorage.getItem(AS) ?? undefined; } catch {} } return as ?? 'team'; };
 export const look = (who: string) => { as = who; try { localStorage.setItem(AS, who); } catch {} if (typeof window !== 'undefined') dispatchEvent(new Event(AS)); };
 const uid = () => crypto.randomUUID?.() ?? 'x' + Math.random().toString(36).slice(2) + Date.now();
@@ -62,7 +64,8 @@ function seed(): Data {
 
 const load = (): Data => {
   if (!mem) { try { mem = JSON.parse(localStorage.getItem(KEY) ?? 'null') ?? undefined; } catch {} }
-  mem ??= seed(); mem.credits ??= []; mem.terms ??= null; // a preview saved before these existed
+  if (!mem) { mem = seed(); save(); }
+  mem.credits ??= []; mem.terms ??= null; // a preview saved before these existed
   return mem;
 };
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(mem)); } catch {} };
@@ -128,7 +131,7 @@ export const demoStore: Store = {
   async applications() { return structuredClone(load().applications); },
   async clearApplication(id) { const d = load(); d.applications = d.applications.filter(a => a.id !== id); save(); },
   async me() { const who = looking(); return who === 'out' ? null : { email: YOU, team: who === 'team' }; },
-  async signInWithGoogle() { look('team'); }, async emailLink() { look('team'); }, async signOut() { look('out'); },
+  async signInWithGoogle() { look(last()); }, async emailLink() { look(last()); }, async signOut() { try { localStorage.setItem(`${AS}-last`, looking()); } catch {} look('out'); },
   async homes() { const d = load(); return structuredClone(looking() === 'team' ? d.homes : d.homes.filter(h => d.owners.some(o => o.home === h.id && o.email === YOU))); },
   async saveHome(id, p) {
     const d = load();
