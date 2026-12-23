@@ -140,7 +140,10 @@ test('open weeks: free dates only, and gaps too short to book say so', () => {
   const list = openWeeks(SAMPLE, [b('2027-02-01', '2027-02-08'), b('2027-02-15', '2027-03-01'), b('2027-03-03', '2027-04-20', { status: 'request' }), b('2027-04-25', '2027-06-01')], [], now);
   assert.deepEqual(list.map(o => [o.from, o.to, o.nights, o.short]), [['2027-02-08', '2027-02-15', 7, false], ['2027-03-01', '2027-03-03', 2, true], ['2027-04-20', '2027-04-25', 5, false]]);
   assert.equal(list[0].rate, 1950); assert.equal(list[0].why, 'Presidents’ week'); assert.equal(list[2].why, 'whale season');
-  assert.equal(openWeeks(SAMPLE, [], ['open:2027-02-04'], now).length, 0);
+  // An empty calendar is one stretch at more than one rate, and leaving it open lasts past tomorrow.
+  const [whole] = openWeeks(SAMPLE, [], [], '2026-12-22'); assert.deepEqual([whole.key, whole.rate, whole.top], ['open:all', 1950, 3200]);
+  assert.equal(openWeeks(SAMPLE, [], ['open:all'], '2026-12-29').length, 0); assert.equal(openWeeks(SAMPLE, [], ['open:all', 'open:to:2027-02-15'], now).length, 0);
+  assert.equal(openWeeks(SAMPLE, [b('2027-02-15', '2027-06-01')], ['open:to:2027-02-15'], add(now, 2)).length, 0);
   assert.equal(openWeeks(SAMPLE, [b('2027-02-01', '2027-05-10', { status: 'hold', hold_until: '2020-01-01T00:00:00Z' })], [], now).length, 1);
 });
 

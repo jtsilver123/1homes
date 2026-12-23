@@ -8,7 +8,7 @@ type Stay = Pick<Booking, 'status' | 'checkin' | 'checkout' | 'hold_until' | 'gi
 export const lapsed = (b: Pick<Booking, 'status' | 'hold_until'>) => b.status === 'hold' && !!b.hold_until && Date.parse(b.hold_until) < Date.now();
 export interface Advice { key: string; name: string; from: number; to: number; why: string; when: [string, string] | null; settings: Settings }
 /** `short`: fewer nights than the home's minimum, so no guest can book it. */
-export interface Open { key: string; from: string; to: string; nights: number; rate: number; short: boolean; why: string }
+export interface Open { key: string; from: string; to: string; nights: number; /** The lowest and highest night in it. */ rate: number; top: number; short: boolean; why: string }
 
 /** Weeks when travel to Cabo usually changes. `by` is our own starting point, not a market figure. */
 const EVENTS: { name: string; from: string; to: string; by: number; min: number; why: string }[] = [
@@ -59,14 +59,17 @@ export const matching = (rate: number, home: Pick<HomeRow, 'direct_pct' | 'chann
 const ALSO: Record<string, string> = { 'Humpback whales': 'whale season', 'Marlin season': 'marlin season' };
 /** Free dates over the next three months, from three days out. Dates someone has asked for are left out. */
 export function openWeeks(S: Settings, bookings: Stay[], hushed: string[], now: string, days = 90): Open[] {
-  const taken = bookings.filter(b => ['confirmed', 'blocked', 'hold', 'request'].includes(b.status) && !lapsed(b)), last = add(now, days), out: Open[] = [];
-  for (let d = add(now, 3); d < last;) {
+  const first = add(now, 3), taken = bookings.filter(b => ['confirmed', 'blocked', 'hold', 'request'].includes(b.status) && !lapsed(b)), last = add(now, days), out: Open[] = [];
+  for (let d = first; d < last;) {
     if (covers(taken, d)) { d = add(d, 1); continue; }
     const from = d; while (d < last && !covers(taken, d)) d = add(d, 1);
     const n = nights(from, d), min = Math.max(S.minNights, season(S, from)?.minNights ?? 0), short = n < min, m = Number(from.slice(5, 7));
     if (n < 2 || (short && d >= last)) continue;
     const event = EVENTS.find(e => e.by > 0 && [from, add(d, -1)].some(x => inside(e, x))), sea = YEAR.find(y => m >= y.from && m <= y.to && ALSO[y.name]);
-    out.push({ key: `open:${from}`, from, to: d, nights: n, rate: season(S, from)?.rate ?? S.baseRate, short, why: event ? event.name : sea ? ALSO[sea.name] : '' });
+    const rates = Array.from({ length: n }, (_, i) => season(S, add(from, i))?.rate ?? S.baseRate);
+    // Named by an end that stays put as the days pass, so what an owner leaves open stays left until a stay changes it.
+    const key = d < last ? `open:to:${d}` : from > first ? `open:from:${from}` : 'open:all';
+    out.push({ key, from, to: d, nights: n, rate: Math.min(...rates), top: Math.max(...rates), short, why: event ? event.name : sea ? ALSO[sea.name] : '' });
   }
   return out.filter(o => !hushed.includes(o.key));
 }

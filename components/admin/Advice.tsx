@@ -24,10 +24,10 @@ export function OpenWeeks(p: ViewProps) {
   const [hushed, hush] = useHushed(p), [all, setAll] = useState(false), { mine } = p, list = hushed && p.home.status === 'live' ? openWeeks(p.settings, p.bookings, hushed, today()) : [];
   if (!list.length) return null;
   return <><h2>Still open</h2><p className="lead">Free dates over the next three months.</p>{(all ? list : list.slice(0, 3)).map(o => <article className="card open" key={o.key}>
-    <div><h3>{span(o.from, o.to)}</h3><p>{o.short ? `${o.nights} nights, fewer than your minimum stay, so guests cannot book them.` : `${o.nights} nights at ${usd(o.rate)}${o.why ? `, and it’s ${o.why}` : ''}.`}</p></div>
+    <div><h3>{span(o.from, o.to)}</h3><p>{o.short ? `${o.nights} nights, fewer than your minimum stay, so guests cannot book them.` : `${o.nights} nights at ${usd(o.rate)}${o.top > o.rate ? ` to ${usd(o.top)}` : ''}${o.why ? o.nights > 14 ? `, including ${o.why}` : `, and it’s ${o.why}` : ''}.`}</p></div>
     <div className="acts">{!o.short && <button className="ghost" onClick={() => p.invite({ in: o.from, out: o.nights > 7 ? add(o.from, 7) : o.to })}>Invite or gift</button>}
       {mine && <button className="ghost" onClick={() => p.edit({ status: 'blocked', name: OWNER_STAY, checkin: o.from, checkout: o.nights > 7 ? add(o.from, 7) : o.to })}>Go ourselves</button>}
-      <button className="ghost" onClick={() => p.go('Rates')}>Look at the rate</button><button className="link" aria-label={`Leave ${span(o.from, o.to)} open`} onClick={() => hush(o.key, o.from)}>Leave it</button></div>
+      <button className="ghost" onClick={() => p.go('Rates')}>Look at the rate</button><button className="link" aria-label={`Leave ${span(o.from, o.to)} open`} onClick={() => hush(o.key, o.to)}>Leave it</button></div>
   </article>)}{list.length > 3 && !all && <button className="link" onClick={() => setAll(true)}>See all {list.length}</button>}</>;
 }
 
