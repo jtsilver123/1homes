@@ -16,16 +16,25 @@ function Day({ label, value, set }: { label: string; value: string; set(v: strin
 }
 
 /** The form starts again whenever saved rates change, so it always shows what guests see. */
-export const Rates = (p: ViewProps) => { const { home: _, ...rates } = p.settings; return <>{p.home.status === 'live' && <RateHelp {...p} />}<Form key={JSON.stringify(rates)} {...p} /></>; };
+export function Rates(p: ViewProps) {
+  const { home: _, ...rates } = p.settings, key = JSON.stringify(rates), [dirty, setDirty] = useState('');
+  return <><Form key={key} {...p} dirty={dirty === key} touch={() => setDirty(key)} />{p.home.status === 'live' && <RateHelp {...p} dirty={dirty === key} />}</>;
+}
 
-function Form({ me, home, settings: S, act }: ViewProps) {
-  const nextId = useRef(S.seasons.length);
+function Form({ me, home, settings: S, act, dirty, touch }: ViewProps & { dirty: boolean; touch(): void }) {
+  const [out, setOut] = useState<{ i: number; x: { id: number; s: Season } }>(), [ask, setAsk] = useState(''), sure = useRef('');
+  const nextId = useRef(S.seasons.length), form = useRef<HTMLFormElement>(null);
   const [seasons, setSeasons] = useState<{ id: number; s: Season; fresh?: boolean }[]>(() => S.seasons.map((s, id) => ({ id, s })));
   const put = (id: number, s: Partial<Season>) => setSeasons(l => l.map(x => x.id === id ? { ...x, s: { ...x.s, ...s } } : x));
   const up = (i: number) => setSeasons(l => l.map((x, n) => n === i - 1 ? l[i] : n === i ? l[i - 1] : x));
   const save = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     const d = new FormData(e.currentTarget), text = (k: string) => String(d.get(k)), num = (k: string) => +text(k);
+    // A slip of the finger, such as 150 for 1500, is asked about once.
+    const pairs: [string, number, number][] = [['Your usual price', S.baseRate, num('baseRate')], ...seasons.flatMap(({ s }) => { const was = S.seasons.find(x => x.name === s.name.trim()); return was ? [[s.name, was.rate, s.rate] as [string, number, number]] : []; })];
+    const odd = S.sample ? undefined : pairs.find(([, a, b]) => b < a / 2 || b > a * 2), q = odd ? `${odd[0]} goes from ${usd(odd[1])} to ${usd(odd[2])} a night. Is that right?` : '';
+    if (q && sure.current !== q) { setAsk(q); return; }
+    setAsk(''); setOut(undefined);
     act(() => saveData(home.id, now => ({
       ...now,
       baseRate: num('baseRate'), cleaningFee: num('cleaningFee'), taxRate: +(num('taxRate') / 100).toFixed(6),
@@ -36,10 +45,10 @@ function Form({ me, home, settings: S, act }: ViewProps) {
   };
   const num = (name: string, label: string, value: number, step = 1, min = 0) => <label>{label}<input name={name} type="number" min={min} step={step} defaultValue={value} required /></label>;
   // A closed season with something missing is opened, so the browser can point at it.
-  return <form onSubmit={save} onInvalidCapture={e => { const d = (e.target as HTMLElement).closest('details'); if (d) d.open = true; }}>
+  return <form ref={form} onSubmit={save} onChange={() => { touch(); setAsk(''); }} onInvalidCapture={e => { const d = (e.target as HTMLElement).closest('details'); if (d) d.open = true; }}>
     <h2>Rates</h2>
     <div className="card"><div className="f">
-      {num('baseRate', 'Usual rate a night, $', S.baseRate)}{num('cleaningFee', 'Cleaning, $', S.cleaningFee)}{num('taxRate', 'Tax, %', +(S.taxRate * 100).toFixed(4), 0.01)}
+      {num('baseRate', 'Usual price a night, $', S.baseRate, 1, 1)}{num('cleaningFee', 'Cleaning, $', S.cleaningFee)}{num('taxRate', 'Tax, %', +(S.taxRate * 100).toFixed(4), 0.01)}
       {num('minNights', 'Minimum nights', S.minNights, 1, 1)}{num('maxGuests', 'Most guests', S.maxGuests, 1, 1)}{num('maxAdvanceDays', 'How many days ahead guests can book', S.maxAdvanceDays)}
     </div></div>
     <h2>Seasons</h2>
@@ -48,9 +57,10 @@ function Form({ me, home, settings: S, act }: ViewProps) {
         <summary><b>{s.name || 'New season'}</b><span>{said(s.from)} to {said(s.to)}</span><span>{usd(s.rate)} a night</span>{over.length > 0 && <span className="small">Overlaps {over.join(' and ')}, which comes first on shared days.</span>}</summary>
         <div className="f"><label>Name<input required maxLength={40} pattern=".*\S.*" value={s.name} onChange={e => put(id, { name: e.target.value })} /></label><Day label="From" value={s.from} set={from => put(id, { from })} /><Day label="To" value={s.to} set={to => put(id, { to })} />
           <label>Night, $<input type="number" min="1" required value={s.rate || ''} onChange={e => put(id, { rate: +e.target.value })} /></label><label>Minimum nights<input type="number" min="1" required value={s.minNights || ''} onChange={e => put(id, { minNights: +e.target.value })} /></label></div>
-        <div className="acts">{over.length > 0 && <button type="button" className="ghost" onClick={() => up(i)}>Move up</button>}<button type="button" className="link" onClick={() => setSeasons(l => l.filter(x => x.id !== id))}>Remove this season</button></div>
+        <div className="acts">{over.length > 0 && <button type="button" className="ghost" onClick={() => up(i)}>Move up</button>}<button type="button" className="link" onClick={() => { setOut({ i, x: { id, s } }); setSeasons(l => l.filter(x => x.id !== id)); touch(); }}>Remove this season</button></div>
       </details>; })}
-      <button type="button" className="ghost" onClick={() => { const id = nextId.current++; setSeasons(l => [...l, { id, fresh: true, s: { name: '', from: '12-20', to: '01-04', rate: S.baseRate, minNights: S.minNights } }]); }}>Add a season</button>
+      {out && <p role="status">{out.x.s.name || 'That season'} goes when you press Save. <button type="button" className="link" onClick={() => { setSeasons(l => [...l.slice(0, out.i), out.x, ...l.slice(out.i)]); setOut(undefined); }}>Put it back</button></p>}
+      <button type="button" className="ghost" onClick={() => { touch(); const id = nextId.current++; setSeasons(l => [...l, { id, fresh: true, s: { name: '', from: '12-20', to: '01-04', rate: S.baseRate, minNights: S.minNights } }]); }}>Add a season</button>
     </div>
     <h2>Booking</h2>
     <div className="card f" style={{ gridTemplateColumns: '1fr' }}>
@@ -62,6 +72,7 @@ function Form({ me, home, settings: S, act }: ViewProps) {
         : <p className="small">{S.instantBook ? 'Guests pay online when they book, without waiting for approval.' : 'Guests ask first, and you approve each stay.'} Ask a Superadmin to change this.</p>}
       <label className="sw"><input type="checkbox" name="real" defaultChecked={!S.sample} />These rates are real, and guests can book at them</label>
     </div>
-    <div className="savebar on"><button>Save rates</button></div>
+    {ask && <div className="ask" role="alert"><p>{ask}</p><div className="acts"><button type="button" onClick={() => { sure.current = ask; form.current?.requestSubmit(); }}>Yes, save it</button><button type="button" className="ghost" onClick={() => setAsk('')}>Let me change it</button></div></div>}
+    <div className="savebar on"><button>Save rates</button><span className="small" role="status">{dirty ? 'You have changes to save' : ''}</span></div>
   </form>;
 }

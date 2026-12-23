@@ -49,12 +49,15 @@ export function OpenWeeks(p: ViewProps) {
 }
 
 /** Suggested rates, and what to list elsewhere. Nothing changes until the owner says so. */
-export function RateHelp(p: ViewProps) {
+export function RateHelp({ dirty, ...p }: ViewProps & { dirty: boolean }) {
   const { settings: S, home, channels, bookings, act, mine } = p, [hushed, hush] = useHushed(p), now = today(), list = hushed ? rateAdvice(S, bookings, hushed, now) : [];
   const [at, setAt] = useState(-1), rate = at < 0 ? S.baseRate : S.seasons[at]?.rate ?? S.baseRate, { keep, list: sites } = matching(rate, home, channels);
   const use = async (a: typeof list[number]) => {
-    const set = (from: typeof S) => () => saveData(home.id, x => ({ ...x, baseRate: from.baseRate, seasons: from.seasons }));
-    await act(set(a.settings), `${a.name} is now ${usd(a.to)} a night`, set(S));
+    if (dirty) { p.say('Save your changes above first, then use this rate.', true); return; }
+    // Worked out again on what is saved now, so only this one rate changes.
+    const ok = await act(() => saveData(home.id, x => { const n = rateAdvice(x, bookings, [], now).find(y => y.key === a.key && y.to === a.to); if (!n) throw new Error('Your rates changed since this was suggested. Please look again.'); return { ...x, baseRate: n.settings.baseRate, seasons: n.settings.seasons }; }),
+      `${a.name} is now ${usd(a.to)} a night`, () => saveData(home.id, x => ({ ...x, baseRate: S.baseRate, seasons: S.seasons })));
+    if (ok) hush(a.key, add(now, 60)); // so one good month does not raise it again and again
   };
   return <><h2>Suggested rates</h2>
     {list.map(a => <article className="card open" key={a.key}><div><h3>{a.name}{a.when && <span className="small"> {span(...a.when)}</span>}</h3><p>{a.why}</p></div>

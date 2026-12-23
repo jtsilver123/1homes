@@ -17,7 +17,7 @@ export function Payouts({ home, me, mine, main, bookings, payouts, act, say, rel
   const cover = (b: Booking) => covers.get(b.id) ?? 0;
   const to = mine ? 'your bank' : `the owner of ${homeOf(home.data).name}`;
   const pay = async (b: Booking) => { let sent: number | undefined; if (await act(async () => { await store.payOwner(b.id); sent = (await store.payouts(home.id)).find(p => p.booking === b.id)?.net; })) say(sent === undefined ? `Sent to ${to}.` : `${usd(Number(sent))} sent to ${to}.`); };
-  const status = ({ b, p, state }: typeof rows[number]) => (p || state === 'closed') && (b.status === 'cancelled' || b.status === 'declined') ? `${b.name || 'The guest'} paid and the stay was cancelled. ${me.team ? 'Refund them in Stripe if the terms say so.' : 'Ask us about their refund.'}${p ? mine ? ' You have already been paid.' : ' The owner has already been paid.' : ''}` : p ? `Paid on ${day(p.created_at)}` : state === 'soon' ? `We send this after the guest arrives on ${fmt(b.checkin)}` : state === 'ready' ? 'The guest has arrived. This is ready for us to send.' : state === 'bank' ? 'The guest has arrived. Connect the bank to be paid' : 'This stay is not confirmed, so no money is sent';
+  const status = ({ b, p, state }: typeof rows[number]) => (p || state === 'closed') && (b.status === 'cancelled' || b.status === 'declined') ? `${b.name || 'The guest'} paid and the stay was cancelled. ${me.team ? 'Refund them in Stripe if the terms say so.' : 'Ask us about their refund.'}${p ? mine ? ' You have already been paid.' : ' The owner has already been paid.' : ''}` : p ? `Paid on ${day(p.created_at)}` : state === 'soon' ? `We send this after the guest arrives on ${fmt(b.checkin)}` : state === 'ready' ? me.team ? 'The guest has arrived. This is ready to send.' : 'We send this to your bank. Nothing for you to do.' : state === 'bank' ? 'The guest has arrived. Connect the bank to be paid' : 'This stay is not confirmed, so no money is sent';
   return <>
     {main ? <Bank home={home} act={act} say={say} reload={reload} /> : <p className="lead" style={{ marginTop: 28 }}>{home.payouts_on ? 'The bank is connected. The main owner looks after it.' : 'The bank is not connected yet. The main owner can do that here.'}</p>}
     <div className={`st ${fee ? '' : 'three'}`}>
@@ -29,7 +29,7 @@ export function Payouts({ home, me, mine, main, bookings, payouts, act, say, rel
     <CreditCard {...credit} bookings={bookings} />
     <h2>Each stay</h2>
     {rows.length ? rows.map(r => <article className="card pay" key={r.b.id}>
-      <div className="hd"><h3><button className="link" onClick={() => edit(r.b)}>{r.b.name || 'Guest'}</button>, {dates(r.b)}</h3><Pill kind={r.state === 'paid' ? 'live' : r.state === 'ready' ? 'good' : r.state === 'closed' ? 'bad' : ''}>{WORD[r.state]}</Pill></div>
+      <div className="hd"><h3><button className="link" onClick={() => edit(r.b)}>{r.b.name || 'Guest'}</button>, {dates(r.b)}</h3><Pill kind={r.state === 'paid' ? 'live' : r.state === 'ready' ? 'good' : r.state === 'closed' ? 'bad' : ''}>{r.state === 'ready' && !me.team ? 'On its way' : WORD[r.state]}</Pill></div>
       <dl className={fee ? '' : 'three'}>
         <div><dt>Guest paid</dt><dd>{usd(r.p?.gross ?? r.b.card_paid)}</dd></div>
         <div><dt>Card fee</dt><dd>{r.p ? '− ' + usd(r.p.card_fee) : <span className="small">{r.state === 'closed' ? 'None yet' : 'Taken when we send it'}</span>}</dd></div>

@@ -95,7 +95,7 @@ test('an owner cannot save a rate of nothing, and two rates under one name are s
 
 test('credit set aside for a stay that fell through goes back', async () => {
   const w = await world(), a = await w.stay(10, 12), b = await w.stay(20, 22), take = async (x, n) => +(await w.svc('select take_credit($1, $2) r', [x.id, n]))[0].r;
-  await w.db.query(`insert into credits (home, amount) values ($1, 100)`, [w.home]);
+  await w.db.query(`insert into credits (home, amount, earned_at) values ($1, 100, now())`, [w.home]);
   assert.equal(await take(a, 80), 80);
   await w.db.query(`update bookings set status = 'cancelled' where id = $1`, [a.id]);
   assert.equal(await take(b, 90), 90);

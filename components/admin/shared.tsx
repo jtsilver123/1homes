@@ -79,7 +79,9 @@ export type PayState = 'paid' | 'soon' | 'ready' | 'bank' | 'closed';
 export const payState = (b: Booking, home: HomeRow, payouts: Payout[]): PayState => payouts.some(p => p.booking === b.id) ? 'paid'
   : b.status !== 'confirmed' ? 'closed' : b.checkin > today() ? 'soon' : home.payouts_on ? 'ready' : 'bank';
 
-export const dueCount = (d: Pick<Data, 'bookings' | 'tasks' | 'done'>) => dueNow(jobs(d.bookings, d.tasks, d.done), today()).length;
+/** Thanking a direct guest has its own card on Today, which ticks this job too. */
+export const thanked = (j: { task: { name: string }; booking: Booking }) => /^thank/i.test(j.task.name) && !j.booking.channel && !!j.booking.email && !j.booking.advisor?.name;
+export const dueCount = (d: Pick<Data, 'bookings' | 'tasks' | 'done'>) => dueNow(jobs(d.bookings, d.tasks, d.done), today()).filter(j => !thanked(j)).length;
 export const pickHome = (d: Data, id: string): Data => {
   const bookings = d.bookings.filter(b => b.home === id), ids = new Set(bookings.map(b => b.id));
   return { bookings, channels: d.channels.filter(c => c.home === id), tasks: d.tasks.filter(t => t.home === id), done: d.done.filter(x => ids.has(x.booking)), payouts: d.payouts.filter(p => p.home === id) };
@@ -94,10 +96,11 @@ export const Empty = ({ children }: { children: ReactNode }) => <p className="em
 
 /** A small button that asks once more before it acts. */
 export function Sure({ label, ask, yes, no = 'Keep', say, look = 'link', go }: { /** Its class. Empty makes it a main button. */ look?: string; label: string; ask?: string; yes: string; no?: string; say?: string; go(): unknown }) {
-  const [sure, setSure] = useState(false), [busy, setBusy] = useState(false), back = useRef(false);
+  const [sure, setSure] = useState(false), [busy, setBusy] = useState(false), back = useRef(false), at = useRef(0);
   const stop = () => { back.current = true; setSure(false); };
-  return sure ? <span className="acts sure" role="group" aria-label={ask ?? yes}>{ask && <span>{ask}</span>}<button type="button" autoFocus disabled={busy} onClick={async () => { setBusy(true); await go(); setBusy(false); setSure(false); }}>{busy ? 'One moment…' : yes}</button><button type="button" className="ghost" disabled={busy} onClick={stop}>{no}</button></span>
-    : <button type="button" className={look} aria-label={say} ref={b => { if (b && back.current) { back.current = false; b.focus(); } }} onClick={() => setSure(true)}>{label}</button>;
+  return sure ? <span className="acts sure" role="group" aria-label={ask ?? yes}>{ask && <span>{ask}</span>}<button type="button" autoFocus disabled={busy} onClick={async () => { if (Date.now() - at.current < 400) return; // the second half of a double tap
+    setBusy(true); await go(); setBusy(false); setSure(false); }}>{busy ? 'One moment…' : yes}</button><button type="button" className="ghost" disabled={busy} onClick={stop}>{no}</button></span>
+    : <button type="button" className={look} aria-label={say} ref={b => { if (b && back.current) { back.current = false; b.focus(); } }} onClick={() => { at.current = Date.now(); setSure(true); }}>{label}</button>;
 }
 
 /** "Platform $120, our fee $80", leaving out what is zero. */

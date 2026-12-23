@@ -13,11 +13,12 @@ type Act = Pick<ViewProps, 'act' | 'answered' | 'open'>;
 
 /** Owners who applied, and short notes from the owners' page. For us only. Shows nothing until there is one. */
 export function Applications({ act, answered, open: enter }: Act) {
-  const [notes, setNotes] = useState<Application[]>([]), [asked, setAsked] = useState<Asked[]>([]), [old, setOld] = useState(false);
-  const load = useCallback(async () => { await Promise.all([store.applications().then(l => setNotes(l.filter(a => !a.status || a.status === 'note')), () => {}), joining.list().then(setAsked, () => {})]); }, []);
+  const [notes, setNotes] = useState<Application[]>([]), [asked, setAsked] = useState<Asked[]>([]), [old, setOld] = useState(false), [bad, setBad] = useState(false);
+  const load = useCallback(async () => { try { const [n, a] = await Promise.all([store.applications(), joining.list()]); setNotes(n.filter(a => !a.status || a.status === 'note')); setAsked(a); setBad(false); } catch { setBad(true); } }, []);
   useEffect(() => { load(); }, [load]);
   const open = asked.filter(a => a.status === 'sent' || a.status === 'more'), done = asked.filter(a => a.status === 'approved' || a.status === 'declined');
   return <>
+    {bad && <p className="err" role="alert">Applications did not load. <button className="link" onClick={load}>Try again</button></p>}
     {!!open.length && <><h2 id="applications">Owners who applied</h2>{open.map(a => <Ask key={a.id} a={a} {...{ act, load, answered }} open={enter} />)}</>}
     {!!notes.length && <><h2 id={open.length ? undefined : 'applications'}>Notes from owners</h2>{notes.map(a => <article className="card" key={a.id}>
       <h3>{a.name}</h3><p>{WANTS[a.wants]}{a.place && `, ${a.place}`}</p>{a.note && <p>“{a.note}”</p>}

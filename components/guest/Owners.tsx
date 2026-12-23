@@ -8,6 +8,7 @@ import { store } from '@/lib/store';
 import type { SiteData } from '@/lib/types';
 import { Done } from './Done';
 import { Demo, Footer, Header, Photo } from './Frame';
+import { Savings } from './Savings';
 import { useSites } from './SiteData';
 import { Turnstile } from './Turnstile';
 
@@ -101,7 +102,7 @@ function Ask() {
 export function Owners({ sites }: { sites?: SiteData[] | null }) {
   const site = useSites(sites)[0], shots = site ? homeOf(site.settings).photos : [], shot = (re: RegExp, n: number) => shots.find(p => re.test(p.name)) ?? shots[n];
   return <>
-    <Demo /><Header clear={shots.length > 0} links={[['/', 'Book a stay'], ['#renting', 'Your home'], ['#community', 'Community']]} signin />
+    <Demo /><Header clear={shots.length > 0} links={[['/', 'Book a stay'], ['#renting', 'Your home'], ['#savings', 'What you keep'], ['#community', 'Community']]} signin />
     <main className="owners">
       <section className={`o-hero ${shots.length ? '' : 'o-bare'}`}><div className="o-art"><Photo shot={shot(/terrace/i, 0)} alt="" eager /></div><div className="o-say"><p className="where">For owners at {PROPERTIES.map(p => p.name).join(' and ')}</p><h1>Your home and your community, in one place</h1>
         <p>Know when to use your home and when to rent it. Rent it here, on Airbnb, on Vrbo, or all three. And get to know the other owners.</p><div className="o-acts"><Link className="btn" href="/join">Ask to join</Link><a className="btn ghost" href="#renting">See how it works</a></div></div></section>
@@ -111,6 +112,8 @@ export function Owners({ sites }: { sites?: SiteData[] | null }) {
       <section className="band o-one" id="renting"><div className="in"><div><h2>Stay, or rent?</h2><p className="g-lead">Go when it is quiet and rent when it is busy. Pick any dates and see what guests would bring you, with a quieter week nearby if there is one. Then hold the dates for yourself, or leave them open.</p></div><StayOrRent /></div></section>
 
       <section className="band o-one"><div className="in"><div><h2>Rent it here, there or both</h2><p className="g-lead">Guests can book with you directly on this site. Already on Airbnb or Vrbo? Keep them, and look after those stays here too. A stay booked in one place closes those nights in the others. We show you how to connect them, step by step.</p></div><OneCalendar /></div></section>
+
+      <Savings />
 
       <section className="band o-tools"><div className="in"><h2>Less to do, more to keep</h2>
         {TOOLS.map(([t, d, slip]) => <article key={t}><div><h3>{t}</h3><p>{d}</p></div>{slip}</article>)}

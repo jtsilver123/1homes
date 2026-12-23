@@ -32,9 +32,10 @@ const meet = (a: Booking, b: Booking) => a.checkin < b.checkout && b.checkin < a
 export function Asks({ bookings, channels, home, mine, edit, act, say }: ViewProps) {
   const requests = requestsOf(bookings), clashes = clashesOf(bookings), first = (b: Booking) => b.name.split(' ')[0] || 'the guest';
   const others = (b: Booking) => requests.filter(x => x !== b && meet(x, b));
-  const gone = (b: Booking) => bookings.find(x => active(x) && meet(x, b));
+  // Nights we kept for this very guest are not in their way.
+  const gone = (b: Booking) => bookings.find(x => x !== b && (active(x) || (x.status === 'conflict' && x.channel)) && !(x.held && x.invite && x.invite === b.invite) && meet(x, b));
   const set = async (b: Booking, status: Status) => {
-    const ok = await act(() => store.update(b.id, { status }), status === 'confirmed' ? 'Approved. The dates are theirs.' : b.status === 'request' ? `Declined ${b.name}.` : 'Done. This stay is off your calendar.',
+    const ok = await act(() => store.update(b.id, { status }, b.status), b.status === 'conflict' && status === 'confirmed' ? 'Kept. This stay is confirmed.' : status === 'confirmed' ? 'Approved. The dates are theirs.' : b.status === 'request' ? `Declined ${b.name}.` : 'Done. This stay is off your calendar.',
       b.status === 'conflict' ? () => store.update(b.id, { status: b.status }) : undefined);
     if (!ok || b.status === 'conflict') return;
     let problem = '';
@@ -46,12 +47,12 @@ export function Asks({ bookings, channels, home, mine, edit, act, say }: ViewPro
   };
   return <>
     {clashes.length > 0 && <><h2>Double booked</h2>{clashes.map(b => <div className="rq bad" key={b.id}>
-      <div><h3>{b.name || 'Guest'}, {dates(b)}</h3>From {sourceOf(b, channels)}. These nights were already taken, so only one can stay. Cancelled this one? Press the button. Keeping this one? Cancel the other first. Then press Open, Edit details, and set Status to Confirmed.</div>
-      <div><button className="ghost" onClick={() => edit(b)}>Open</button><button onClick={() => set(b, 'declined')}>I cancelled this one</button></div>
+      <div><h3>{b.name || 'Guest'}, {dates(b)}</h3>From {sourceOf(b, channels)}. {gone(b) ? `${gone(b)!.name || 'Another guest'} already has some of these nights, so only one can stay. Cancel one of them where it was booked, then come back here.` : 'Nothing else is on these nights now, so you can keep this stay.'}</div>
+      <div><button className="ghost" onClick={() => edit(b)}>Open</button><Sure label="I cancelled this one" look={gone(b) ? '' : 'ghost'} say={`I cancelled ${b.name || 'this stay'}`} ask="Take it off your calendar?" yes="Yes, take it off" no="Not yet" go={() => set(b, 'declined')} />{!gone(b) && <button onClick={() => set(b, 'confirmed')}>Keep this stay</button>}</div>
     </div>)}</>}
     {requests.length > 0 && <><h2>Waiting for your reply</h2>{requests.map(b => <div className="rq" key={b.id}>
       <div><h3>{b.name}, {dates(b)}</h3>{b.guests} guests, {usd(b.total)}{kept(b) !== Number(b.total) && `. ${mine ? 'You keep' : 'Owner keeps'} ${usd(kept(b))}`}{b.message && <><br /><span className="small">“{b.message}”</span></>}{b.advisor?.name && <><br /><span className="small">Through {b.advisor.name}, {b.advisor.agency}{advisorFee(b) > 0 && `. Commission ${usd(advisorFee(b))}`}</span></>}{gone(b) ? <><br /><b className="small err">These dates are now taken, so it can only be declined.</b></> : others(b).length > 0 && <><br /><b className="small">Overlaps with {others(b).map(x => `${first(x)}’s request`).join(' and ')}. You can approve only one.</b></>}</div>
-      <div><button className="ghost" onClick={() => edit(b)}>Open</button><Sure label="Decline" look="ghost" say={`Decline ${b.name}`} ask={`Decline and email ${first(b)}?`} yes="Decline" no="Not yet" go={() => set(b, 'declined')} />{!gone(b) && <Sure label="Approve" look="" say={`Approve ${b.name}`} ask={`Approve and email ${first(b)}?`} yes="Approve" no="Not yet" go={() => set(b, 'confirmed')} />}</div>
+      <div><button className="ghost" onClick={() => edit(b)}>Open</button><Sure label="Decline" look="ghost" say={`Decline ${b.name}`} ask={`Decline and email ${first(b)}?`} yes="Yes, decline" no="Not yet" go={() => set(b, 'declined')} />{!gone(b) && <Sure label="Approve" look="" say={`Approve ${b.name}`} ask={`Approve and email ${first(b)}?`} yes="Yes, approve" no="Not yet" go={() => set(b, 'confirmed')} />}</div>
     </div>)}</>}
   </>;
 }

@@ -11,7 +11,7 @@ import { Demo, Header, Note, Photo } from './Frame';
 /** A personal invitation: a guest to book direct, or an owner to bring their home here. */
 export function Invitation({ id }: { id: string }) {
   const [i, setI] = useState<OpenInvite | null>(), [error, setError] = useState('');
-  useEffect(() => { store.openInvite(id).then(x => { if (x) { invited.set(id); invited.keep(x.kind === 'guest' && x.checkin && x.checkout ? { home: x.slug, in: x.checkin, out: x.checkout, from: x.sender, until: x.held, rate: x.rate && Number(x.rate) } : null); } setI(x); }, e => setError(errorText(e))); }, [id]);
+  useEffect(() => { store.openInvite(id, new URLSearchParams(location.search).has('look')).then(x => { if (x) { invited.set(id); invited.keep(x.kind === 'guest' && x.checkin && x.checkout ? { home: x.slug, in: x.checkin, out: x.checkout, from: x.sender, until: x.held, rate: x.rate && Number(x.rate) } : null); } setI(x); }, e => setError(errorText(e))); }, [id]);
   if (error) return <Note title="Your invitation did not load"><p>{error} Refreshing the page may help.</p></Note>;
   if (i === undefined) return <><Demo /><Header /><main className="wait" aria-busy="true"><p className="vh" role="status">Opening your invitation</p></main></>;
   if (!i) return <Note title="This invitation has ended"><p>Ask the person who sent it for a new one. You are still welcome to look around.</p><Link className="btn" href="/">See the site</Link></Note>;

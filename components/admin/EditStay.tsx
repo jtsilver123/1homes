@@ -20,7 +20,7 @@ export function EditStay({ b, channels, home: at, mine, me, jobs, toast, say, re
   useEffect(() => { const d = ref.current!; if (!d.open) { d.showModal(); if (b.id) title.current?.focus(); } }, [b.id]);
 
   const [ask, setAsk] = useState<{ text: string; yes: string; no: string }>(), form = useRef<HTMLFormElement>(null), sure = useRef(''), typed = useRef(false), [leaving, setLeaving] = useState(false);
-  const team = me.team, card = Number(b.card_paid ?? 0);
+  const shut = b.status === 'blocked', team = me.team, card = Number(b.card_paid ?? 0);
   const save = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     const d = new FormData(e.currentTarget), t = (k: string) => String(d.get(k) ?? '');
@@ -32,16 +32,24 @@ export function EditStay({ b, channels, home: at, mine, me, jobs, toast, say, re
       channel: fixed ? b.channel ?? null : channel || null,
     };
     // Things that are easy to do by mistake are asked about once.
-    const off = n.status === 'cancelled' || n.status === 'declined', q = card > 0 && off && b.status !== n.status ? { text: `${b.name || 'The guest'} paid ${usd(card)} here. This does not send it back. ${team ? 'Refund them in Stripe.' : 'Ask us to refund them.'}`, yes: 'Cancel the stay', no: 'Keep the stay' }
+    const off = n.status === 'cancelled' || n.status === 'declined', first = (n.name || 'the guest').split(' ')[0];
+    const mail = !!id && !n.channel && !!n.email && b.status !== n.status && (b.status === 'confirmed' ? off : b.status === 'request' && (n.status === 'confirmed' || n.status === 'declined'));
+    const q = card > 0 && off && b.status !== n.status ? { text: `${b.name || 'The guest'} paid ${usd(card)} here. This does not send it back. ${team ? 'Refund them in Stripe.' : 'Ask us to refund them.'}${mail ? ' We will email them that the stay is cancelled.' : ''}`, yes: 'Cancel the stay', no: 'Keep the stay' }
+      : mail ? { text: b.status === 'confirmed' ? `Cancel ${first}’s stay? We will email them.` : `${n.status === 'confirmed' ? 'Approve' : 'Decline'} this request? We will email ${first}.`, yes: b.status === 'confirmed' ? 'Cancel the stay' : 'Yes, do it', no: 'Go back' }
       : !id && !shut && n.checkout <= today() ? { text: 'These dates have passed. Add the stay anyway?', yes: 'Add it', no: 'Change the dates' }
       : !shut && n.paid > n.total && n.total > 0 ? { text: `Paid is more than the total of ${usd(n.total)}. Save it anyway?`, yes: 'Save it', no: 'Change it' } : undefined;
     if (q && sure.current !== q.text) { setAsk(q); return; }
     setBusy(true); setError(''); setAsk(undefined);
-    try { await (id ? store.update(id, n) : store.insert(n)); await reload(); close(); say(card > 0 && off ? 'Cancelled. The guest has not been refunded yet.' : 'Saved', card > 0 && off); }
-    catch (x) { setError(errorText(x)); setBusy(false); }
+    // Only what changed is sent, so a payment that arrives while this is open is not written over.
+    const was = b as Record<string, unknown>, changed = Object.fromEntries(Object.entries(n).filter(([k, v]) => JSON.stringify(v) !== JSON.stringify(was[k] ?? (typeof v === 'number' ? 0 : typeof v === 'string' ? '' : null))));
+    try { if (!id) await store.insert(n); else if (Object.keys(changed).length) await store.update(id, changed, 'status' in changed ? b.status : undefined); }
+    catch (x) { setError(errorText(x)); setBusy(false); return; }
+    let told = false; if (mail) try { told = await store.notify(id!); } catch {}
+    const note = shut ? `Closed ${fmt(n.checkin)} to ${fmt(n.checkout)}` : mail ? `${n.status === 'confirmed' ? 'Approved' : off && b.status === 'confirmed' ? 'Cancelled' : 'Declined'}. ${told ? `${first} has an email.` : 'No email was sent, so please tell them yourself.'}${card > 0 && off ? ' They have not been refunded yet.' : ''}` : card > 0 && off ? 'Cancelled. The guest has not been refunded yet.' : 'Saved';
+    close();
+    try { await reload(); say(note, (card > 0 && off) || (mail && !told)); } catch { say('Saved. Refresh the page to see it.'); }
   };
   // Closing nights needs dates and nothing else. Opening them again keeps the record as cancelled.
-  const shut = b.status === 'blocked';
   const reopen = async () => { setBusy(true); setError(''); try { await store.update(id!, { status: 'cancelled' }); await reload(); close(); say('Those nights are open again'); } catch (x) { setError(errorText(x)); setBusy(false); } };
   const page = b.guest_key ? `${location.origin}/stay/${b.guest_key}` : '';
   const copy = async (text: string) => { try { await navigator.clipboard.writeText(text); say('Copied'); } catch { say('Copy was blocked by the browser.', true); } };
@@ -51,10 +59,10 @@ export function EditStay({ b, channels, home: at, mine, me, jobs, toast, say, re
 
   return <dialog ref={ref} onClose={close} onCancel={e => { if (typed.current) { e.preventDefault(); setLeaving(true); } }} aria-labelledby="edit-title"><form ref={form} onSubmit={save} onInput={() => { typed.current = true; setAsk(undefined); setLeaving(false); }}>
     <h3 id="edit-title" ref={title} tabIndex={-1}>{id ? b.name || LABEL[b.status] : b.status === 'blocked' ? 'Close dates' : 'Add a stay'}</h3>
-    {id && <p className="small">{sourceOf({ channel: b.channel ?? null }, channels)}{b.message ? `: “${b.message}”` : ''}</p>}
+    {id && !shut && <p className="small">{sourceOf({ channel: b.channel ?? null }, channels)}{b.message ? `: “${b.message}”` : ''}</p>}
     {b.trip && <Told b={{ trip: b.trip }} />}
     {!open && <dl className="facts"><div><dt>Dates</dt><dd>{fmt(b.checkin!, { weekday: 'short', month: 'short', day: 'numeric' })} to {fmt(b.checkout!, { weekday: 'short', month: 'short', day: 'numeric' })}, {nights(b.checkin!, b.checkout!)} nights</dd></div><div><dt>Status</dt><dd>{LABEL[b.status]}{b.guests ? `, ${b.guests} guests` : ''}</dd></div>{(b.email || b.phone) && <div><dt>Contact</dt><dd>{b.email && <a href={`mailto:${b.email}`}>{b.email}</a>}{b.email && b.phone && <br />}{b.phone && <a href={`tel:${b.phone}`}>{b.phone}</a>}</dd></div>}{b.advisor?.name && <div><dt>Travel advisor</dt><dd>{b.advisor.name}{b.advisor.agency && `, ${b.advisor.agency}`}</dd></div>}{b.notes && <div><dt>Notes</dt><dd>{b.notes}</dd></div>}</dl>}
-    {open && <><div className="f"><label>Arrival<input name="checkin" type="date" required defaultValue={b.checkin} /></label><label>Departure<input name="checkout" type="date" required defaultValue={b.checkout} /></label></div>
+    {open && <><div className="f"><label>Arrival<input name="checkin" type="date" required min={shut && !id ? today() : undefined} defaultValue={b.checkin} /></label><label>Departure<input name="checkout" type="date" required defaultValue={b.checkout} /></label></div>
     <div className="f">{shut ? <label>What for<select name="name" defaultValue={id ? b.name : OWNER_STAY}><option value={OWNER_STAY}>We are staying</option><option value="">Closed for something else</option>{b.name && b.name !== OWNER_STAY && <option>{b.name}</option>}</select></label> : <label>Name<input name="name" required={!b.uid} defaultValue={b.name} /></label>}
       {!shut && <label>Status<select name="status" defaultValue={b.status}>{(!id ? ['confirmed', 'request'] as Status[] : CHOICES.includes(b.status) ? CHOICES : [...CHOICES, b.status]).map(k => <option key={k} value={k}>{LABEL[k]}</option>)}</select></label>}</div>
     {!shut && <div className="f"><label>Email<input name="email" type="email" defaultValue={b.email} /></label><label>Phone<input name="phone" type="tel" defaultValue={b.phone} /></label><label>Guests<input name="guests" type="number" min="1" max="20" defaultValue={b.guests ?? ''} /></label></div>}
@@ -77,6 +85,6 @@ export function EditStay({ b, channels, home: at, mine, me, jobs, toast, say, re
     <p className="err" role="alert">{error}</p>
     {ask && <div className="ask" role="alert"><p>{ask.text}</p><div className="acts"><button type="button" disabled={busy} onClick={() => { sure.current = ask.text; form.current?.requestSubmit(); }}>{ask.yes}</button><button type="button" className="ghost" onClick={() => setAsk(undefined)}>{ask.no}</button></div></div>}
     {leaving && <div className="ask" role="alert"><p>Leave without saving?</p><div className="acts"><button type="button" className="ghost" onClick={close}>Leave</button><button type="button" onClick={() => setLeaving(false)}>Keep editing</button></div></div>}
-    <div className="acts">{open ? <button disabled={busy}>{busy ? 'Saving…' : shut && !id ? 'Close these nights' : 'Save'}</button> : null}{shut && id && !b.uid && <button type="button" className="ghost" disabled={busy} onClick={reopen}>Open these nights again</button>}{b.status === 'confirmed' && b.guest_key && <button type="button" className="ghost" onClick={() => copyPage({ guest_key: b.guest_key! }, say)}>Copy their page link</button>}{b.status === 'confirmed' && b.email && <><a className={open ? 'btn ghost' : 'btn'} href={mailto(b.email, confirmedSubject(home), confirmation(b, home, homeOf(at.data).arrival, page, !!at.data.payOnline))}>Email the guest</a><button type="button" className="ghost" onClick={() => copy(confirmation(b, home, homeOf(at.data).arrival, page, !!at.data.payOnline))}>Copy confirmation email</button></>}{!open && <button type="button" key="edit" className="ghost" onClick={() => setOpen(true)}>Edit details</button>}<button type="button" className="link" onClick={() => typed.current && !leaving ? setLeaving(true) : close()}>Close</button></div>
+    <div className="acts">{open ? <button disabled={busy}>{busy ? 'Saving…' : shut && !id ? 'Close these nights' : 'Save'}</button> : null}{shut && id && !b.uid && <button type="button" className="ghost" disabled={busy} onClick={reopen}>Open these nights again</button>}{b.status === 'confirmed' && b.guest_key && <button type="button" className="ghost" onClick={() => copyPage({ guest_key: b.guest_key! }, say)}>Copy their page link</button>}{b.status === 'confirmed' && b.email && <><a className={open ? 'btn ghost' : 'btn'} href={mailto(b.email, confirmedSubject(home), confirmation(b, home, homeOf(at.data).arrival, page, !!at.data.payOnline))}>Email the guest</a><button type="button" className="ghost" onClick={() => copy(confirmation(b, home, homeOf(at.data).arrival, page, !!at.data.payOnline))}>Copy confirmation email</button></>}{!open && <button type="button" key="edit" className="ghost" onClick={() => setOpen(true)}>Edit details</button>}<button type="button" className="link" onClick={() => typed.current && !leaving ? setLeaving(true) : close()}>{shut && !id ? 'Cancel' : 'Close'}</button></div>
   </form>{toast}</dialog>;
 }

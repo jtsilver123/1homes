@@ -58,8 +58,13 @@ export function AdminApp() {
     if (mine === turn.current) setData({ at: place, club, homes, owners, bookings: bookings.sort((a, b) => a.checkin < b.checkin ? -1 : 1), channels, tasks, done, payouts });
   }, []);
   const act = useCallback<ViewProps['act']>(async (f, done, undo) => {
-    try { await f(); typed.current = false; await reload(); if (done) say(done, false, undo && (() => { act(undo, 'Undone'); })); return true; } catch (e) { say(errorText(e), true); return false; }
+    try { await f(); } catch (e) { say(errorText(e), true); reload().catch(() => {}); return false; } // show how things stand now
+    typed.current = false;
+    try { await reload(); } catch { say('Saved. Refresh the page to see it.'); return true; }
+    if (done) say(done, false, undo && (() => { act(undo, 'Undone'); }));
+    return true;
   }, [reload, say]);
+  const shutAt = useRef(0); // a double tap on Close should not open what is under it
   const [failed, setFailed] = useState(''), typed = useRef(false);
   const [asked, setAsked] = useState<ViewProps['asked']>();
   const [reply, setReply] = useState<Answered>(), [reports, setReports] = useState(0);
@@ -116,7 +121,7 @@ export function AdminApp() {
     Payouts: [me.team ? data.bookings.filter(b => b.card_paid > 0 && payState(b, home, data.payouts) === 'ready').length : 0, 'to pay'],
   } : {};
   const own = home && data?.owners.find(o => o.home === home.id && o.email === me.email.toLowerCase());
-  const props = ready && home && { ...data, me, home, mine: !me.team || homes.length === 1 || !!own, main: me.team || !!own?.main, social: circle, answered: setReply, open, settings: home.data, edit: setDraft, say, act, go, reload, asked, invite: (a: Asked) => { setAsked({ ...a, n: Date.now() }); go('Invite'); } };
+  const props = ready && home && { ...data, me, home, mine: !me.team || homes.length === 1 || !!own, main: me.team || !!own?.main, social: circle, answered: setReply, open, settings: home.data, edit: (b: Draft) => { if (Date.now() - shutAt.current > 400) setDraft(b); }, say, act, go, reload, asked, invite: (a: Asked) => { setAsked({ ...a, n: Date.now() }); go('Invite'); } };
   const place = homes.length && !all ? propertyOf(home?.data.home?.property) : undefined;
   return <div className="look" style={colours(place?.owner)}>
     <header className="ab">
@@ -141,7 +146,7 @@ export function AdminApp() {
         // Opened sections stay in place while hidden, so half-typed text is still there on return.
         : props ? shown.map(t => { const View = TABS[t]; return <section key={at + t} className="view" hidden={t !== tab} aria-label={t}><View {...props} /></section>; }) : <p className="empty">This home was not found. Choose another above.</p>}
     </main>
-    {draft && props && <EditStay key={draft.id ?? 'new'} b={draft} jobs={<StayJobsFor id={draft.id} {...props} />} toast={toast} close={() => setDraft(undefined)} {...props} />}
+    {draft && props && <EditStay key={draft.id ?? 'new'} b={draft} jobs={<StayJobsFor id={draft.id} {...props} />} toast={toast} {...props} close={() => { shutAt.current = Date.now(); setDraft(undefined); }} />}
     {!draft && toast}
   </div>;
 }

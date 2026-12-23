@@ -66,7 +66,7 @@ export const remoteStore: Store = {
   guestWithdraw: k => ask<void>('guest_withdraw', { p_key: k }, true),
   pay: async k => (await call<{ url: string }>('/api/pay', {}, { key: k })).url,
   passOn: (k, sender, name) => ask<string>('pass_on', { p_key: k, p_sender: sender, p_name: name }),
-  openInvite: k => open<OpenInvite>('open_invite', k),
+  openInvite: (k, look) => run<OpenInvite | null>(c => c.rpc('open_invite', { p_key: k, p_look: !!look })),
   invites: home => run<Invite[]>(c => c.from('invites').select('*').eq('home', home).order('created_at', { ascending: false }).limit(100)),
   async invite(i, hold) {
     const [{ key: k }] = await run<{ key: string }[]>(c => c.from('invites').insert(i).select('key'));
@@ -103,7 +103,10 @@ export const remoteStore: Store = {
     }
     return all;
   },
-  update: (id, p) => one(c => c.from('bookings').update(p).eq('id', id).select('id')),
+  update: async (id, p, was) => {
+    if (!was) return one(c => c.from('bookings').update(p).eq('id', id).select('id'));
+    if (!(await run<{ id: string }[]>(c => c.from('bookings').update(p).eq('id', id).eq('status', was).select('id'))).length) throw new Error('This was already answered. Here is how it stands now.');
+  },
   scheduleLink: (home, fresh = false) => run<string>(c => c.rpc('my_schedule_link', { p_home: home, p_fresh: fresh })),
   insert: async b => (await run<{ id: string }[]>(c => c.from('bookings').insert(b).select('id')))[0].id,
   channels: home => run<Channel[]>(c => { const q = c.from('channels').select('*').order('sort').order('name'); return home ? q.eq('home', home) : q; }),

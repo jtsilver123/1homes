@@ -21,6 +21,8 @@ const EVENTS: { name: string; from: string; to: string; by: number; min: number;
 const near = (n: number) => Math.round(n / 25) * 25;
 const inside = (s: { from: string; to: string }, d: string) => { const m = d.slice(5); return s.from <= s.to ? m >= s.from && m <= s.to : m >= s.from || m <= s.to; };
 const span = (s: { from: string; to: string }) => { const n = nights(`2027-${s.from}`, `2027-${s.to}`); return n < 0 ? n + 365 : n; };
+/** Nights nobody else should be offered: sold, closed, held, asked for or double booked. */
+const TAKEN = ['confirmed', 'blocked', 'hold', 'request', 'conflict'];
 const covers = (l: Stay[], d: string) => l.some(b => d >= b.checkin && d < b.checkout);
 const nameAt = (S: Settings, d: string) => season(S, d)?.name ?? 'Standard';
 
@@ -57,15 +59,21 @@ export const matching = (rate: number, home: Pick<HomeRow, 'direct_pct' | 'chann
 };
 
 const ALSO: Record<string, string> = { 'Humpback whales': 'whale season', 'Marlin season': 'marlin season' };
+/** Whether any run of nights in a gap is long enough for a guest to book. */
+const fits = (S: Settings, from: string, n: number) => {
+  const least = Array.from({ length: n }, (_, i) => Math.max(S.minNights, season(S, add(from, i))?.minNights ?? 0));
+  return least.some((_, i) => { let m = 0; for (let j = i; j < n; j++) { m = Math.max(m, least[j]); if (j - i + 1 >= m) return true; } return false; });
+};
+const during = (e: { from: string; to: string }, from: string, n: number) => Array.from({ length: n }, (_, i) => add(from, i)).some(d => inside(e, d));
 /** Free dates over the next three months, from three days out. Dates someone has asked for are left out. */
 export function openWeeks(S: Settings, bookings: Stay[], hushed: string[], now: string, days = 90): Open[] {
-  const first = add(now, 3), taken = bookings.filter(b => ['confirmed', 'blocked', 'hold', 'request'].includes(b.status) && !lapsed(b)), last = add(now, days), out: Open[] = [];
+  const first = add(now, 3), taken = bookings.filter(b => TAKEN.includes(b.status) && !lapsed(b)), last = add(now, days), out: Open[] = [];
   for (let d = first; d < last;) {
     if (covers(taken, d)) { d = add(d, 1); continue; }
     const from = d; while (d < last && !covers(taken, d)) d = add(d, 1);
-    const n = nights(from, d), min = Math.max(S.minNights, season(S, from)?.minNights ?? 0), short = n < min, m = Number(from.slice(5, 7));
+    const n = nights(from, d), short = !fits(S, from, n), m = Number(from.slice(5, 7));
     if (n < 2 || (short && d >= last)) continue;
-    const event = EVENTS.find(e => e.by > 0 && [from, add(d, -1)].some(x => inside(e, x))), sea = YEAR.find(y => m >= y.from && m <= y.to && ALSO[y.name]);
+    const event = EVENTS.find(e => e.by > 0 && during(e, from, n)), sea = YEAR.find(y => m >= y.from && m <= y.to && ALSO[y.name]);
     const rates = Array.from({ length: n }, (_, i) => season(S, add(from, i))?.rate ?? S.baseRate);
     // Named by an end that stays put as the days pass, so what an owner leaves open stays left until a stay changes it.
     const key = d < last ? `open:to:${d}` : from > first ? `open:from:${from}` : 'open:all';
@@ -76,7 +84,7 @@ export function openWeeks(S: Settings, bookings: Stay[], hushed: string[], now: 
 
 export interface Week { from: string; to: string; /** What the owner would keep if a guest booked every night direct, before card charges. */ worth: number }
 const worthOf = (S: Settings, pct: number, from: string, n: number) => Math.round(Array.from({ length: n }, (_, i) => season(S, add(from, i))?.rate ?? S.baseRate).reduce((a, r) => a + r, 0) * (1 - pct / 100));
-const busy = (bookings: Stay[]) => bookings.filter(b => ['confirmed', 'blocked', 'hold', 'request'].includes(b.status) && !lapsed(b));
+const busy = (bookings: Stay[]) => bookings.filter(b => TAKEN.includes(b.status) && !lapsed(b));
 const free = (taken: Stay[], from: string, to: string) => !taken.some(b => from < b.checkout && to > b.checkin);
 
 /** Stay or rent: what an owner's own dates would bring from guests, and nearby dates of the same length that would give up less. */
@@ -84,7 +92,7 @@ export function stayOrRent(S: Settings, pct: number, bookings: Stay[], from: str
   const n = nights(from, to), taken = busy(bookings), worth = worthOf(S, pct, from, n);
   const open = Array.from({ length: 121 }, (_, i) => add(from, i - 60)).filter(d => d > now && free(taken, d, add(d, n))).map(d => ({ from: d, to: add(d, n), worth: worthOf(S, pct, d, n) })), far = (w: Week) => Math.abs(nights(from, w.from));
   const near = open.filter(w => w.worth <= worth * .9).sort((a, b) => a.worth - b.worth || far(a) - far(b)), clear = free(taken, from, to);
-  return { from, to, worth, free: clear, nearest: clear ? undefined : open.toSorted((a, b) => far(a) - far(b))[0], why: EVENTS.find(e => e.by > 0 && [from, add(to, -1)].some(d => inside(e, d)))?.name ?? '', quieter: near[0] };
+  return { from, to, worth, free: clear, nearest: clear ? undefined : open.toSorted((a, b) => far(a) - far(b))[0], why: EVENTS.find(e => e.by > 0 && during(e, from, n))?.name ?? '', quieter: near[0] };
 }
 
 /** Over the next six months: the free week that costs an owner least to use, and the one worth most to rent. Nothing when they are much the same. */

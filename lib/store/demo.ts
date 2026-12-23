@@ -110,10 +110,10 @@ export const demoStore: Store = {
   },
   async hushed(home) { return load().hushed.filter(x => x.home === home && x.until >= today()).map(x => x.key); },
   async hush(home, key, until) { const d = load(); d.hushed = [...d.hushed.filter(x => x.home !== home || x.key !== key), { home, key, until }]; save(); },
-  async openInvite(key) {
+  async openInvite(key, look) {
     const d = load(), i = d.invites.find(i => i.key === key), h = d.homes.find(h => h.id === i?.home);
     if (!i || !h) return null;
-    i.opened_at ??= new Date().toISOString(); save();
+    if (!look) i.opened_at ??= new Date().toISOString(); save();
     const { kind, sender, name, note, checkin, checkout, rate } = i, x = homeOf(h.data);
     return { kind, sender, name, note, checkin, checkout, rate, slug: h.slug, held: d.bookings.find(b => b.held && b.invite === key && b.status === 'hold' && !over(b))?.hold_until?.slice(0, 10) ?? null, home: h.status === 'live' ? { name: x.name, photo: x.photos[0]?.src } : null };
   },
@@ -156,7 +156,7 @@ export const demoStore: Store = {
   async makeMain(o) { for (const x of load().owners) if (x.home === o.home) x.main = x.email === o.email; save(); },
   async removeOwner(o) { const d = load(); d.owners = d.owners.filter(x => x.home !== o.home || x.email !== o.email); save(); },
   async list(home) { const old = add(today(), -14), year = yearOf(today()); return structuredClone(load().bookings.filter(b => home ? b.home === home : b.checkin >= year || b.checkout >= old || b.card_paid > 0)); },
-  async update(id, p) { const d = load(), i = d.bookings.findIndex(b => b.id === id), n = { ...d.bookings[i], ...p }; clash(n); d.bookings[i] = n; save(); },
+  async update(id, p, was) { const d = load(), i = d.bookings.findIndex(b => b.id === id); if (was && d.bookings[i].status !== was) throw new Error('This was already answered. Here is how it stands now.'); const n = { ...d.bookings[i], ...p }; clash(n); d.bookings[i] = n; save(); },
   async scheduleLink(home, fresh) { return `sample-${home}${fresh ? '-new' : ''}`; },
   async insert(b) { const h = load().homes.find(h => h.id === b.home)!, n: Booking = { id: uid(), message: '', card_paid: 0, our_pct: b.channel ? h.channel_pct : h.direct_pct, created_at: new Date().toISOString(), guest_key: uid(), trip: {}, ...b }; clash(n); load().bookings.push(n); save(); return n.id; },
   async channels(home) { return structuredClone(load().channels.filter(x => !home || x.home === home)); },

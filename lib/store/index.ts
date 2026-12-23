@@ -1,5 +1,5 @@
 // One data interface for the site and admin: Supabase when connected, this browser when not.
-import type { Application, Booking, BookingInput, Channel, Credit, ChannelInput, Done, GuestStay, Guide, HomePatch, HomeRow, Invite, InviteInput, Me, OpenInvite, Owner, Payout, SiteData, StayRequest, StayResult, SyncResult, Task, Trip } from '../types.ts';
+import type { Application, Booking, BookingInput, Channel, Credit, ChannelInput, Done, GuestStay, Guide, HomePatch, HomeRow, Invite, InviteInput, Me, OpenInvite, Owner, Payout, SiteData, StayRequest, Status, StayResult, SyncResult, Task, Trip } from '../types.ts';
 import { demoStore } from './demo.ts';
 import { remoteStore } from './remote.ts';
 
@@ -23,7 +23,7 @@ export interface Store {
   /** A link for a friend, from a guest who has stayed. Returns its key. */
   passOn(key: string, sender: string, name: string): Promise<string>;
   /** null when it was withdrawn or is too old. */
-  openInvite(key: string): Promise<OpenInvite | null>;
+  openInvite(key: string, look?: boolean): Promise<OpenInvite | null>;
   invites(home: string): Promise<Invite[]>;
   /** Returns the key for its link. `hold`: keep its dates for them alone, for this many days. */
   invite(i: InviteInput, hold?: number): Promise<string>;
@@ -53,7 +53,8 @@ export interface Store {
   makeMain(o: Owner): Promise<void>;
   removeOwner(o: Owner): Promise<void>;
   list(home?: string): Promise<Booking[]>;
-  update(id: string, p: Partial<BookingInput>): Promise<void>;
+  /** `was`: only if it still stands this way, so two people cannot answer one request. */
+  update(id: string, p: Partial<BookingInput>, was?: Status): Promise<void>;
   /** The signed-in person's private calendar link for a home. `fresh` replaces it and stops the old one. */
   scheduleLink(home: string, fresh?: boolean): Promise<string>;
   /** Returns its id. */
