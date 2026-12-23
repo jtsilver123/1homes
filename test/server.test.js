@@ -70,6 +70,7 @@ test('sync runs for the schedule or an owner, and one bad calendar does not stop
     calls.push([u, o]);
     if (u.endsWith('my_homes')) return Response.json(mine);
     if (u.includes('channels?import_url')) return Response.json([{ id: '1', home: HOME, name: 'Bad', import_url: 'https://bad' }, { id: '2', home: HOME, name: 'Good', import_url: 'https://good' }]);
+    if (u.includes('bookings?channel=eq')) return Response.json([]);
     if (u === 'https://bad') return new Response('<html>Sign in</html>');
     if (u === 'https://good') return new Response('BEGIN:VCALENDAR\r\nEND:VCALENDAR');
     return new Response(null, { status: 204 });

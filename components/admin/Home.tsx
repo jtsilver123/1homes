@@ -47,10 +47,11 @@ export function Home({ home, settings: S, act, say, go }: ViewProps) {
         <p className="small">Up to {S.maxGuests} guests. <button type="button" className="link" onClick={() => go('Rates')}>Change it under Rates</button></p>
       </Group>
       <Group title="First impression">{field('headline', 'Headline', 'The big line at the top of the page', 0, 120)}{field('tagline', 'One line under it', undefined, 0, 160)}{field('intro', 'Introduction', undefined, 4, 900)}</Group>
-      <Group title="Inside the home" note="Only for your guests. Nobody else uses these.">{field('beds', 'Beds in each room', undefined, 2)}{field('inside', 'What is in the home', 'Kitchen, laundry, WiFi, a private pool', 3, 600)}</Group>
-      <Group title="Shared, in the building" note="Used by other residents and guests too. Leave blank for a stand-alone home.">{field('building', 'About the building', undefined, 2)}{field('amenities', 'Anything else guests can use there', 'The property’s pools, beach, spa and gym are added for you. List only what guests who book here may use.', 3, 600)}</Group>
-      <Group title="The area">{field('placeTitle', 'Title', undefined, 0, 80)}{field('placeText', 'What it is like', undefined, 4, 900)}<div className="f">{field('nearby', 'Nearby', undefined, 2)}{field('gettingHere', 'Getting here', undefined, 2)}</div></Group>
-      <Group title="Good to know"><div className="f">{field('arrival', 'Arrival and departure times', undefined, 2)}{field('rules', 'House rules', undefined, 2, 600)}</div></Group>
+      <h3>When you have time</h3>
+      <Group fold title="Inside the home" note="Only for your guests. Nobody else uses these.">{field('beds', 'Beds in each room', undefined, 2)}{field('inside', 'What is in the home', 'Kitchen, laundry, WiFi, a private pool', 3, 600)}</Group>
+      <Group fold title="Shared, in the building" note="Used by other residents and guests too. Leave blank for a stand-alone home.">{field('building', 'About the building', undefined, 2)}{field('amenities', 'Anything else guests can use there', 'The property’s pools, beach, spa and gym are added for you. List only what guests who book here may use.', 3, 600)}</Group>
+      <Group fold title="The area">{field('placeTitle', 'Title', undefined, 0, 80)}{field('placeText', 'What it is like', undefined, 4, 900)}<div className="f">{field('nearby', 'Nearby', undefined, 2)}{field('gettingHere', 'Getting here', undefined, 2)}</div></Group>
+      <Group fold title="Good to know"><div className="f">{field('arrival', 'Arrival and departure times', undefined, 2)}{field('rules', 'House rules', undefined, 2, 600)}</div></Group>
       <div className={`savebar ${dirty ? 'on' : ''}`}><button disabled={busy}>{busy ? 'Saving…' : 'Save details'}</button><span className="small" role="status">{dirty ? 'You have changes to save' : ''}</span></div>
     </form>
     <h2>Text for your listings</h2>
@@ -59,7 +60,7 @@ export function Home({ home, settings: S, act, say, go }: ViewProps) {
   </>;
 }
 
-const Group = ({ title, note, children }: { title: string; note?: string; children: ReactNode }) => <fieldset className="card stack"><legend>{title}</legend>{note && <p className="small">{note}</p>}{children}</fieldset>;
+const Group = ({ title, note, fold, children }: { title: string; note?: string; /** Can wait, so it starts closed. */ fold?: boolean; children: ReactNode }) => fold ? <details className="card fold"><summary>{title}</summary><div className="stack">{note && <p className="small">{note}</p>}{children}</div></details> : <fieldset className="card stack"><legend>{title}</legend>{note && <p className="small">{note}</p>}{children}</fieldset>;
 
 type Change = (l: Shot[]) => Shot[];
 function Photos({ home, photos, act, say }: { photos: Shot[] } & Pick<ViewProps, 'home' | 'act' | 'say'>) {
@@ -104,11 +105,12 @@ function Photos({ home, photos, act, say }: { photos: Shot[] } & Pick<ViewProps,
     <p className="lead">The first photo is the one guests see first. Names and descriptions save by themselves. For a place you share with others, start the name with “Shared”, such as “Shared pool”.</p>
     {shown.length ? <ol className="shots" ref={list}>{shown.map((x, i) => { const n = x.name || `photo ${i + 1}`; return <li className="card" key={x.id} data-id={x.id}>
       <div className="cover"><img src={x.src} alt={x.name || `Photo ${i + 1}, not named yet`} loading="lazy" />{i === 0 && <span className="pill live">Cover</span>}</div>
+      <details className="fold"><summary>{x.name || 'Name it, move it or replace it'}</summary><div className="stack">
       <label>Name<input maxLength={60} placeholder="Terrace" defaultValue={x.name} onBlur={e => { const v = e.target.value.trim(); if (v !== x.name) edit(x.id, { name: v }, 'Name saved'); }} /></label>
       <label>Description<textarea rows={2} maxLength={240} defaultValue={x.text} onBlur={e => { const v = e.target.value.trim(); if (v !== x.text) edit(x.id, { text: v }, 'Description saved'); }} /></label>
       <div className="tools">
         <button type="button" className="ghost sq" data-move="up" disabled={!i} aria-label={`Move ${n} earlier`} onClick={() => move(x.id, -1, 'up')}>←</button><button type="button" className="ghost sq" data-move="down" disabled={i === shown.length - 1} aria-label={`Move ${n} later`} onClick={() => move(x.id, 1, 'down')}>→</button>
         {pick('Replace', l => replace(x.id, l[0]), false, `Replace ${n}`)}<button type="button" className="link" aria-label={`Remove ${n}`} onClick={() => remove(x, i)}>Remove</button>
-      </div></li>; })}</ol> : <Empty>No photos yet. Choose several at once; you can put them in order after.</Empty>}
+      </div></div></details></li>; })}</ol> : <Empty>No photos yet. Choose several at once; you can put them in order after.</Empty>}
   </>;
 }

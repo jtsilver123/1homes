@@ -116,6 +116,16 @@ test('proof: checked by its first bytes, sized, counted, and private', async t =
   assert.ok(!w.files.has(pid)); assert.equal((await w.mine(ana)).application.proofs.length, 3);
 });
 
+test('an owner who only wants the community is not asked to get a home ready to rent', async t => {
+  for (const [wants, only] of [['community', true], ['both', undefined]]) {
+    const w = await world(t); await w.save(ana, { wants }); const pid = (await (await w.add(ana)).json()).id; await w.send(ana);
+    const aid = (await w.one(ana)).id; await w.open(us, pid);
+    assert.equal((await w.decide(us, { id: aid, what: 'approve', name: 'A home', slug: 'a-home' })).status, 200);
+    const { rows: [h] } = await w.db.query('select data from homes where id = $1', [(await w.one(ana)).home]);
+    assert.deepEqual([h.data.stayOnly, h.data.home.property], [only, FORM.property]);
+  }
+});
+
 test('only another Superadmin decides, after opening the document', async t => {
   const w = await world(t), { aid, pid } = await w.applied(), yes = { id: aid, what: 'approve', name: 'Ana’s home', slug: 'ana-home' };
   for (const who of [ana, ben, owner]) assert.match((await json(await w.decide(who, yes)))[1], /Only a Superadmin/);

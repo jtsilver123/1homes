@@ -115,6 +115,19 @@ test('a calendar down for hours alerts once; a brief blip does not', async t => 
   assert.equal(await run({ last_sync: ago(9), alerted_at: ago(5) }), 0);
 });
 
+test('a calendar that suddenly comes back empty is believed only the second time', async t => {
+  const run = async (last_error, stays) => {
+    t.mock.restoreAll();
+    const w = world(t, { other: u => u.includes('channels?import_url') ? Response.json([{ id: '1', home: HOME, name: 'Vrbo', import_url: 'https://cal.example', alerted_at: null, last_sync: null, last_error }]) : u.includes('bookings?channel=eq') ? Response.json(stays) : u === 'https://cal.example' ? new Response('BEGIN:VCALENDAR\r\nEND:VCALENDAR') : new Response(null, { status: 204 }) });
+    const [r] = await (await sync(post({ 'x-sync-key': 'cron' }))).json();
+    return [r, w.calls.some(([u]) => u.endsWith('sync_channel'))];
+  };
+  const two = [{ id: 'a' }, { id: 'b' }], [first, wrote] = await run('', two);
+  assert.equal(first.ok, false); assert.equal(wrote, false);
+  assert.deepEqual(await run(first.error, two), [{ name: 'Vrbo', ok: true }, true]);
+  assert.deepEqual(await run('', [{ id: 'a' }]), [{ name: 'Vrbo', ok: true }, true]);
+});
+
 test('AI help: owners only, and contact details and calendar links never leave', async t => {
   const ask = JSON.stringify({ home: HOME, turns: [{ role: 'user', content: 'How is March?' }] });
   let body, headers, answer = () => Response.json({ id: 'm', type: 'message', role: 'assistant', model: 'x', stop_reason: 'end_turn', stop_sequence: null, usage: {}, content: [{ type: 'thinking', thinking: '', signature: 's' }, { type: 'text', text: 'Busy.' }] });

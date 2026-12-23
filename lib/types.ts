@@ -22,6 +22,8 @@ export interface Settings {
   payOnline?: boolean;
   /** Commission for travel advisors, as a share of the nights. None when blank or 0. */
   advisorPct?: number;
+  /** The owner joined for the community only, so nothing asks them to get the home ready to rent. */
+  stayOnly?: boolean;
 }
 export interface Block { start: string; end: string }
 /** A home as any visitor may see it. */

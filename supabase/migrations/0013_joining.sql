@@ -183,7 +183,7 @@ begin
     if e is null then raise exception 'Their email is not confirmed, so they cannot be given a home yet.'; end if;
     while exists (select 1 from homes where slug = s) loop n := n + 1; s := rtrim(left(p_slug, 55), '-') || '-' || n; end loop;
     h := add_home(p_name, s);
-    update homes set data = jsonb_set(data, '{home,property}', to_jsonb(a.property)) where id = h;
+    update homes set data = jsonb_set(data, '{home,property}', to_jsonb(a.property)) || case when a.wants = 'community' then '{"stayOnly": true}'::jsonb else '{}' end where id = h;
     insert into home_units (home, property, unit) values (h, a.property, a.unit) on conflict (home) do update set property = excluded.property, unit = excluded.unit;
     insert into owners (home, email) values (h, e);
     update applications set status = 'approved', home = h, email = e, reply = trim(coalesce(p_note, '')), decided_by = us, decided_at = now() where id = a.id;

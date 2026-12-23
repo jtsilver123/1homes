@@ -121,7 +121,7 @@ export const remoteStore: Store = {
   sync: home => asOwner<SyncResult[]>('/api/sync', { home }),
   notify: async id => (await asOwner<{ sent: boolean }>('/api/notify', { id })).sent,
   assist: async (home, q) => (await asOwner<{ text: string }>('/api/assist', { home, ...q })).text,
-  uploadPhoto: async (home, file) => (await asOwner<{ url: string }>('/api/photos', await shrink(file, 2400), { 'x-home': home })).url,
+  uploadPhoto: async (home, file) => (await asOwner<{ url: string }>('/api/photos', await shrink(file, 1800), { 'x-home': home })).url,
   creditTerms: async () => { const [t] = await run<{ amount: number | null }[]>(c => c.from('credit_terms').select('amount')); return t?.amount == null ? null : Number(t.amount); },
   setCreditTerms: amount => one(c => c.from('credit_terms').update({ amount }).eq('one', true).select('amount')),
   credits: home => run<Credit[]>(c => c.from('credits').select('*').eq('home', home).order('created_at', { ascending: false }).limit(500)),

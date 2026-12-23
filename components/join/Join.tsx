@@ -35,7 +35,7 @@ const viewOf = (a: Joining | null): View => !a ? 'you' : a.status !== 'draft' ? 
 
 /** How an owner joins. The database decides what they may see and change; this only asks. */
 export function Join() {
-  const [me, setMe] = useState<Joined | null>(), [view, setView] = useState<View>('welcome'), [f, setF] = useState(EMPTY), [two, setTwo] = useState(false), [guest, setGuest] = useState<OpenInvite | null>(null);
+  const [me, setMe] = useState<Joined | null>(), [view, setView] = useState<View>('welcome'), [f, setF] = useState(EMPTY), [two, setTwo] = useState(false), [answer, setAnswer] = useState(''), [guest, setGuest] = useState<OpenInvite | null>(null);
   const [problem, setProblem] = useState(''), [error, setError] = useState(''), [busy, setBusy] = useState(''), [back, setBack] = useState(false), top = useRef<HTMLDivElement>(null), moved = useRef(false);
   const a = me?.application ?? null;
 
@@ -62,13 +62,18 @@ export function Join() {
     document.addEventListener('visibilitychange', again);
     return () => document.removeEventListener('visibilitychange', again);
   }, [view, load]);
-  const go = (v: View) => { moved.current = true; setError(''); setBack(false); setView(v); };
+  const go = (v: View) => { moved.current = true; setError(''); setBack(false); setView(v); if (v !== view) history.pushState({ join: v }, ''); };
+  // The browser's Back button goes back one step, not out of the page.
+  useEffect(() => {
+    const pop = (e: PopStateEvent) => { const v = e.state?.join as View | undefined; moved.current = true; setError(''); if (v && (STEPS as readonly string[]).includes(v) && (!a || a.status === 'draft' || a.status === 'more')) setView(v); else setView(me ? viewOf(a) : v === 'signin' ? v : 'welcome'); };
+    addEventListener('popstate', pop); return () => removeEventListener('popstate', pop);
+  }, [me, a]);
   useEffect(() => { if (moved.current) { scrollTo(0, 0); top.current?.querySelector<HTMLElement>('h1, h2')?.focus({ preventScroll: true }); } }, [view]);
 
   /** Runs one change, reloads what is stored, and says what went wrong if it did. */
   const run = async (what: string, work: () => Promise<unknown>, next?: View | ((x: Joined | null) => View)) => {
     setBusy(what); setError('');
-    try { await work(); const x = await load(); if (next && x !== undefined) go(typeof next === 'function' ? next(x) : next); } catch (e) { setError(errorText(e)); }
+    try { await work(); const x = await load(); if (what === 'file') setTimeout(() => document.querySelector('.j-foot')?.scrollIntoView({ block: 'nearest' }), 50); if (next && x !== undefined) go(typeof next === 'function' ? next(x) : next); } catch (e) { setError(errorText(e)); if (what === 'file') await load().catch(() => {}); } // some of several files may be in
     setBusy('');
   };
   const save = (next: View) => (e: FormEvent) => { e.preventDefault(); run('save', () => joining.save({ ...f, partner: two ? f.partner : '' }), next); };
@@ -81,7 +86,7 @@ export function Join() {
   const step = STEPS.indexOf(view as Step), names = fullNames({ name: f.name, partner: two ? f.partner : '' }), place = propertyOf(f.property), first = a ? firstNames(a) : '';
   const foot = (label: string, prev?: View, ok = true) => <div className="j-foot">{prev && <button type="button" className="ghost" onClick={() => go(prev)}>Back</button>}<button disabled={!!busy || !ok}>{busy === 'save' ? 'Saving…' : label}</button></div>;
   const withdraw = <Withdraw busy={!!busy} go={() => run('withdraw', async () => { await joining.withdraw(); setF(EMPTY); setTwo(false); }, 'welcome')} />;
-  const files = <Files list={a?.proofs ?? []} busy={busy} add={list => run('file', async () => { for (const x of list) await joining.upload(x); })} drop={id => run('drop', () => joining.drop(id))} />;
+  const files = <Files list={a?.proofs ?? []} busy={busy} error={error} add={list => run('file', async () => { for (const x of list) await joining.upload(x); })} drop={id => run('drop', () => joining.drop(id))} />;
   const said = a?.reply && <blockquote>{a.reply}</blockquote>;
   const enter = async (to: string) => { setBusy('enter'); await joining.greet().catch(() => {}); if (a?.home) try { localStorage.setItem('admin-home', a.home); } catch {} location.assign(to); };
 
@@ -96,7 +101,7 @@ export function Join() {
       <p className="small">Once you join, you can run your home here and meet the other owners. Guests can book your home if you want them to. Already a member? <Link href="/admin">Sign in</Link></p>
       <p className="small">{PROPERTIES.map(p => p.note).join(' ')}</p>
     </>,
-    signin: () => <div className="j-in"><SignInForm problem={error} title="First, sign in" hint="No password needed. Your answers are saved to your account, so you can stop and come back." google={async () => { await joining.google(); if (joining.demo) await signedIn(); }} send={async e => { await joining.emailLink(e); if (joining.demo) await signedIn(); }} /></div>,
+    signin: () => <div className="j-in"><SignInForm problem={error} title="First, your email" hint="New here? This makes your account. No password needed. Your answers are saved to your account, so you can stop and come back." google={async () => { await joining.google(); if (joining.demo) await signedIn(); }} send={async e => { await joining.emailLink(e); if (joining.demo) await signedIn(); }} /></div>,
     you: () => <form onSubmit={save('home')}>
       <H1>Who are you?</H1>
       <Choice legend="Who owns the home" name="two" value={two ? '2' : '1'} set={v => setTwo(v === '2')} list={[['1', 'One person'], ['2', 'A couple']]} pair />
@@ -129,8 +134,9 @@ export function Join() {
     more: () => <>
       <p className="where">Your application</p><H1>{first}, one more thing</H1>
       <p className="j-lead">We have read your application and need a little more:</p>{said}
-      {files}<Papers />
-      <div className="j-foot"><button className="ghost" onClick={() => go('you')}>Change my details</button><Send busy={busy} ready={!!a?.proofs.length} go={() => run('send', () => joining.send(), 'sent')} /></div>
+      <label>Your answer<textarea rows={4} maxLength={1000} value={answer} onChange={e => setAnswer(e.target.value)} /></label>
+      <p>If we asked for another document, add it here.</p>{files}
+      <div className="j-foot"><button className="ghost" onClick={() => go('you')}>Change my details</button><Send busy={busy} ready={!!a?.proofs.length} go={() => run('send', async () => { if (answer.trim()) { await joining.save({ ...f, partner: two ? f.partner : '', note: `${f.note.slice(0, 900)}\n\nAnswer: ${answer.trim()}`.trim() }); setAnswer(''); } await joining.send(); }, 'sent')} /></div>
       {withdraw}
     </>,
     sent: () => <>
@@ -138,6 +144,7 @@ export function Join() {
       <p className="j-lead">We read each one ourselves. We will write to {me?.email} when we have an answer, and this page will show it too.</p>
       <ol className="j-track"><li className="on">Sent</li><li className={a?.seen ? 'on' : 'now'}>{a?.seen ? 'We have opened your document' : 'We have not opened your document yet'}</li><li className={a?.seen ? 'now' : ''}>Our answer</li></ol>
       {joining.demo && <p className="small">In this preview you can answer it yourself: <Link href="/admin">open the owner side</Link>, choose All homes, and find it under Owners who applied.</p>}
+      <p className="small">Need to add or change something? <Link href="/owners#write">Write to us</Link></p>
       {withdraw}
     </>,
     declined: () => <>
@@ -149,7 +156,7 @@ export function Join() {
       <p className="where">{place?.full}</p><H1>Welcome, {first}</H1>
       <p className="j-lead">The door is open. You are one of the owners here now.</p>{said}
       <p>{a?.wants === 'community' ? 'Your home is yours alone. Guests do not see it.' : 'Your home is a private draft. We get it ready together, and guests see it only when you are happy with it.'}</p>
-      <div className="j-foot">{(a?.wants === 'community' ? [['/admin#community', 'Meet the other owners'], ['/admin', 'Open your home']] : [['/admin', 'Open your home'], ['/admin#community', 'Meet the other owners']]).map(([to, label], i) => <button key={to} className={i ? 'ghost' : ''} disabled={!!busy} onClick={() => enter(to)}>{label}</button>)}</div>
+      <div className="j-foot">{(a?.wants === 'community' ? [['/admin#community', 'Meet the other owners'], ['/admin', 'Open your home']] : [['/admin', 'Set up your home'], ['/admin#community', 'Meet the other owners']]).map(([to, label], i) => <button key={to} className={i ? 'ghost' : ''} disabled={!!busy} onClick={() => enter(to)}>{label}</button>)}</div>
     </>,
   };
 
@@ -157,7 +164,7 @@ export function Join() {
     <div ref={top} className={`j-view j-${view}`} key={view}>
       {step >= 0 && <p className="where" aria-live="polite">{back && a ? `Welcome back, ${first}. ` : ''}Step {step + 1} of {STEPS.length}</p>}
       {body[view]()}
-      {view !== 'signin' && <p className="err" role="alert">{error}</p>}
+      {!['signin', 'proof', 'more'].includes(view) && <p className="err" role="alert">{error}</p>}
     </div>
   </Shell></Look>;
 }
@@ -178,13 +185,14 @@ function Choice({ legend, name, value, set, list, pair }: { legend: string; name
 const Papers = () => <div className="j-papers"><p>Any one of these works:</p><ul>{DOCS.map(d => <li key={d}>{d}</li>)}</ul>
   <p>Please cover account numbers and amounts first; we do not need them. Only you and our small team can open it. We delete it when we decide, or after 60 days if you do not finish, and keep only a note of who looked and when.</p></div>;
 
-function Files({ list, busy, add, drop }: { list: Joining['proofs']; busy: string; add(f: File[]): void; drop(id: string): void }) {
+function Files({ list, busy, error, add, drop }: { error: string; list: Joining['proofs']; busy: string; add(f: File[]): void; drop(id: string): void }) {
   const [over, setOver] = useState(false), full = list.length >= MAX_PROOFS;
   return <div className="j-files">
     {!!list.length && <ul aria-label="Your documents">{list.map(p => <li key={p.id}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h8l4 4v14H6zM14 3v4h4M9 13l2 2 4-4" /></svg><span><b>{p.name}</b><small>{size(p.size)}</small></span><button className="g-link" aria-label={`Remove ${p.name}`} disabled={!!busy} onClick={() => drop(p.id)}>Remove</button></li>)}</ul>}
     {!full && <label className={`j-drop ${over ? 'over' : ''}`} onDragOver={e => { e.preventDefault(); setOver(true); }} onDragLeave={() => setOver(false)} onDrop={e => { e.preventDefault(); setOver(false); if (!busy) add([...e.dataTransfer.files]); }}>
       <input type="file" accept="application/pdf,image/jpeg,image/png" multiple disabled={!!busy} onChange={e => { const l = [...e.target.files ?? []]; e.target.value = ''; if (l.length) add(l); }} />
       <b role="status">{busy === 'file' ? 'Adding…' : list.length ? 'Add another' : 'Choose a file, or drop it here'}</b><small>PDF, JPEG or PNG, up to 10 MB each</small></label>}
+    {error && <p className="err" role="alert">{error}</p>}
   </div>;
 }
 const Send = ({ busy, ready, go }: { busy: string; ready: boolean; go(): void }) => <button disabled={!!busy || !ready} onClick={go}>{busy === 'send' ? 'Sending…' : 'Send to us'}</button>;

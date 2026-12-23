@@ -38,7 +38,7 @@ function Event({ e, may, team, act, club, target }: ViewProps & { e: CaboEvent; 
           <span className="c-done"><Icon name="tick" />You are going</span>
           <span className="c-step" role="group" aria-label="How many of you"><button className="ghost" aria-label="One fewer" disabled={busy || e.coming < 2} onClick={() => answer(e.coming - 1)}>−</button><span aria-live="polite">{e.coming === 1 ? '1 person' : `${e.coming} people`}</span><button className="ghost" aria-label="One more" disabled={busy || e.coming >= Math.min(10, left ?? 10)} onClick={() => answer(e.coming + 1)}>+</button></span>
           <button className="link" disabled={busy} onClick={() => answer(0, 'Thanks for letting them know.')}>I can’t make it</button>
-        </> : <button disabled={busy || full} onClick={() => answer(1, 'Lovely. They know you are coming.')}>{full ? 'Full' : 'I’ll be there'}</button>}</div>}
+        </> : <button disabled={busy || full} onClick={() => answer(club.profile?.kind === 'couple' && (left ?? 2) > 1 ? 2 : 1, 'Lovely. They know you are coming.')}>{full ? 'Full' : 'I’ll be there'}</button>}</div>}
       </>}
       {mode === 'report' ? <ReportForm what={{ event: e.id }} act={act} close={() => setMode('')} /> : <div className="acts c-minor">
         {(e.mine || team) && !e.cancelled && <><button className="link" onClick={() => setMode('edit')}>Change</button><Sure label="Cancel event" ask="People going will see it is off." yes="Cancel it" go={() => act(() => community.cancelEvent(e.id), 'Cancelled')} /></>}

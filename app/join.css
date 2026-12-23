@@ -91,6 +91,7 @@
   .j-mail { display: none; }
   .j-side { position: static; height: auto; margin: 0 14px; padding: 18px 20px; grid-template: auto / 92px 1fr; justify-items: start; gap: 18px; }
   .j-door { height: 128px; }
+  .j-page:has(.j-welcome) .j-door { height: 24svh; }
   .j-plate { text-align: left; align-content: center; min-height: 0; }
   .j-plate.none { display: none; }
   .j-side:has(.none) { grid-template: auto / 1fr; justify-items: center; }

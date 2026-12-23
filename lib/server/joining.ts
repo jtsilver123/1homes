@@ -25,11 +25,11 @@ const idOf = (req: Request) => { const id = new URL(req.url).searchParams.get('i
 /** Saves one document that shows a home is theirs. */
 export async function addProof(req: Request, vault: Vault) {
   if (!known(req)) return signedOut();
-  if (Number(req.headers.get('content-length')) > MAX_PROOF) return reply({ error: 'That file is over 10 MB. Try a smaller one.' }, 413);
+  if (Number(req.headers.get('content-length')) > MAX_PROOF) return reply({ error: 'That file is too big. A photo of the page works too.' }, 413);
   try {
     const body = await req.arrayBuffer(), type = proofType(new Uint8Array(body, 0, Math.min(8, body.byteLength)));
-    if (body.byteLength > MAX_PROOF) return reply({ error: 'That file is over 10 MB. Try a smaller one.' }, 413);
-    if (!type) return reply({ error: 'Please use a PDF, JPEG or PNG.' }, 400);
+    if (body.byteLength > MAX_PROOF) return reply({ error: 'That file is too big. A photo of the page works too.' }, 413);
+    if (!type) return reply({ error: 'We cannot open that kind of file. Take a photo of the page with your phone, or use a PDF.' }, 400);
     let name = ''; try { name = decodeURIComponent(req.headers.get('x-name') ?? ''); } catch {}
     const id = await ask<string>(req, 'add_proof', { p_name: name.replace(/[\u0000-\u001f\u007f]/g, ''), p_type: type, p_size: body.byteLength });
     await vault.put(id, body, { httpMetadata: { contentType: type } });

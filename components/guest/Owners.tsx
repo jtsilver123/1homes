@@ -102,7 +102,7 @@ function Ask() {
 export function Owners({ sites }: { sites?: SiteData[] | null }) {
   const site = useSites(sites)[0], shots = site ? homeOf(site.settings).photos : [], shot = (re: RegExp, n: number) => shots.find(p => re.test(p.name)) ?? shots[n];
   return <>
-    <Demo /><Header clear={shots.length > 0} links={[['/', 'Book a stay'], ['#renting', 'Your home'], ['#savings', 'What you keep'], ['#community', 'Community']]} signin />
+    <Demo /><Header clear={shots.length > 0} links={[['/', 'Book a stay'], ['#renting', 'Your home'], ['#savings', 'What you keep'], ['#community', 'Community'], ['/join', 'Ask to join']]} signin />
     <main className="owners">
       <section className={`o-hero ${shots.length ? '' : 'o-bare'}`}><div className="o-art"><Photo shot={shot(/terrace/i, 0)} alt="" eager /></div><div className="o-say"><p className="where">For owners at {PROPERTIES.map(p => p.name).join(' and ')}</p><h1>Your home and your community, in one place</h1>
         <p>Know when to use your home and when to rent it. Rent it here, on Airbnb, on Vrbo, or all three. And get to know the other owners.</p><div className="o-acts"><Link className="btn" href="/join">Ask to join</Link><a className="btn ghost" href="#renting">See how it works</a></div></div></section>

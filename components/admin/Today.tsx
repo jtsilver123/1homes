@@ -14,7 +14,7 @@ import { Moment } from './Advice';
 import { Asks } from './Bookings';
 import { Stays } from './Checklist';
 import { Ready, missing } from './Ready';
-import { clashesOf, requestsOf, sourceOf, sum, type ViewProps } from './shared';
+import { clashesOf, requestsOf, sourceOf, sum, thanked, type ViewProps } from './shared';
 
 export const OWNER_STAY = 'Owner stay';
 const day = (d: string) => fmt(d, { weekday: 'long', month: 'long', day: 'numeric' });
@@ -30,26 +30,25 @@ export function Today(p: ViewProps) {
   const first = due.toSorted((a, b) => Number(b.booking.checkout > now) - Number(a.booking.checkout > now)), stays = byStay(first).length; // people still to come before tidying up after others
   const { photos } = homeOf(p.home.data), cover = photos.find(x => /terrace/i.test(x.name)) ?? photos[0];
   const state = us ? mine ? 'You are at home in Cabo' : 'The owners are at home' : inside ? `${who(inside)} is at the home until ${soon(inside.checkout, now).replace(/^on /, '')}` : `${mine ? 'Your' : 'The'} home is empty`;
+  const own = p.home.status === 'draft' && !!p.home.data.stayOnly, fresh = own || (p.home.status === 'draft' && !bookings.length);
   const gaps = missing(p.home, channels, p.owners).length, month = now.slice(0, 7), earned = sum(sold.filter(b => b.checkin.startsWith(month)), kept);
   return <>
     {cover && <div className={`vista ${wait ? 'busy' : ''}`}><img src={cover.src} alt="" /></div>}
-    <section className="now"><div><h2>{state}</h2>
-      <p>{p.home.status !== 'live' ? p.home.status === 'paused' ? 'It is hidden from guests for now. ' : `It is not open to guests yet. ${gaps ? `${gaps} ${gaps === 1 ? 'step' : 'steps'} to go. ` : ''}` : ''}{next ? `${inside || us ? `Next, ${who(next).replace(/^(Your|The) /, s => s.toLowerCase())}` : who(next)} arrives ${soon(next.checkin, now)}${next.guests ? `, ${next.guests} guests` : ''}.` : p.home.status === 'live' ? 'No arrivals booked yet.' : ''} {n ? `${n === 1 ? 'One thing needs' : `${n} things need`} you.` : 'Nothing needs you.'}</p></div>
-      <button className="fig" onClick={() => go('Bookings')}><b>{usd(earned)}</b><span>{mine ? 'you keep' : 'owner keeps'} from {fmt(now, { month: 'long' })} arrivals</span></button></section>
+    <section className="now"><div><h2>{own ? us ? 'You are at home in Cabo' : 'Your home is yours alone' : fresh && mine ? 'Welcome. Let’s get your home ready.' : state}</h2>
+      <p>{own ? 'Guests do not see it.' : p.home.status !== 'live' ? p.home.status === 'paused' ? 'It is hidden from guests for now. ' : `It is not open to guests yet. ${gaps ? `${gaps} ${gaps === 1 ? 'step' : 'steps'} to go. ` : ''}` : ''}{next ? `${inside || us ? `Next, ${who(next).replace(/^(Your|The) /, s => s.toLowerCase())}` : who(next)} arrives ${soon(next.checkin, now)}${next.guests ? `, ${next.guests} guests` : ''}.` : p.home.status === 'live' ? 'No arrivals booked yet.' : ''} {n ? `${n === 1 ? 'One thing needs' : `${n} things need`} you.` : gaps && p.home.status !== 'live' ? '' : 'Nothing needs you.'}</p></div>
+      {!fresh && <button className="fig" onClick={() => go('Bookings')}><b>{usd(earned)}</b><span>{mine ? 'you keep' : 'owner keeps'} from {fmt(now, { month: 'long' })} arrivals</span></button>}</section>
+    {fresh && <Ready {...p} />}
     <Asks {...p} />
     {due.length > 0 && <><h2>To do now</h2><Stays list={first} most={2} {...{ now, act, channels, edit }} />{stays > 2 && <button className="link" onClick={() => go('Checklist')}>See all {due.length} jobs</button>}</>}
-    <Coming4 {...p} />
+    {!fresh && <Coming4 {...p} />}
     {next && <NextGuest b={next} p={p} who={who(next)} now={now} />}
-    <Ready {...p} />
+    {!fresh && <Ready {...p} />}
     <Moment {...p} />
-    {mine && <><h2>Use it or rent it?</h2><div className="card"><Coming {...p} /></div></>}
+    {mine && <><h2>{own ? 'Your next trip' : 'Use it or rent it?'}</h2><div className="card"><Coming {...p} /></div></>}
     {club && <><h2>The owners’ community</h2><div className="card yours"><Circle open={() => social()} /></div></>}
     <p className="small"><button className="link" onClick={() => go('Assistant')}>Ask about your home</button></p>
   </>;
 }
-
-/** Thanking a direct guest has its own card below, which ticks this job too. */
-const thanked = (j: { task: { name: string }; booking: Booking }) => /^thank/i.test(j.task.name) && !j.booking.channel && !!j.booking.email && !j.booking.advisor?.name;
 
 const TOLD: [keyof Booking['trip'], string][] = [['arriving', 'Landing'], ['occasion', 'Celebrating'], ['wishes', 'Would love']];
 /** What the guest told us on their own page. */
@@ -69,6 +68,9 @@ export const copyPage = async (b: Pick<Booking, 'guest_key'>, say: ViewProps['sa
 const range = (a: string, b: string) => `${fmt(a, { month: 'long', day: 'numeric' })} to ${a.slice(0, 7) === b.slice(0, 7) ? Number(b.slice(8)) : fmt(b, { month: 'long', day: 'numeric' })}`;
 /** Helps an owner choose when to use the home and when to rent it. One step for their own trip: blocks the home on every channel and, if they like, tells the other owners. */
 function Coming({ home, settings: S, bookings, act, say, club, invite }: ViewProps) {
+  // Trip dates are shared under a profile, so there is nothing to choose without one.
+  const [known, setKnown] = useState(false);
+  useEffect(() => { if (club) community.load().then(c => setKnown(!!c?.profile), () => {}); }, [club]);
   const now = today(), mine = bookings.filter(b => b.status === 'blocked' && b.name === OWNER_STAY && b.checkout >= now), [open, setOpen] = useState(false), [from, setFrom] = useState(''), [to, setTo] = useState('');
   const save = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault(); const d = new FormData(e.currentTarget), checkin = String(d.get('in')), checkout = String(d.get('out')), tell = String(d.get('to') ?? 'me') as 'me' | 'friends' | 'owners';
@@ -81,17 +83,17 @@ function Coming({ home, settings: S, bookings, act, say, club, invite }: ViewPro
   return <div className="stay">
     {mine.map(b => <p key={b.id}>{b.checkin <= now ? 'You are here until' : 'You are coming on'} {day(b.checkin <= now ? b.checkout : b.checkin)}{b.checkin > now && `, for ${nights(b.checkin, b.checkout)} nights`}.</p>)}
     {!open ? <>
-      <p>Go when it is quiet, and rent when it is busy.</p>
-      {best && <><div className="pickweek"><p><b>A good week for you</b>{range(best.stay.from, best.stay.to)}<span className="small">Guests would bring you about {usd(best.stay.worth)}, the least of the free weeks.</span></p><button className="ghost" onClick={() => plan(best.stay)}>Go then</button></div>
-        <div className="pickweek"><p><b>A good week to rent</b>{range(best.rent.from, best.rent.to)}<span className="small">Guests would bring you about {usd(best.rent.worth)}.</span></p><button className="ghost" onClick={() => invite({ in: best.rent.from, out: best.rent.to })}>Invite someone</button></div></>}
+      <p>{S.stayOnly ? 'Tell us when you are coming, and we keep it on your calendar.' : 'Go when it is quiet, and rent when it is busy.'}</p>
+      {!S.stayOnly && best && <><div className="pickweek"><p><b>A good week for you</b>{range(best.stay.from, best.stay.to)}<span className="small">Guests would bring you about {usd(best.stay.worth)}, the least of the free weeks.</span></p><button className="ghost" onClick={() => plan(best.stay)}>Go then</button></div>
+        <div className="pickweek"><p><b>A good week to rent</b>{range(best.rent.from, best.rent.to)}<span className="small">Guests would bring you about {usd(best.rent.worth)}.</span></p>{home.status === 'live' && <button className="ghost" onClick={() => invite({ in: best.rent.from, out: best.rent.to })}>Invite someone</button>}</div></>}
       <div className="acts"><button onClick={() => plan()}>Choose my own dates</button></div></>
       : <form className="stack" onSubmit={save}><div className="f"><label>Arriving<input name="in" type="date" required min={now} value={from} onChange={e => setFrom(e.target.value)} /></label><label>Leaving<input name="out" type="date" required min={from ? add(from, 1) : now} value={to} onChange={e => setTo(e.target.value)} /></label></div>
-        <div className="verdict" aria-live="polite">{!pick ? <p className="small">Choose your dates and we’ll show what they would bring from guests.</p> : !pick.free ? <p><b>Some of these nights are taken.</b> {pick.nearest ? <>The closest free dates are {range(pick.nearest.from, pick.nearest.to)}. <button type="button" className="link" onClick={() => plan(pick.nearest)}>Use those dates</button></> : 'Please choose other dates.'}</p> : <>
+        <div className="verdict" aria-live="polite">{!pick ? !S.stayOnly && <p className="small">Choose your dates and we’ll show what they would bring from guests.</p> : !pick.free ? <p><b>Some of these nights are taken.</b> {pick.nearest ? <>The closest free dates are {range(pick.nearest.from, pick.nearest.to)}. <button type="button" className="link" onClick={() => plan(pick.nearest)}>Use those dates</button></> : 'Please choose other dates.'}</p> : !S.stayOnly && <>
           <p>If guests booked these nights instead, you would keep about <b>{usd(pick.worth)}</b>.{pick.why && ` They fall in a busy time: ${pick.why}.`}</p>
-          {pick.quieter ? <p>{range(pick.quieter.from, pick.quieter.to)} would give up only about <b>{usd(pick.quieter.worth)}</b>. <button type="button" className="link" onClick={() => plan(pick.quieter)}>Use those dates</button></p> : <p>That is as quiet as it gets around then, so it’s a good time to go.</p>}</>}</div>
-        {club && <label>Who can see you’ll be in Cabo<select name="to" defaultValue="me"><option value="me">Nobody</option><option value="friends">My friends</option><option value="owners">Every owner here</option></select></label>}
+          {pick.quieter ? <p>{range(pick.quieter.from, pick.quieter.to)} would give up only about <b>{usd(pick.quieter.worth)}</b>. <button type="button" className="link" onClick={() => plan(pick.quieter)}>Use those dates</button></p> : !pick.why && <p>That is as quiet as it gets around then, so it’s a good time to go.</p>}</>}</div>
+        {club && known && <label>Who can see you’ll be in Cabo<select name="to" defaultValue="me"><option value="me">Nobody</option><option value="friends">My friends</option><option value="owners">Every owner here</option></select></label>}
         <div className="acts"><button disabled={!!pick && !pick.free}>Keep these dates for me</button><button type="button" className="ghost" onClick={() => setOpen(false)}>Not now</button></div></form>}
-    {(open ? pick?.free : best) && <p className="small">This uses your own rates, less our fee. It assumes a guest books every night on this site. Card charges are not included.</p>}
+    {!S.stayOnly && (open ? pick?.free : best) && <p className="small">This uses your own rates, less our fee. It assumes a guest books every night on this site. Card charges are not included.</p>}
   </div>;
 }
 

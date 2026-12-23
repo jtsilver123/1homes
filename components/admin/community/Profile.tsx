@@ -28,7 +28,7 @@ export function Setup({ club, act, say, team, skip }: Pick<ViewProps, 'club' | '
   const move = (n: number) => { setStep(n); requestAnimationFrame(() => { top.current?.focus({ preventScroll: true }); top.current?.scrollIntoView({ block: 'nearest' }); }); };
   // What they told us when they applied, so nobody types it twice.
   useEffect(() => { joining.load().then(x => { const a = x?.application; if (a?.name) setP(p => p.name ? p : { ...p, kind: a.partner ? 'couple' : 'person', name: fullNames(a), first: a.partner ? firstNames({ name: a.name, partner: '' }) : '' }); }, () => {}); }, []);
-  const save = async () => { setBusy(true); if (!await act(() => community.saveProfile(p), p.open ? 'Welcome. Any owner here can see your profile.' : 'Welcome. Only friends can see your profile.')) setBusy(false); };
+  const save = async () => { setBusy(true); if (await act(() => community.saveProfile(p), p.open ? 'Welcome. Any owner here can see your profile.' : 'Welcome. Only friends can see your profile.')) scrollTo(0, 0); else setBusy(false); };
   if (offer) return <div className="c-setup"><div className="c-setup-top"><h2>{offer.name} are already here</h2><p className="lead">You both own the same home, so you can share one profile. You each keep your own sign-in, and people see which of you is writing.</p></div>
     <form className="c-panel c-offer-in" onSubmit={async e => { e.preventDefault(); setBusy(true); if (!await act(() => community.join(offer.id, first), 'Welcome. This profile is yours too now.')) setBusy(false); }}>
       <label>Your first name<input required maxLength={40} pattern=".*\S.*" autoComplete="given-name" value={first} onChange={e => setFirst(e.target.value)} /></label>

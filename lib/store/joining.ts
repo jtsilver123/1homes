@@ -53,9 +53,9 @@ async function server(path: string, method: 'GET' | 'POST' | 'DELETE', body?: Bo
 }
 /** The same checks our server makes, so a wrong file is refused before it travels. */
 async function check(file: File) {
-  if (file.size > MAX_PROOF) throw new Error('That file is over 10 MB. Try a smaller one.');
+  if (file.size > MAX_PROOF) throw new Error('That file is too big. A photo of the page works too.');
   const type = proofType(new Uint8Array(await file.slice(0, 8).arrayBuffer()));
-  if (!type) throw new Error('Please use a PDF, JPEG or PNG.');
+  if (!type) throw new Error('We cannot open that kind of file. Take a photo of the page with your phone, or use a PDF.');
   return type;
 }
 
@@ -129,7 +129,7 @@ const demo: JoiningStore = {
       if (!a.seen_at) throw new Error('Open their document first.');
       home = await store.addHome(name, slug);
       const h = (await store.homes()).find(h => h.id === home)!;
-      await store.saveHome(home, { data: { ...h.data, home: { ...h.data.home, property: a.property as typeof PROPERTIES[number]['id'] } } });
+      await store.saveHome(home, { data: { ...h.data, ...(a.wants === 'community' ? { stayOnly: true } : {}), home: { ...h.data.home, property: a.property as typeof PROPERTIES[number]['id'] } } });
       await store.addOwner({ home, email: a.email });
     }
     Object.assign(a, { status: what === 'approve' ? 'approved' : 'declined', reply: note, decided_by: 'you@example.com', decided_at: now(), proofs: [] }); keep();

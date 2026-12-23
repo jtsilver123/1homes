@@ -31,15 +31,15 @@ export function parse(text: string): CalendarEvent[] {
   return [...new Map(out.map(x => [x.uid, x])).values()];
 }
 
-const HOURS = 36e5;
+const HOURS = 36e5, EMPTY = 'Its calendar came back empty, so we kept your bookings. We will check once more before we change anything.';
 
 /** Reads channels' iCal links into the bookings table. The schedule sends SYNC_KEY and covers every home; an owner's Sync button covers theirs. */
 export async function handler(req: Request) {
   const scheduled = !!env('SYNC_KEY') && req.headers.get('x-sync-key') === env('SYNC_KEY');
   const home = scheduled ? null : (await req.json().catch(() => null) as { home?: string } | null)?.home;
   if (!scheduled && !(await runs(req, home))) return refused();
-  let list: Pick<Channel, 'id' | 'home' | 'name' | 'import_url' | 'last_sync' | 'alerted_at'>[];
-  try { list = await db(`channels?import_url=neq.${home ? `&home=eq.${home}` : ''}&select=id,home,name,import_url,last_sync,alerted_at`, 'GET'); }
+  let list: Pick<Channel, 'id' | 'home' | 'name' | 'import_url' | 'last_sync' | 'last_error' | 'alerted_at'>[];
+  try { list = await db(`channels?import_url=neq.${home ? `&home=eq.${home}` : ''}&select=id,home,name,import_url,last_sync,last_error,alerted_at`, 'GET'); }
   catch (e) { console.error(e); return reply({ error: 'The channel list did not load. Please try again.' }, 502); }
   const results: SyncResult[] = [];
   for (const c of list) {
@@ -47,7 +47,10 @@ export async function handler(req: Request) {
       if (!c.import_url.startsWith('https://')) throw new Error('The calendar link must start with https.');
       const f = await fetch(c.import_url, { cache: 'no-store', signal: AbortSignal.timeout(15000) });
       if (!f.ok) throw new Error('That link did not work. Copy it again from the booking site and save it here.');
-      await db('rpc/sync_channel', 'POST', { p_id: c.id, p_events: parse(await f.text()) });
+      const events = parse(await f.text());
+      // A calendar that drops from several stays to none at once is more likely a fault than a run of cancellations. Believe it the second time.
+      if (!events.length && c.last_error !== EMPTY && (await db<{ id: string }[]>(`bookings?channel=eq.${c.id}&status=eq.confirmed&checkout=gt.${new Date().toISOString().slice(0, 10)}&select=id&limit=2`, 'GET')).length > 1) throw new Error(EMPTY);
+      await db('rpc/sync_channel', 'POST', { p_id: c.id, p_events: events });
       if (c.alerted_at) await db(`channels?id=eq.${c.id}`, 'PATCH', { alerted_at: null });
       results.push({ name: c.name, ok: true });
     } catch (e) { // Keep the dates we already have; show the owner what went wrong.
