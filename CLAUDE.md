@@ -83,14 +83,17 @@ This repo is public. Keep addresses, guest details, keys, real calendar links an
 - Confirmed by the owner: it is a private condo in a larger building with hotel-style amenities, so keep what is private and what is shared apart, and never call it a house. 3 bedrooms, 4 beds, 3.5 bathrooms. They own the home and say they are allowed to use its photos from the 1 Homes listing. `public/home/` holds the 11 they picked: two king rooms, a room with two beds, a plunge pool. The listing also shows a second home with turquoise cushions and a firepit; it is not this one, so do not use it.
 - Closing nights: "We are staying" is saved as `Owner stay`, which is how the calendar link knows to say "You are here".
 - Not tested: real Supabase, Google and email sign-in, real Stripe payments, bank forms and payouts, live Airbnb, Vrbo and Booking.com calendars, real emails, AI help with a real key, and the connector with a real assistant. Do not advertise the connector on `/owners` until that works.
-- Not built: pushing prices or listings to channels, which needs a channel manager.
+- Not built: pushing prices or listings to channels, which needs a channel manager. Monthly card billing for our fee on platform stays: the admin works the fee out but cannot collect it.
 
 ## Owners and money
 
 - Owners are typically one person or a couple, from the US or Canada. Some only stay in their home and do not rent.
-- Fee idea, suggested and not agreed: charge only when an owner earns, about 10% of direct stays and 5% of stays from Airbnb, Vrbo and other platforms. Cleaning at cost, no setup or monthly fee, and the community free. Test it against what owners pay today.
+- Airbnb fee, the owner's starting plan: 5% of what Airbnb pays the home's owner, billed once a month to a card on file. Free for the first few owners for about 90 days, then 5%. Try it on two or three owners before fixing it. Suggested, not agreed: the same for Vrbo and other platforms.
+- Until a channel manager fills it in, owners type in what Airbnb paid them, because its calendar shows no prices.
+- The 90 days are set by hand for now: keep our fee on platform bookings at 0% under Setup, then change it to 5%. Stays already booked keep the fee they were booked at.
+- Direct stays: about 10%, suggested and not agreed. No setup or monthly fee, cleaning at cost, and the community free.
 - An owner who brings another in gets a set credit with us (agreed; the amount is ours to choose and starts empty, which means off). For owners who do not rent, something small in Cabo, such as a dinner, is only an idea.
-- Not decided: our fee, and how to collect it on stays booked on other platforms, which pay owners themselves.
+- Not decided: our fee on direct stays.
 - Ask a Mexican tax adviser whether we must withhold tax on owners' payouts.
 - Connecting platforms automatically (prices, messages, listings) needs a channel manager with an API, such as Channex; not chosen yet.
 - Owners' community (profiles, chat, events, who is in Cabo): the plan is in `docs/community.md`.
