@@ -137,6 +137,7 @@ export function AdminApp() {
     </header>
     {!all && !social && <nav className="tabs" ref={bar} aria-label="Sections">{PLACES.map(([name, tabs]) => { const n = list(tabs).reduce((n, t) => n + (counts[t]?.[0] ?? 0), 0); return <button key={name} className={name === 'Ask' ? 'ask' : undefined} aria-current={name === inside[0]} onClick={() => go(tabs[0])}>{name}{n > 0 && <span className="count" aria-label={`${n} waiting`}>{n}</span>}</button>; })}</nav>}
     {!all && !social && list(inside[1]).length > 1 && <nav className="subs" aria-label={inside[0]}>{list(inside[1]).map(t => <button key={t} aria-current={t === tab} onClick={() => go(t)}>{NAMES[t] ?? t}{!!counts[t]?.[0] && <span className="count" aria-label={counts[t].join(' ')}>{counts[t][0]}</span>}</button>)}</nav>}
+    {!all && !social && !draft && tab !== 'Assistant' && <button className="askme" onClick={() => go('Assistant')}>Ask</button>}
     {met && data?.club && <main className="am" hidden={!social}><Community homes={homes} me={me} say={say} view={social || VIEWS[0]} show={circle} /></main>}
     <main className="am" hidden={!!social} onInput={() => { typed.current = true; }}>
       {me.team && !all && homes.length > 1 && <p className="crumb"><button className="link" onClick={() => open(ALL)}>All homes</button> <span aria-hidden="true">/</span> {home && homeOf(home.data).name}</p>}

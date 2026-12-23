@@ -44,7 +44,7 @@ const TOOLS: [string, string, ReactNode][] = [
     <Slip key="5"><p className="o-ln"><span>Guest paid</span><span>{usd(7600)}</span></p><p className="o-ln"><span>Our fee, at 10%</span><span>{usd(760)}</span></p><p className="o-ln"><span>Card charge</span><span>{usd(220)}</span></p><p className="o-ln o-tot"><span>To your bank</span><span>{usd(6620)}</span></p></Slip>],
   ['See it in your own calendar', 'A private link puts your home’s schedule in Google, Apple or Outlook: when it is open, when guests are in, and when it is yours. It follows every change, and never shows a name or an amount.',
     <Slip key="7"><p className="o-ln"><span>Feb 1 to 8</span><span>Guests</span></p><p className="o-ln"><span>Feb 8 to 14</span><span>Open</span></p><p className="o-ln"><span>Feb 14 to 21</span><span>You are here</span></p></Slip>],
-  ['Guests who feel expected', 'Each guest has a private page for their stay: the price, how to get in, the Wi-Fi and your favorite places. Door codes show only close to arrival.',
+  ['Guests who feel expected', 'Each guest has a private page for their stay: the price, how to get in, the Wi-Fi and your favorite places. Door codes show only once they have paid, close to arrival.',
     <Slip key="8"><b>Welcome, Ana</b><p>4 days to go. Your guide is ready.</p></Slip>],
   ['Nothing forgotten', 'Every stay, wherever it was booked, gets the same checklist, from cleaning to a welcome. Open the app and the first page tells you who is there, what is waiting and what comes next.',
     <Slip key="6"><p className="o-tick">Cleaner booked</p><p className="o-tick">Welcome note sent</p><p className="o-tick o-next">Fridge stocked</p></Slip>],

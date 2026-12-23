@@ -113,7 +113,7 @@ begin
   if not community_member() then raise exception 'This is for owners here. Sign in again.'; end if;
   select * into p from profiles where id = my_profile();
   if p.id is null then raise exception 'Set up your profile first, so people know who you are.'; end if;
-  if p.held then raise exception 'A Superadmin has paused your profile. Please contact them.'; end if;
+  if p.held then raise exception 'Our team has paused your profile. Please contact us.'; end if;
   return p.id;
 end $$;
 

@@ -82,7 +82,7 @@ test('a new main owner starts with no bank, so money never goes to the last one'
   await w.db.query(`insert into owners (home, email) values ($1, 'cy@x.com')`, [w.home]);
   await w.as('authenticated', us, 'select make_main($1, $2)', [w.home, 'cy@x.com']);
   const h = (await w.db.query('select * from homes')).rows[0]; assert.deepEqual([h.stripe_account, h.payouts_on], [null, false]);
-  await assert.rejects(w.own(`update homes set stripe_account = 'acct_x'`), /Superadmin/);
+  await assert.rejects(w.own(`update homes set stripe_account = 'acct_x'`), /our team/);
 });
 
 test('an owner cannot save a rate of nothing, and two rates under one name are shown apart', async () => {

@@ -83,7 +83,7 @@ test('people speak only as themselves, and only with a profile', async () => {
   await assert.rejects(w.ben('save_event', e.id, party({ title: 'Mine' })), /Only the host/); await assert.rejects(w.ben('cancel_event', e.id), /Only the host/);
   await w.ana('add_visit', D(1), D(2)); const v = (await w.ana('community')).visits[0].id;
   await assert.rejects(w.ben('share_visit', v, 'owners'), /no longer here/); await assert.rejects(w.ben('remove_visit', v), /no longer here/);
-  for (const [f, ...a] of [['clear_report', id(9)], ['hold_profile', id(9), true], ['add_room', 'X'], ['remove_room', w.welcome], ['remove_event', e.id]]) await assert.rejects(w.ben(f, ...a), /Only Superadmins/, f);
+  for (const [f, ...a] of [['clear_report', id(9)], ['hold_profile', id(9), true], ['add_room', 'X'], ['remove_room', w.welcome], ['remove_event', e.id]]) await assert.rejects(w.ben(f, ...a), /Only our team/, f);
   for (const bad of ['', ' \n ', 'x'.repeat(2001)]) await assert.rejects(w.ana('post_message', w.welcome, bad), /2,000 characters/);
   await w.ana('delete_message', m.id); assert.deepEqual(await w.ben('room_messages', w.welcome), []);
 });
@@ -175,7 +175,7 @@ test('Superadmins can remove posts, pause a profile and manage rooms', async () 
 
 test('Monitor is refused to owners, and shows Superadmins every room without a profile of their own', async () => {
   const w = await world(), rooms = (await w.ana('community')).rooms;
-  for (const f of ['community_monitor', 'community_feed']) { for (const who of [w.ana, w.alex, w.guest, w.faker]) await assert.rejects(who(f), /Only Superadmins/); await assert.rejects(w.as('anon', null, `select ${f}()`), /permission denied/); }
+  for (const f of ['community_monitor', 'community_feed']) { for (const who of [w.ana, w.alex, w.guest, w.faker]) await assert.rejects(who(f), /Only our team/); await assert.rejects(w.as('anon', null, `select ${f}()`), /permission denied/); }
   for (const role of ['authenticated', 'service_role']) for (const sql of [`update community_actions set about = ''`, 'delete from community_actions']) await assert.rejects(w.as(role, us, sql), /permission denied/);
   await assert.rejects(w.as('authenticated', us, `select log_action('x', 'y')`), /permission denied/);
   for (const [i, r] of rooms.entries()) await w[i % 2 ? 'ben' : 'ana']('post_message', r.id, `Note 100% ${i}`);

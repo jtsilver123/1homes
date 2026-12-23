@@ -53,7 +53,7 @@ test('a stay the owners approved can be paid, once, and a late payment for a can
   assert.equal((await w.page(b.guest_key)).payable, false);
   const off = await w.stay(70, 75, { status: 'cancelled' });
   assert.equal((await pays(off.id, 'cs_2', 1000))[0].r, 'conflict');
-  await assert.rejects(w.as('authenticated', ana, `update homes set data = data || '{"payOnline": false}' where id = $1`, [w.home]), /Superadmin/);
+  await assert.rejects(w.as('authenticated', ana, `update homes set data = data || '{"payOnline": false}' where id = $1`, [w.home]), /our team/);
 });
 
 test('the payment route takes the amount from the database, never the browser', async t => {

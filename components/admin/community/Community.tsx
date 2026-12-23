@@ -30,7 +30,7 @@ export function Community({ homes, me, say, view, show }: { view: View; show(v: 
 
   if (problem) return <div className="cm"><p className="err" role="alert">{problem}</p><button onClick={start}>Try again</button></div>;
   if (club === undefined) return <div className="cm"><div className="skel" role="status"><span className="vh">Loading</span><i /><i /><i /></div></div>;
-  if (club === null) return <div className="cm"><h2>For owners here</h2><p className="lead">This part is only for people who own a home here. If you think that is a mistake, please contact a Superadmin.</p></div>;
+  if (club === null) return <div className="cm"><h2>For owners here</h2><p className="lead">This part is only for people who own a home here. If you think that is a mistake, please contact our team.</p></div>;
 
   const sample = community.demo && <p className="c-sample">A demo. Everyone here is made up.</p>;
   // A co-owner whose partner is here already is offered that profile first. Superadmins can otherwise go straight in.

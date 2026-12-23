@@ -44,7 +44,7 @@ interface Sent { id: string; amount: number; metadata: { gross?: string; card_fe
 
 /** Sends an owner their share of one stay: what the guest paid, less Stripe's charge and our fee. Ours to press, once the guest has arrived. */
 export async function pay(req: Request) {
-  if (!(await isTeam(req))) return reply({ error: 'Only a Superadmin can pay owners.' }, 403);
+  if (!(await isTeam(req))) return reply({ error: 'Only our team can pay owners.' }, 403);
   const { booking } = await req.json().catch(() => ({})) as { booking?: string };
   try {
     const b = await row<Booking & { stripe_session: string | null }>('bookings', booking), h = b && await row<HomeRow>('homes', b.home);

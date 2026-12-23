@@ -64,3 +64,12 @@ test('each home keeps one main owner, who looks after the bank and the second ow
   assert.equal(await drop(alex, 'ana@x.com'), 1); assert.equal((await w.as('authenticated', ana, 'select id from homes')).length, 0);
   await w.db.query('delete from homes where id = $1', [w.second]); // a home can still be removed with its owners
 });
+
+test('how to get in stays hidden until a stay booked here is paid in full', async () => {
+  const w = await world(); await w.as('authenticated', alex, `insert into guides (home, address, entry) values ($1, 'Tower 1', 'code 4321')`, [w.first]);
+  const b = await w.stay(3, 6), see = async () => { const g = await w.guest(b.guest_key); return [g.locked, g.guide.address, g.guide.entry]; };
+  await w.db.query('update bookings set total = 1000, paid = 400 where id = $1', [b.id]); assert.deepEqual(await see(), [true, 'Tower 1', '']);
+  await w.db.query('update bookings set paid = 1000 where id = $1', [b.id]); assert.deepEqual(await see(), [false, 'Tower 1', 'code 4321']);
+  // Another site takes the payment itself
+  await w.db.query(`update bookings set paid = 0, channel = (select id from channels where home = $2 limit 1) where id = $1`, [b.id, w.first]); assert.deepEqual(await see(), [false, 'Tower 1', 'code 4321']);
+});

@@ -45,7 +45,7 @@ export const Properties = ({ name, value, set, legend = 'Property', hint, long }
 export function MemberCard({ card: c, visits = [], badge, foot }: { card: Card; visits?: Visit[]; badge?: ReactNode; foot?: ReactNode }) {
   const lines: [string, string][] = [['In Cabo', visits.filter(v => v.shared && v.profile === c.id).map(v => `${fmt(v.arrive)} to ${fmt(v.leave)}`).join('\n')], ['Home', c.homes.join(', ')], ['Speaks', c.languages], ['Owner since', c.since ? String(c.since) : ''], ['Contact', c.contact]];
   return <article className="c-mc">
-    <header><Avatar who={c} size={64} /><div><h3>{c.name || 'Your name'}</h3>{c.units.map((u, i) => <p key={i} className="c-at">{propertyOf(u.property)?.name}{u.unit && `, unit ${u.unit}`}</p>)}<p className="small">{[c.team && 'Superadmin', c.place].filter(Boolean).join(', ') || (c.kind === 'couple' ? 'Owners' : 'Owner')}</p></div></header>
+    <header><Avatar who={c} size={64} /><div><h3>{c.name || 'Your name'}</h3>{c.units.map((u, i) => <p key={i} className="c-at">{propertyOf(u.property)?.name}{u.unit && `, unit ${u.unit}`}</p>)}<p className="small">{[c.team && 'Our team', c.place].filter(Boolean).join(', ') || (c.kind === 'couple' ? 'Owners' : 'Owner')}</p></div></header>
     {badge}
     {c.about && <p className="c-ab-t">{c.about}</p>}
     {c.interests && <ul className="c-chips">{words(c.interests).map((w, i) => <li key={i}>{w}</li>)}</ul>}
@@ -59,15 +59,15 @@ export function MemberCard({ card: c, visits = [], badge, foot }: { card: Card; 
 export function ReportForm({ what, close, act }: { what: { message: string } | { event: string }; close(): void } & Pick<ViewProps, 'act'>) {
   const [why, setWhy] = useState(''), [busy, setBusy] = useState(false), form = useRef<HTMLFormElement>(null);
   useEffect(() => { form.current?.scrollIntoView({ block: 'nearest' }); }, []);
-  return <form ref={form} className="c-report" onSubmit={async e => { e.preventDefault(); setBusy(true); if (await act(() => community.report(what, why), 'Sent. Only Superadmins can see it.')) close(); else setBusy(false); }}>
+  return <form ref={form} className="c-report" onSubmit={async e => { e.preventDefault(); setBusy(true); if (await act(() => community.report(what, why), 'Sent. Only our team can see it.')) close(); else setBusy(false); }}>
     <label>What is wrong? You can leave this blank.<textarea rows={2} maxLength={300} value={why} onChange={e => setWhy(e.target.value)} autoFocus /></label>
-    <div className="acts"><button disabled={busy}>{busy ? 'Sending…' : 'Send to Superadmins'}</button><button type="button" className="ghost" onClick={close}>Cancel</button></div>
+    <div className="acts"><button disabled={busy}>{busy ? 'Sending…' : 'Send to our team'}</button><button type="button" className="ghost" onClick={close}>Cancel</button></div>
   </form>;
 }
 
 /** Shown where a profile is needed. */
 export function NeedsProfile({ club, go, to }: Pick<ViewProps, 'club' | 'go'> & { to: string }) {
-  if (club.profile?.held) return <p className="c-nudge">A Superadmin has paused your profile. Please contact them.</p>;
+  if (club.profile?.held) return <p className="c-nudge">Our team has paused your profile. Please contact us.</p>;
   if (club.profile) return null;
   return <p className="c-nudge"><span>Add your profile to {to}, so people know who you are. It can be private.</span><button className="ghost" onClick={() => go('My profile')}>Add my profile</button></p>;
 }

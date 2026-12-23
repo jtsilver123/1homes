@@ -128,13 +128,13 @@ test('an owner who only wants the community is not asked to get a home ready to 
 
 test('only another Superadmin decides, after opening the document', async t => {
   const w = await world(t), { aid, pid } = await w.applied(), yes = { id: aid, what: 'approve', name: 'Ana’s home', slug: 'ana-home' };
-  for (const who of [ana, ben, owner]) assert.match((await json(await w.decide(who, yes)))[1], /Only a Superadmin/);
+  for (const who of [ana, ben, owner]) assert.match((await json(await w.decide(who, yes)))[1], /Only our team/);
   assert.equal((await w.decide(null, yes)).status, 401);
   assert.match((await json(await w.decide(us, yes)))[1], /Open their document/);
   await w.open(ana, pid); assert.equal((await w.one(ana)).seen_at, null); // their own look does not count
   assert.equal((await w.open(us, pid)).status, 200); assert.equal((await w.one(ana)).seen_by, 'us@x.com');
   await w.db.query('insert into admins values ($1)', [ana]);
-  assert.match((await json(await w.decide(ana, yes)))[1], /Another Superadmin/);
+  assert.match((await json(await w.decide(ana, yes)))[1], /Someone else on our team/);
   await w.db.query('delete from admins where user_id = $1', [ana]);
   assert.equal((await w.one(ana)).status, 'sent');
 });

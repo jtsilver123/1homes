@@ -65,8 +65,8 @@ test('owners cannot make themselves owners, go live, or touch fees and card mone
   await assert.rejects(A(`insert into owners values ($1, 'ana@x.com')`, [second]), /row-level security/);
   assert.equal((await A('delete from owners returning home')).length, 0);
   await assert.rejects(A(`insert into admins values ($1)`, [ana]), /permission denied|row-level security/);
-  await assert.rejects(A(`select add_home('Mine', 'mine')`), /Only a Superadmin/);
-  for (const set of [`status = 'paused'`, `slug = 'new'`, 'direct_pct = 0', 'channel_pct = 0', `stripe_account = 'acct_x'`, 'payouts_on = true', `data = data || '{"instantBook":true}'`]) await assert.rejects(A(`update homes set ${set}`), /Only a Superadmin/, set);
+  await assert.rejects(A(`select add_home('Mine', 'mine')`), /Only our team/);
+  for (const set of [`status = 'paused'`, `slug = 'new'`, 'direct_pct = 0', 'channel_pct = 0', `stripe_account = 'acct_x'`, 'payouts_on = true', `data = data || '{"instantBook":true}'`]) await assert.rejects(A(`update homes set ${set}`), /Only our team/, set);
   assert.equal((await A(`update homes set data = data || '{"baseRate":999}' returning id`)).length, 1);
   await A(`update bookings set our_pct = 0, card_paid = 5000, stripe_session = 'cs_x' where id = $1`, [b]);
   const row = (await A('select our_pct, card_paid, stripe_session from bookings where id = $1', [b]))[0];

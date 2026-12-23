@@ -84,7 +84,7 @@ export function Chat({ club, team, active, act, say, go, target }: ViewProps) {
             <div className={`c-msg ${m.mine ? 'c-mine' : ''} ${run ? 'c-run' : ''} ${hit === m.id ? 'c-hit' : ''}`}>
               {run ? <span className="gap" /> : <Avatar who={m.who} size={40} />}
               <div className="c-say">{!run && <p className="c-by"><By who={m.who} by={m.by} me={m.me} /><time dateTime={m.at}>{caboTime(m.at)}</time></p>}<p className="c-words">{m.body}</p>
-                {open === m.id && (report === m.id ? <ReportForm what={{ message: m.id }} act={act} close={() => { setReport(''); setOpen(''); }} /> : <div className="acts c-pop" ref={reveal}>{(m.mine || team) && <Sure label="Delete" ask="Delete it for everyone?" yes="Delete" go={() => remove(m)} />}{!m.mine && <button className="link" onClick={() => setReport(m.id)}>Report to a Superadmin</button>}</div>)}
+                {open === m.id && (report === m.id ? <ReportForm what={{ message: m.id }} act={act} close={() => { setReport(''); setOpen(''); }} /> : <div className="acts c-pop" ref={reveal}>{(m.mine || team) && <Sure label="Delete" ask="Delete it for everyone?" yes="Delete" go={() => remove(m)} />}{!m.mine && <button className="link" onClick={() => setReport(m.id)}>Report to our team</button>}</div>)}
               </div>
               <button className="c-dots" aria-label={`Options for this message from ${m.me ? 'you' : m.by || m.who?.name || 'a member'}`} aria-expanded={open === m.id} onClick={() => { setReport(''); setOpen(open === m.id ? '' : m.id); }}><span aria-hidden="true">⋯</span></button>
             </div>
@@ -94,7 +94,7 @@ export function Chat({ club, team, active, act, say, go, target }: ViewProps) {
       {below && <button className="c-newer" onClick={() => { const b = box.current; b?.scrollTo({ top: b.scrollHeight, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); setBelow(false); }}>New messages</button>}
       {may ? <form className="c-write" onSubmit={send}><label><span className="vh">Message</span><textarea ref={text} rows={1} maxLength={2000} placeholder={`Write to ${here?.name ?? 'members'}`} value={draft} onChange={e => setDrafts(d => ({ ...d, [room]: e.target.value }))} onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing && matchMedia('(pointer: fine)').matches) { e.preventDefault(); send(); } }} /></label><button disabled={busy || !draft.trim() || !here}>Send</button>{draft.length > 1800 && <span className="small">{2000 - draft.length} characters left</span>}</form>
         : <NeedsProfile club={club} go={go} to="write here" />}
-      <p className="small c-watched"><SeenAs club={club} />Superadmins can see what is posted here and may remove it.</p>
+      <p className="small c-watched"><SeenAs club={club} />Our team can see what is posted here and may remove it.</p>
     </section>
   </div>;
 }

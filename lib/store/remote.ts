@@ -1,5 +1,6 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { Application, Booking, Channel, Credit, Done, GuestStay, Guide, HomeRow, Invite, OpenInvite, Owner, Payout, SiteData, StayResult, SyncResult, Task } from '../types.ts';
+import type { Connected, Made, Said } from '../assistants.ts';
 import { shrink } from '../image.ts';
 import { add, today, yearOf } from '../pricing.ts';
 import { EMPTY_GUIDE, invited } from '../invite.ts';
@@ -43,6 +44,8 @@ async function ask<T>(fn: string, body: object, blank = false): Promise<T> {
   if (!r.ok || (d === null && !blank)) throw new Error(d?.code === 'P0001' && d.message ? d.message : RETRY);
   return d as T;
 }
+/** An address we are about to open for them. Never one that runs code here. */
+const safe = (u: string) => { if (/^\s*(javascript|data|vbscript|blob):/i.test(u)) throw new Error('That address is not safe to open, so nothing was opened.'); return u; };
 const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 /** Opens a private link. A wrong one and one that no longer exists look the same. */
 const open = <T>(fn: string, k: string) => UUID.test(k) ? ask<T | null>(fn, { p_key: k }, true) : Promise.resolve(null);
@@ -120,7 +123,31 @@ export const remoteStore: Store = {
   tick: async (booking, task, on) => { await run(c => on ? c.from('task_done').upsert({ booking, task }, { ignoreDuplicates: true }) : c.from('task_done').delete().eq('booking', booking).eq('task', task)); },
   sync: home => asOwner<SyncResult[]>('/api/sync', { home }),
   notify: async id => (await asOwner<{ sent: boolean }>('/api/notify', { id })).sent,
-  assist: async (home, q) => (await asOwner<{ text: string }>('/api/assist', { home, ...q })).text,
+  assistants: () => run<Connected[]>(c => c.from('assistants').select('client,name,changes,created_at,used_at').order('created_at')),
+  assistantChanges: home => run<Made[]>(c => c.from('assistant_asks').select('code,name,says,done_at').eq('home', home).order('done_at', { ascending: false }).limit(10)),
+  letChange: (client, changes) => one(c => c.from('assistants').update({ changes }).eq('client', client).select('client')),
+  async disconnect(client) {
+    await one(c => c.from('assistants').delete().eq('client', client).select('client')); // from here on it sees nothing
+    await (await sb()).auth.oauth.revokeGrant({ clientId: client }).catch(() => {});
+  },
+  async knock(id) {
+    const { data, error } = await (await sb()).auth.oauth.getAuthorizationDetails(id);
+    if (error || !data) throw new Error('This request has run out. Go back to your assistant and start again.');
+    return 'authorization_id' in data ? { client: data.client.id, name: (data.client.name || 'An assistant').slice(0, 80), back: data.redirect_uri } : safe(data.redirect_url);
+  },
+  async letIn(id, k, changes) {
+    await run(c => c.from('assistants').upsert({ client: k.client, name: k.name, changes }).select('client'));
+    const { data, error } = await (await sb()).auth.oauth.approveAuthorization(id, { skipBrowserRedirect: true });
+    if (error || !data) { await run(c => c.from('assistants').delete().eq('client', k.client).select('client')); throw new Error('That did not connect. Go back to your assistant and start again.'); }
+    return safe(data.redirect_url);
+  },
+  async turnAway(id) {
+    const { data, error } = await (await sb()).auth.oauth.denyAuthorization(id, { skipBrowserRedirect: true });
+    if (error || !data) throw new Error('This request has run out, so nothing was connected. You can close this page.');
+    return safe(data.redirect_url);
+  },
+  assist: (home, q) => asOwner<Said>('/api/assist', { home, ...q }),
+  yes: async (home, code) => { const x = await asOwner<{ text: string; guest?: string }>('/api/assist', { home, code }); return [x.text, x.guest].filter(Boolean).join(' '); },
   uploadPhoto: async (home, file) => (await asOwner<{ url: string }>('/api/photos', await shrink(file, 1800), { 'x-home': home })).url,
   creditTerms: async () => { const [t] = await run<{ amount: number | null }[]>(c => c.from('credit_terms').select('amount')); return t?.amount == null ? null : Number(t.amount); },
   setCreditTerms: amount => one(c => c.from('credit_terms').update({ amount }).eq('one', true).select('amount')),

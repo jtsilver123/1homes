@@ -123,13 +123,13 @@ create function public.add_owner(p_home uuid, p_email text, p_team boolean) retu
 language plpgsql security definer set search_path = public as $$
 begin
   perform 1 from homes where id = p_home for update;
-  if not p_team and (select count(*) from owners where home = p_home) >= 2 then raise exception 'This home already has two owners. Remove the second one first, or ask a Superadmin.'; end if;
+  if not p_team and (select count(*) from owners where home = p_home) >= 2 then raise exception 'This home already has two owners. Remove the second one first, or ask our team.'; end if;
   insert into owners (home, email) values (p_home, lower(trim(p_email)));
 end $$;
 create function public.make_main(p_home uuid, p_email text) returns void
 language plpgsql security definer set search_path = public as $$
 begin
-  if p_home not in (select main_homes()) then raise exception 'Only the main owner or a Superadmin can change that.'; end if;
+  if p_home not in (select main_homes()) then raise exception 'Only the main owner or our team can change that.'; end if;
   if not exists (select 1 from owners where home = p_home and email = p_email) then raise exception 'That person is not an owner of this home.'; end if;
   if not exists (select 1 from owners where home = p_home and email = p_email and main) then
     -- Payouts must never keep going to the last main owner's bank.

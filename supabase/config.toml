@@ -1,5 +1,11 @@
 project_id = "cabo-direct"
 
-# Owners are added by hand; nobody can sign themselves up.
+# A new owner’s first sign-in creates their account. An account that is not on a home sees nothing.
 [auth]
-enable_signup = false
+enable_signup = true
+
+# Lets an owner connect their own AI assistant. They approve each one at /connect.
+[auth.oauth_server]
+enabled = true
+authorization_url_path = "/connect"
+allow_dynamic_registration = true

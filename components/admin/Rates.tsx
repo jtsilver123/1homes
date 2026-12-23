@@ -69,7 +69,7 @@ function Form({ me, home, settings: S, act, dirty, touch }: ViewProps & { dirty:
       {num('advisorPct', 'Travel advisor commission, % of the nights (0 for none)', S.advisorPct ?? 0, 0.5)}
       {me.team && <label className="sw"><input type="checkbox" name="payOnline" defaultChecked={!!S.payOnline} />Guests can pay by card on their own page once approved (needs Stripe)</label>}
       {me.team ? <label className="sw"><input type="checkbox" name="instantBook" defaultChecked={S.instantBook} />Take payment online without approval (needs Stripe)</label>
-        : <p className="small">{S.instantBook ? 'Guests pay online when they book, without waiting for approval.' : 'Guests ask first, and you approve each stay.'} Ask a Superadmin to change this.</p>}
+        : <p className="small">{S.instantBook ? 'Guests pay online when they book, without waiting for approval.' : 'Guests ask first, and you approve each stay.'} Ask our team to change this.</p>}
       <label className="sw"><input type="checkbox" name="real" defaultChecked={!S.sample} />These rates are real, and guests can book at them</label>
     </div>
     {ask && <div className="ask" role="alert"><p>{ask}</p><div className="acts"><button type="button" onClick={() => { sure.current = ask; form.current?.requestSubmit(); }}>Yes, save it</button><button type="button" className="ghost" onClick={() => setAsk('')}>Let me change it</button></div></div>}

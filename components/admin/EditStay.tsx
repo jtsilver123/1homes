@@ -55,7 +55,7 @@ export function EditStay({ b, channels, home: at, mine, me, jobs, toast, say, re
   const copy = async (text: string) => { try { await navigator.clipboard.writeText(text); say('Copied'); } catch { say('Copy was blocked by the browser.', true); } };
 
   const [note, setNote] = useState(''), [reply, setReply] = useState(''), [drafting, setDrafting] = useState(false);
-  const draft = async () => { setDrafting(true); setError(''); try { setReply(await store.assist(at.id, { id, note })); } catch (x) { setError(errorText(x)); } setDrafting(false); };
+  const draft = async () => { setDrafting(true); setError(''); try { setReply((await store.assist(at.id, { id, note })).text); } catch (x) { setError(errorText(x)); } setDrafting(false); };
 
   return <dialog ref={ref} onClose={close} onCancel={e => { if (typed.current) { e.preventDefault(); setLeaving(true); } }} aria-labelledby="edit-title"><form ref={form} onSubmit={save} onInput={() => { typed.current = true; setAsk(undefined); setLeaving(false); }}>
     <h3 id="edit-title" ref={title} tabIndex={-1}>{id ? b.name || LABEL[b.status] : b.status === 'blocked' ? 'Close dates' : 'Add a stay'}</h3>

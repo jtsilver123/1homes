@@ -5,5 +5,5 @@ export const dynamic = 'force-dynamic';
 /** Demo mode holds sample homes, so it stays out of search. */
 export default function robots(): MetadataRoute.Robots {
   if (!process.env.NEXT_PUBLIC_SUPABASE_URL) return { rules: { userAgent: '*', disallow: '/' } };
-  return { rules: { userAgent: '*', allow: '/', disallow: ['/admin', '/api/', '/calendar/'] }, ...(siteUrl() && { sitemap: `${siteUrl()}/sitemap.xml` }) };
+  return { rules: { userAgent: '*', allow: '/', disallow: ['/admin', '/connect', '/api/', '/calendar/'] }, ...(siteUrl() && { sitemap: `${siteUrl()}/sitemap.xml` }) };
 }

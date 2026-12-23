@@ -55,6 +55,7 @@ export interface GuestStay {
   trip: Partial<Trip>; slug: string | null; home: Partial<Home>; email: string; cancellation: string; opens: string; guide: Guide | null;
   /** They can pay by card here, pass the home on, and come back the same week next year. */
   /** Taxes are in the price. */ taxed: boolean; /** They took their own request back. */ withdrawn: boolean;
+  /** Booked here and not paid in full, so how to get in is held back. */ locked: boolean;
   gift: Gift | null; payable: boolean; share: boolean; again: { in: string; out: string } | null;
 }
 export interface InviteInput { kind: 'guest' | 'owner'; home: string; sender: string; name: string; note: string; checkin: string | null; checkout: string | null; /** The owner's own nightly rate for exactly these dates. */ rate?: number | null }

@@ -5,7 +5,7 @@ import type { Guide } from '@/lib/types';
 import type { ViewProps } from './shared';
 
 const FIELDS: [keyof Guide, string, string, number, number][] = [
-  ['address', 'Address', 'The building, the tower and the unit', 2, 300], ['entry', 'Getting in', 'Where the key is, whom to ask for, where to park', 4, 1000],
+  ['address', 'Address', 'The building, the tower and the unit', 2, 300], ['entry', 'Getting in', 'Door codes, where the key is, whom to ask for. Guests who booked here see this once they have paid.', 4, 1000],
   ['wifi', 'WiFi', 'Network and password', 0, 200], ['help', 'Whom to call', 'A name and number that answers, day or night', 0, 300], ['tips', 'From you to them', 'How the coffee machine works, your favorite table, the best hour on the terrace', 5, 2000]];
 
 /** Written once, then shown to each guest on their own page. */

@@ -24,7 +24,7 @@ This repo is public. Keep addresses, guest details, keys, real calendar links an
 - Pools and building shows each property's shared places from `shared` in its entry in `lib/properties.ts`. The owner says we have permission to use photos of them from the two properties' own sites. Those sites mix in private pools ("Villa 5", "Personal pool") and other cities' hotels, so check each photo's caption and file name first, and leave out logos and signs.
 - Each part of a home is its own page (`/homes/<name>/rooms`, `/building`, `/book`) and Cabo has `/cabo`, not one long scroll. Every page leads on to the next and to booking.
 - Shapes are soft: pill buttons, rounded cards, arches on the Hacienda side. Small interactions should mean something, such as the calendar's ribbon of nights, and stop when the visitor asks for less motion.
-- Guests want to book fast, understand everything and feel expected. A confirmed or requested stay has a private page at `/stay/<key>`; door codes and similar show there only near arrival.
+- Guests want to book fast, understand everything and feel expected. A confirmed or requested stay has a private page at `/stay/<key>`; door codes and similar show there only near arrival. How to get in also waits until a stay booked here is paid in full; Today asks the owner to mark it when a guest paid another way.
 - Owners want little to do. The admin opens on Today: who is there, what is waiting, what comes next.
 - Every home has one main owner, who alone handles the bank and who else has access, and may have a second owner. A couple shares one profile in the community with both names on it.
 - Owners can invite a guest to book direct or another owner to list. They send the link themselves.
@@ -53,6 +53,7 @@ This repo is public. Keep addresses, guest details, keys, real calendar links an
 - Only we change a home's status, web address, fees, online payment and Stripe fields. New homes start as drafts, which guests cannot see.
 - We start as the only superadmins with the only home, so one live home is the whole site: `/` is that home and the admin opens straight into it. The browse page, home switcher and all-homes view appear by themselves at two homes.
 - Owners apply at `/join` with proof that the home is theirs, and a Superadmin approves each one. Approval adds a draft home with them as main owner in one database step; that is what opens the community. Proof lives in its own private bucket (`PROOFS`), never under `/photos`, opens only for the applicant and Superadmins, and is deleted once we decide. We keep only who looked and when. Keep `test/joining.test.js` passing.
+- Owners see us as "our team"; only our own pages say Superadmin.
 - Superadmins can see and remove anything posted in the owners' community, and members are told so. Trip dates an owner has not shared stay private from us too.
 - Sign-in is Google or an emailed link. No passwords.
 - Our fee is saved on each stay when it is booked. A payout is the card payment less refunds, Stripe's charge and our fee, sent by us after the guest arrives, once.
@@ -62,7 +63,9 @@ This repo is public. Keep addresses, guest details, keys, real calendar links an
 - The Supabase service role key and Stripe keys stay on the server. Keep the Stripe signature check.
 - Booking.com labels real bookings "CLOSED - Not available", so everything in its calendar counts as sold.
 - Every confirmed stay gets the same checklist, whichever channel it came from. Due days follow the stay's dates. The jobs live in their own table, not in settings, because guests can read settings.
-- AI help reads the records and never changes or sends anything. Guest emails, phone numbers and calendar links are not sent to it.
+- AI help comes two ways, with the same tools (`TOOLS` in `lib/server/mcp.ts`): the helper on the Ask page, and a connector at `/api/mcp` for the owner's own assistant (Claude, ChatGPT, Muse). It can answer a request, close or open nights and tick a job. It never touches prices, money, the bank or who has access.
+- A change always takes two steps: it is described, then made exactly as described, once, within 15 minutes (`supabase/migrations/0018_assistants.sql`). On the Ask page the second step is the owner's tap, never the AI. The owner's own assistant is told to wait for their yes, which we cannot check, so it starts as look only and the owner is emailed after a change.
+- An owner's own assistant signs in as them through Supabase, so the database treats its token as nobody, except in the four `assistant_` functions. Never let one through elsewhere. The email and phone boxes, door codes and calendar links never go to any AI. The connector also strips contact details a guest typed into a message; the helper does not, and the page says so. Keep `test/assistants.test.js` passing.
 - Each card payment is counted once (`payments`). Stays are cancelled, never deleted. A new main owner must connect their own bank.
 - A booking site's calendar that suddenly comes back empty changes nothing until the second empty read.
 - A failed email must never fail the booking it reports.
@@ -76,7 +79,7 @@ This repo is public. Keep addresses, guest details, keys, real calendar links an
 - Placeholders: the site name "Homes in Cabo", the home name "Médano Residence", rates, channel fees, minimum stay, cancellation terms, tax. Owners set the name, photos, beds and amenities under Home in the admin.
 - Confirmed by the owner: it is a private condo in a larger building with hotel-style amenities, so keep what is private and what is shared apart, and never call it a house. 3 bedrooms, 4 beds, 3.5 bathrooms. They own the home and say they are allowed to use its photos from the 1 Homes listing. `public/home/` holds the 11 they picked: two king rooms, a room with two beds, a plunge pool. The listing also shows a second home with turquoise cushions and a firepit; it is not this one, so do not use it.
 - Closing nights: "We are staying" is saved as `Owner stay`, which is how the calendar link knows to say "You are here".
-- Not tested: real Supabase, Google and email sign-in, real Stripe payments, bank forms and payouts, live Airbnb, Vrbo and Booking.com calendars, real emails, AI help with a real key.
+- Not tested: real Supabase, Google and email sign-in, real Stripe payments, bank forms and payouts, live Airbnb, Vrbo and Booking.com calendars, real emails, AI help with a real key, and the connector with a real assistant. Do not advertise the connector on `/owners` until that works.
 - Not built: pushing prices or listings to channels, which needs a channel manager.
 
 ## Owners and money
@@ -87,7 +90,6 @@ This repo is public. Keep addresses, guest details, keys, real calendar links an
 - Not decided: our fee, and how to collect it on stays booked on other platforms, which pay owners themselves.
 - Ask a Mexican tax adviser whether we must withhold tax on owners' payouts.
 - Connecting platforms automatically (prices, messages, listings) needs a channel manager with an API, such as Channex; not chosen yet.
-- Idea, not agreed: a connector (MCP) so an owner can run their home by messaging their own assistant. It would act only as the signed-in owner, on their homes, and ask before changing anything. It needs real sign-in first, and changes the rule that AI help never acts.
 - Owners' community (profiles, chat, events, who is in Cabo): the plan is in `docs/community.md`.
 
 ## Order of work

@@ -1,12 +1,14 @@
 import { shrink } from '../image.ts';
 import { add, overlaps, quote, today, yearOf } from '../pricing.ts';
+import { fmt } from '../format.ts';
 import { ourFee } from '../money.ts';
 import { SAMPLE, homeOf } from '../site.ts';
 import type { Application, Gift, Guide, Invite, Booking, Channel, Credit, Done, HomeRow, Owner, Payout, SiteData, Status, Task } from '../types.ts';
 import { EMPTY_GUIDE, invited } from '../invite.ts';
+import type { Connected } from '../assistants.ts';
 import type { Store } from './index.ts';
 
-interface Data { homes: HomeRow[]; owners: Owner[]; payouts: Payout[]; applications: Application[]; guides: Record<string, Guide>; invites: Invite[]; channels: Channel[]; bookings: Booking[]; tasks: Task[]; done: Done[]; hushed: { home: string; key: string; until: string }[]; credits: Credit[]; terms: number | null }
+interface Data { assistants?: Connected[]; homes: HomeRow[]; owners: Owner[]; payouts: Payout[]; applications: Application[]; guides: Record<string, Guide>; invites: Invite[]; channels: Channel[]; bookings: Booking[]; tasks: Task[]; done: Done[]; hushed: { home: string; key: string; until: string }[]; credits: Credit[]; terms: number | null }
 const KEY = 'homes-demo-6';
 let mem: Data | undefined;
 
@@ -96,9 +98,10 @@ export const demoStore: Store = {
     const d = load(), b = d.bookings.find(b => b.guest_key === key && b.status !== 'blocked' && !b.held), h = d.homes.find(h => h.id === b?.home), now = today();
     if (!b || !h) return null;
     const sure = b.status === 'confirmed', direct = !b.channel, share = sure && direct && !b.advisor?.name && h.status === 'live' && now >= b.checkin, a = add(b.checkin, 364), z = add(b.checkout, 364);
+    const locked = sure && direct && b.total > b.paid && !!d.guides[h.id]?.entry;
     const again = share && now >= b.checkout && !overlaps(a, z, open(h).blocks) ? { in: a, out: z } : null;
     return structuredClone({ status: b.status, checkin: b.checkin, checkout: b.checkout, guests: b.guests, today: now, share, taxed: h.data.taxRate > 0, withdrawn: !!b.withdrawn, again: b.gift?.from ? null : again, gift: b.gift?.from ? b.gift as Gift : null, payable: sure && direct && !b.card_paid && b.total > b.paid && b.checkout >= now && !!h.data.payOnline, name: sure && direct && !b.advisor?.name ? b.name.split(' ')[0] : '', direct, total: direct && !b.gift?.from ? b.total : null, paid: direct ? b.paid : null,
-      trip: sure ? b.trip : {}, slug: h.status === 'live' ? h.slug : null, home: h.data.home ?? {}, email: h.data.contactEmail, cancellation: h.data.cancellation, opens: add(b.checkin, -7), guide: sure && now >= add(b.checkin, -7) && now <= b.checkout ? d.guides[h.id] ?? null : null });
+      trip: sure ? b.trip : {}, slug: h.status === 'live' ? h.slug : null, home: h.data.home ?? {}, email: h.data.contactEmail, cancellation: h.data.cancellation, opens: add(b.checkin, -7), locked, guide: sure && now >= add(b.checkin, -7) && now <= b.checkout && d.guides[h.id] ? { ...d.guides[h.id], ...(locked && { entry: '' }) } : null });
   },
   async guestNote(key, t) { const b = load().bookings.find(b => b.guest_key === key); if (b?.status !== 'confirmed' || b.checkout < today()) throw new Error('This stay can no longer be changed here.'); b.trip = t; save(); },
   async guestWithdraw(key) { const b = load().bookings.find(b => b.guest_key === key); if (b?.status !== 'request') throw new Error('This request has already been answered. Write to the owners to change it.'); b.status = 'cancelled'; b.withdrawn = true; save(); },
@@ -171,9 +174,27 @@ export const demoStore: Store = {
   async addTask(t) { load().tasks.push({ id: uid(), ...t }); save(); },
   async removeTask(id) { const d = load(); d.tasks = d.tasks.filter(t => t.id !== id); d.done = d.done.filter(x => x.task !== id); save(); },
   async tick(booking, task, on) { const d = load(); d.done = d.done.filter(x => x.booking !== booking || x.task !== task); if (on) d.done.push({ booking, task }); save(); },
+  async assistants() { return structuredClone(load().assistants ?? []); },
+  async assistantChanges() { return []; },
+  async letChange(client, changes) { const a = load().assistants?.find(a => a.client === client); if (a) a.changes = changes; save(); },
+  async disconnect(client) { const d = load(); d.assistants = d.assistants?.filter(a => a.client !== client); save(); },
+  async knock() { return { client: 'sample', name: 'Sample assistant', back: 'https://assistant.example/done' }; },
+  async letIn(_, k, changes) { const d = load(); d.assistants = [...(d.assistants ?? []).filter(a => a.client !== k.client), { client: k.client, name: k.name, changes, created_at: new Date().toISOString(), used_at: null }]; save(); return undefined; },
+  async turnAway() { return undefined; },
   async sync() { throw new Error('Calendar sync starts once Supabase is connected.'); },
   async notify() { return false; },
-  async assist() { throw new Error('AI help starts once Supabase and an Anthropic key are connected.'); },
+  // No AI runs in the demo. These sample answers show how it works, using the demo's own stays.
+  async assist(home, q) {
+    if (q.id) throw new Error('AI help starts once Supabase and an Anthropic key are connected.');
+    const d = load(), now = today(), asked = q.turns?.at(-1)?.content ?? '', mine = d.bookings.filter(b => b.home === home), wants = mine.filter(b => b.status === 'request' && b.checkin >= now);
+    if (/close/i.test(asked)) {
+      let from = add(now, 30); while (overlaps(from, add(from, 3), mine.filter(b => taken(b.status)).map(b => ({ start: b.checkin, end: b.checkout })))) from = add(from, 1);
+      return { text: 'Sample answer: these are the next three free nights, about a month from now. Tap the button below if this is right.', changes: [{ code: `${from} ${add(from, 3)}`, says: `Close ${fmt(from)} to ${fmt(add(from, 3))} for the owners’ own stay, so nobody can book those nights.` }] };
+    }
+    const next = mine.filter(b => b.status === 'confirmed' && b.checkin >= now).sort((a, b) => a.checkin < b.checkin ? -1 : 1)[0];
+    return { text: `Sample answer: ${wants.length ? `${wants.map(b => b.name).join(' and ')} ${wants.length > 1 ? 'are' : 'is'} waiting for your answer.` : 'Nobody is waiting for an answer.'}${next ? ` ${next.name} arrives next, on ${fmt(next.checkin)}.` : ''}` };
+  },
+  async yes(home, code) { const [checkin, checkout] = code.split(' '); await demoStore.insert({ home, status: 'blocked', checkin, checkout, name: 'Owner stay', guests: null, email: '', phone: '', notes: '', total: 0, paid: 0, channel: null, fee_pct: 0 }); return `Closed ${fmt(checkin)} to ${fmt(checkout)}.`; },
   async creditTerms() { return load().terms; },
   async setCreditTerms(n) { load().terms = n; save(); },
   async credits(home) { return structuredClone(load().credits.filter(c => c.home === home).reverse()); },

@@ -2,13 +2,16 @@ import 'server-only';
 import Anthropic from '@anthropic-ai/sdk';
 import { db, env, refused, reply, row, runs } from './db.ts';
 import { channelFee, kept as keeps, ourFee } from '../money.ts';
+import { check, change, Locked, run, Told, TOOLS } from './mcp.ts';
 import { homeOf } from '../site.ts';
 import { add, nights, today } from '../pricing.ts';
 import type { Booking, Channel, HomeRow, Settings } from '../types.ts';
 
 export interface Turn { role: 'user' | 'assistant'; content: string }
 
-const SYSTEM = `You help the owners of one vacation home in Cabo San Lucas run it. You can read their records below, but you cannot change anything, send anything or see anything else.
+const SYSTEM = `You help the owners of one vacation home in Cabo San Lucas run it. You can read their records below, and look things up with your tools.
+You can suggest a change with answer_request, close_nights, open_nights or tick_job. Each one only shows the owner a button with what would happen. The change is made if they tap it, and not before, so never say it is done. Suggest a change only when the owner asks for it. After suggesting, say in one sentence that they can tap the button below.
+You cannot change prices, move money or write to guests, and you cannot see door codes or contact details. Say where in this admin the owner can do that: Rates, Payouts, Bookings or Welcome.
 
 Use only the records and what the owner tells you. If something is not there, say so plainly. Never guess a price, a date, an amenity or a policy.
 A night is taken only if a stay with status confirmed, blocked or hold covers it. The checkout day is free for a new arrival. Requests hold no dates.
@@ -37,10 +40,17 @@ export function records(settings: Settings, bookings: Booking[], channels: Chann
     channels: channels.map(c => ({ name: c.name, open: c.live, feePercent: c.fee, calendarLinked: !!c.import_url, lastSync: c.last_sync, problem: c.last_error })) };
 }
 
-/** Answers an owner's question, or drafts a reply to one guest. Read-only: the owner sends or changes everything. */
+// The connector's own tools, so this and an owner's own assistant can do the same things. The last step is left out: here it is the owner's button.
+const MINE = TOOLS.filter(t => t.kind === 'ask' || ['whats_happening', 'check_dates', 'good_weeks'].includes(t.name));
+const GIVEN = MINE.map(t => ({ name: t.name, description: t.description.replace(' Nothing happens until confirm_change.', ' The owner gets a button for it.'), input_schema: { ...t.inputSchema, type: 'object' as const, properties: Object.fromEntries(Object.entries(t.inputSchema.properties).filter(([k]) => k !== 'home')) } }));
+
+/** Answers an owner's question, or drafts a reply to one guest. It may suggest changes; `code` is the owner tapping yes to one. */
 export async function handler(req: Request) {
-  const b = await req.json().catch(() => ({})) as { home?: string; turns?: Turn[]; id?: string; note?: string };
+  const b = await req.json().catch(() => ({})) as { home?: string; turns?: Turn[]; id?: string; note?: string; code?: string };
   if (!(await runs(req, b.home))) return refused();
+  const token = (req.headers.get('authorization') ?? '').replace(/^Bearer /, '');
+  if (b.code) try { const x = await change(token, String(b.code)); return reply({ text: x.what, guest: x.guest }); }
+    catch (e) { if (e instanceof Told) return reply({ error: e.message }, 409); if (e instanceof Locked) return refused(); console.error('Change failed:', (e as Error).message); return reply({ error: 'That did not work. Please try again.' }, 502); }
   if (!env('ANTHROPIC_API_KEY')) return reply({ error: 'This is not turned on yet. Please ask us to turn it on.' }, 503);
   try {
     const turns = (Array.isArray(b.turns) ? b.turns : []).slice(-11).map(t => ({ role: t.role === 'assistant' ? 'assistant' as const : 'user' as const, content: String(t.content).slice(0, 4000) }));
@@ -55,15 +65,32 @@ export async function handler(req: Request) {
     const messages = b.id ? [{ role: 'user' as const, content: `${DRAFT}\n\nThe stay: ${b.id}${b.note ? `\nThe owner wants it to say: ${String(b.note).slice(0, 1000)}` : ''}` }] : turns;
     if (!messages.length) return reply({ error: 'Type a question first.' }, 400);
 
-    const r = await new Anthropic({ apiKey: env('ANTHROPIC_API_KEY'), timeout: 60_000, maxRetries: 1 }).beta.messages.create({
-      model: 'claude-opus-5-6', max_tokens: 16000, output_config: { effort: 'medium' },
-      betas: ['server-side-fallback-2026-07-01'], fallbacks: 'default',
-      system: `${SYSTEM}\n\n<records>\n${JSON.stringify(records(home.data, bookings, channels)).replaceAll('<', '\\u003c')}\n</records>`,
-      messages,
-    });
-    const text = r.content.flatMap(c => c.type === 'text' ? [c.text] : []).join('').trim();
-    if (r.stop_reason === 'refusal' || !text) return reply({ error: 'No answer came back for that. Try asking another way.' }, 502);
-    return reply({ text });
+    const ai = new Anthropic({ apiKey: env('ANTHROPIC_API_KEY'), timeout: 60_000, maxRetries: 1 }), talk: Anthropic.Beta.BetaMessageParam[] = [...messages], changes: { code: string; says: string }[] = [], mine = { changes: true, homes: [{ id: home.id, name: homeOf(home.data).name, status: home.status }] };
+    let text = '';
+    for (let round = 0; ; round++) {
+      const r = await ai.beta.messages.create({
+        model: 'claude-opus-5-6', max_tokens: 16000, output_config: { effort: 'medium' },
+        betas: ['server-side-fallback-2026-07-01'], fallbacks: 'default',
+        system: `${SYSTEM}\n\n<records>\n${JSON.stringify(records(home.data, bookings, channels)).replaceAll('<', '\\u003c')}\n</records>`,
+        messages: talk, ...(!b.id && { tools: GIVEN }), cache_control: { type: 'ephemeral' },
+      });
+      if (r.stop_reason !== 'tool_use') { text = r.stop_reason === 'refusal' ? '' : r.content.flatMap(c => c.type === 'text' ? [c.text] : []).join('').trim(); break; }
+      if (round >= 6) break;
+      const results: Anthropic.Beta.BetaToolResultBlockParam[] = [];
+      for (const c of r.content) if (c.type === 'tool_use') {
+        const say = (x: string, bad = false) => results.push({ type: 'tool_result', tool_use_id: c.id, content: x, is_error: bad }), t = MINE.find(t => t.name === c.name), a = c.input as Record<string, unknown>;
+        try {
+          if (!t || !a || typeof a !== 'object' || 'home' in a) throw new Told('That tool cannot be used that way.');
+          check(t.inputSchema as never, a);
+          const x = await run(t.name, { ...a, home: home.id }, token, mine) as { code: string; says: string };
+          if (t.kind === 'ask') { changes.push({ code: x.code, says: x.says }); say(`The owner now sees a button: “${x.says}” Nothing has changed yet.`); } else say(JSON.stringify(x));
+        } catch (e) { if (e instanceof Locked) return refused(); if (!(e instanceof Told)) console.error('AI help tool:', (e as Error).message); say(e instanceof Told ? e.message : 'That did not work.', true); }
+      }
+      talk.push({ role: 'assistant', content: r.content as Anthropic.Beta.BetaContentBlockParam[] }, { role: 'user', content: results });
+    }
+    if (!text && changes.length) text = 'Tap the button below if this is right.';
+    if (!text) return reply({ error: 'No answer came back for that. Try asking another way.' }, 502);
+    return reply({ text, ...(changes.length && { changes }) });
   } catch (e) {
     console.error('AI help failed:', (e as Error).message);
     if (e instanceof Anthropic.AuthenticationError) return reply({ error: 'This is not working right now. Please let us know.' }, 502);

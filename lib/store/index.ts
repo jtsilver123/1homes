@@ -1,5 +1,6 @@
 // One data interface for the site and admin: Supabase when connected, this browser when not.
 import type { Application, Booking, BookingInput, Channel, Credit, ChannelInput, Done, GuestStay, Guide, HomePatch, HomeRow, Invite, InviteInput, Me, OpenInvite, Owner, Payout, SiteData, StayRequest, Status, StayResult, SyncResult, Task, Trip } from '../types.ts';
+import type { Connected, Knock, Made, Said } from '../assistants.ts';
 import { demoStore } from './demo.ts';
 import { remoteStore } from './remote.ts';
 
@@ -70,8 +71,22 @@ export interface Store {
   sync(home: string): Promise<SyncResult[]>;
   /** Emails the guest that their stay is confirmed. False when there is nothing to send it with. */
   notify(id: string): Promise<boolean>;
+  /** The signed-in person's own AI assistants. */
+  assistants(): Promise<Connected[]>;
+  /** What assistants changed at a home, latest first. */
+  assistantChanges(home: string): Promise<Made[]>;
+  letChange(client: string, changes: boolean): Promise<void>;
+  /** Stops an assistant at once. */
+  disconnect(client: string): Promise<void>;
+  /** Who is asking to connect, or the address to go to when they were already let in. */
+  knock(id: string): Promise<Knock | string>;
+  /** Lets it in, or turns it away. Returns where to go next, or nothing in the demo. */
+  letIn(id: string, k: Knock, changes: boolean): Promise<string | undefined>;
+  turnAway(id: string): Promise<string | undefined>;
   /** AI help: answers a question about a home, or drafts a reply when given a stay. */
-  assist(home: string, q: { turns?: { role: 'user' | 'assistant'; content: string }[]; id?: string; note?: string }): Promise<string>;
+  assist(home: string, q: { turns?: { role: 'user' | 'assistant'; content: string }[]; id?: string; note?: string }): Promise<Said>;
+  /** The owner's yes to one change it suggested. Returns what was done. */
+  yes(home: string, code: string): Promise<string>;
   uploadPhoto(home: string, file: File): Promise<string>;
   /** What an owner is given for bringing another in. Null means no credit. */
   creditTerms(): Promise<number | null>;

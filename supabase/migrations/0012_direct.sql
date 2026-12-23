@@ -157,11 +157,13 @@ end $$;
 -- Stays an advisor booked are left to the advisor, so neither offer is made there.
 create or replace function public.guest_stay(p_key uuid) returns jsonb
 language plpgsql stable security definer set search_path = public as $$
-declare b bookings; h homes; d date := cabo_now()::date; sure boolean; ours boolean;
+declare b bookings; h homes; d date := cabo_now()::date; sure boolean; ours boolean; locked boolean;
 begin
   select * into b from bookings where guest_key = p_key and status <> 'blocked' and not held;
   if b.id is null then return null; end if;
   select * into h from homes where id = b.home; sure := b.status = 'confirmed';
+  -- How to get in stays hidden until a stay booked here is paid for. Other sites take the payment themselves.
+  locked := sure and b.channel is null and b.total > b.paid and exists (select 1 from guides g where g.home = b.home and g.entry <> '');
   ours := sure and b.channel is null and b.advisor = '{}' and h.status = 'live' and d >= b.checkin;
   return jsonb_build_object('status', case when b.status = 'hold' and b.hold_until < now() then 'expired' else b.status end, 'checkin', b.checkin, 'checkout', b.checkout, 'guests', b.guests, 'today', d,
     'name', case when sure and b.uid is null and b.advisor = '{}' then split_part(trim(b.name), ' ', 1) else '' end,
@@ -175,7 +177,8 @@ begin
     'again', case when ours and b.gift = '{}' and d >= b.checkout and b.checkin + 364 > d and b.checkout + 364 - d <= (h.data->>'maxAdvanceDays')::int
       and not exists (select 1 from bookings x where x.home = b.home and (x.status in ('confirmed','blocked') or (x.status = 'hold' and x.hold_until > now())) and x.stay && daterange(b.checkin + 364, b.checkout + 364))
       then jsonb_build_object('in', b.checkin + 364, 'out', b.checkout + 364) end,
-    'guide', case when sure and d between b.checkin - 7 and b.checkout then (select to_jsonb(g) - 'home' from guides g where g.home = b.home) end);
+    'locked', locked,
+    'guide', case when sure and d between b.checkin - 7 and b.checkout then (select to_jsonb(g) - 'home' || case when locked then '{"entry": ""}'::jsonb else '{}'::jsonb end from guides g where g.home = b.home) end);
 end $$;
 create function public.guest_withdraw(p_key uuid) returns void
 language plpgsql security definer set search_path = public as $$
@@ -230,7 +233,7 @@ begin
   end if;
   if (new.created_at, new.id, new.slug, new.status, new.direct_pct, new.channel_pct, new.stripe_account, new.payouts_on, new.data->'instantBook', new.data->'payOnline')
      is distinct from (old.created_at, old.id, old.slug, old.status, old.direct_pct, old.channel_pct, old.stripe_account, old.payouts_on, old.data->'instantBook', old.data->'payOnline') then
-    raise exception 'Only a Superadmin can change that.';
+    raise exception 'Only our team can change that.';
   end if;
   return new;
 end $$;

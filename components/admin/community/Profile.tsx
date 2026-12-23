@@ -33,7 +33,7 @@ export function Setup({ club, act, say, team, skip }: Pick<ViewProps, 'club' | '
     <form className="c-panel c-offer-in" onSubmit={async e => { e.preventDefault(); setBusy(true); if (!await act(() => community.join(offer.id, first), 'Welcome. This profile is yours too now.')) setBusy(false); }}>
       <label>Your first name<input required maxLength={40} pattern=".*\S.*" autoComplete="given-name" value={first} onChange={e => setFirst(e.target.value)} /></label>
       <p className="small">You will share one card, one list of friends, your dates in Cabo and your answers to events. Either of you can change them.</p>
-      <SuperadminsSee />
+      <TeamSees />
       <div className="acts"><button disabled={busy}>{busy ? 'Joining…' : 'Share this profile'}</button><button type="button" className="link" onClick={() => setOwn(true)}>Use my own profile</button></div>
     </form></div>;
   return <div className="c-setup">
@@ -62,7 +62,7 @@ export function MyProfile({ club, act, say, team }: ViewProps) {
   return <>
     <div className="c-two-up">
       <form className="c-panel" onSubmit={e => { e.preventDefault(); store(p, 'Saved'); }}>
-        {me.held && <div className="c-who-sees"><Icon name="lock" /><span><b>Paused by a Superadmin</b><span className="small">Nobody sees your profile. Please contact them.</span></span></div>}
+        {me.held && <div className="c-who-sees"><Icon name="lock" /><span><b>Paused by our team</b><span className="small">Nobody sees your profile. Please contact us.</span></span></div>}
         <h3>{STEPS[0]}</h3><div className="c-fields"><Names p={p} setP={setP} say={say} partner={me.partner} homes={club.homes} /></div>
         <h3>{STEPS[1]}</h3><div className="c-fields"><Who p={p} setP={setP} /></div>
         <h3>{STEPS[2]}</h3><div className="c-fields"><About p={p} setP={setP} /></div>
@@ -81,7 +81,7 @@ export function MyProfile({ club, act, say, team }: ViewProps) {
 
 const Preview = ({ card, note, visits, open }: { open: boolean; visits?: ViewProps['club']['visits']; card: Parameters<typeof MemberCard>[0]['card']; note: string }) => <aside className="c-preview" aria-label="Preview"><p className="c-eyebrow"><Icon name={open ? 'eye' : 'friends'} />What {open ? 'any owner' : 'a friend'} sees</p><MemberCard card={card} visits={visits} /><p className="small">{note}</p></aside>;
 
-const SuperadminsSee = () => <p className="c-open"><b>What Superadmins see</b><span>We can read and remove what is posted here. If we remove something, we keep a copy for 90 days. We always see your name, home and unit number. We do not see your friends, trips you have not shared with every owner, or anything marked “Only me”. We see a private profile only if we are your friends.</span></p>;
+const TeamSees = () => <p className="c-open"><b>What our team sees</b><span>We can read and remove what is posted here. If we remove something, we keep a copy for 90 days. We always see your name, home and unit number. We do not see your friends, trips you have not shared with every owner, or anything marked “Only me”. We see a private profile only if we are your friends.</span></p>;
 
 interface Part { p: ProfileInput; setP(f: (p: ProfileInput) => ProfileInput): void }
 
@@ -108,7 +108,7 @@ const About = ({ p, setP }: Part) => <>
 const Who = ({ p, setP }: Part) => <>
   <fieldset className="c-choice c-tall"><legend>Your profile is</legend>{([[false, 'Private', 'Only friends see your card.'], [true, 'Public', 'Any owner here sees your card. Guests never do.']] as const).map(([v, k, l]) => <label key={k} className={p.open === v ? 'on' : ''}><input type="radio" name="open" checked={p.open === v} onChange={() => setP(p => ({ ...p, open: v }))} /><span><b>{k}</b><span className="small">{l}</span></span></label>)}</fieldset>
   <p className="small">{p.open ? 'Your name also shows beside what you post.' : `Chat and events are open to every owner. If you write there, those who are not your friends see only “${firstOf(p) || 'your first name'}”.`} Friends are people you accept, and you can end it at any time.</p>
-  <SuperadminsSee />
+  <TeamSees />
 </>;
 function Private({ p, setP, homes }: Part & { homes: ViewProps['club']['homes'] }) {
   return <>

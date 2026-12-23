@@ -203,8 +203,8 @@ summary{cursor:pointer;padding:12px 0}
 /* Assistant */
 .ai{display:grid;gap:14px;padding-bottom:8px}
 .talk{display:grid;gap:14px;max-width:46em}
-.talk p{white-space:pre-wrap;padding:14px 18px;background:#fff;border:1px solid var(--line)}
-.talk .user{background:var(--stone);justify-self:end}
+.talk>p,.talk>div>p{white-space:pre-wrap;padding:14px 18px;background:#fff;border:1px solid var(--line)}
+.talk .user{justify-self:end}.talk .user>p{background:var(--stone)}
 .talk .wait{color:var(--mute)}
 .talk:not(:empty){margin-bottom:20px}
 
@@ -325,8 +325,8 @@ dialog form{padding:18px}
 .row:active:not(:disabled),.need:active,.mo button:active:not(:disabled),.ready li button:active{transform:none}
 .todo{overflow:hidden}
 .pill{border-radius:999px;padding-inline:12px}
-.opts label,.link-box,.split,.talk p{border-radius:var(--r-s)}
-.talk p{border-radius:20px 20px 20px 6px}.talk .user{border-radius:20px 20px 6px}
+.opts label,.link-box,.split{border-radius:var(--r-s)}
+.talk>p,.talk>div>p{border-radius:20px 20px 20px 6px}.talk .user>p{border-radius:20px 20px 6px}.talk .card{margin:10px 0 0}.talk .card .acts{margin-top:12px}
 .bar,.meter,.meter i{border-radius:999px;overflow:hidden}
 .mo em.a{border-radius:999px 0 0 999px;padding-left:10px}.mo em.z{border-radius:0 999px 999px 0}.mo em.a.z{border-radius:999px}
 .sw:not(.tick) input{appearance:none;width:46px;height:28px;min-height:28px;border:0;border-radius:999px;background:radial-gradient(circle at center,#fff 0 10px,#fff0 10.6px) 0 50%/28px 28px no-repeat,#8c8478;transition:background-position .35s var(--ease),background-color .25s}
@@ -413,3 +413,8 @@ details.ready{padding-block:8px}
 .ready li:not(.ok) button>span.btn{color:#fff;text-decoration:none;padding:8px 20px;min-height:0;align-self:center}
 /* Above the Save bar, so neither hides the other. */
 body:has(.savebar.on) #msg{bottom:96px}
+/* Connecting an owner's own assistant. */
+.steps{margin:6px 0 14px;padding-left:22px;display:grid;gap:14px}.steps label{margin:8px 0}
+/* The phone menu has no room for Ask, so it stays within reach here. */
+.askme{display:none}
+@media(max-width:700px){.askme{display:block;position:fixed;right:16px;bottom:calc(16px + env(safe-area-inset-bottom));z-index:5;box-shadow:0 6px 20px #0003}.look main.am{padding-bottom:96px}}

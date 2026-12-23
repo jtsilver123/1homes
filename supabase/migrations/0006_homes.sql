@@ -75,7 +75,7 @@ begin
   if is_us() then return new; end if;
   if (new.id, new.slug, new.status, new.direct_pct, new.channel_pct, new.stripe_account, new.payouts_on, new.data->'instantBook')
      is distinct from (old.id, old.slug, old.status, old.direct_pct, old.channel_pct, old.stripe_account, old.payouts_on, old.data->'instantBook') then
-    raise exception 'Only a Superadmin can change that.';
+    raise exception 'Only our team can change that.';
   end if;
   return new;
 end $$;
@@ -277,7 +277,7 @@ create function public.add_home(p_name text, p_slug text) returns uuid
 language plpgsql security definer set search_path = public as $$
 declare h uuid;
 begin
-  if not is_admin() then raise exception 'Only a Superadmin can add a home.'; end if;
+  if not is_admin() then raise exception 'Only our team can add a home.'; end if;
   if length(trim(coalesce(p_name, ''))) not between 1 and 60 then raise exception 'Please add a name.'; end if;
   insert into homes (slug, data) values (p_slug, jsonb_build_object('home', jsonb_build_object('name', trim(p_name)),
     'baseRate', 1000, 'cleaningFee', 300, 'taxRate', 0, 'minNights', 3, 'maxGuests', 6, 'maxAdvanceDays', 540, 'seasons', '[]'::jsonb,

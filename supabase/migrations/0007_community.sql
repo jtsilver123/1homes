@@ -174,12 +174,12 @@ declare p profiles;
 begin
   if not community_member() then raise exception 'This is for owners here. Sign in again.'; end if;
   select * into p from profiles where id = my_profile();
-  if p.held then raise exception 'A Superadmin has paused your profile. Please contact them.'; end if;
+  if p.held then raise exception 'Our team has paused your profile. Please contact us.'; end if;
   if p.visible is not true then raise exception 'Show your profile to members first, so people know who you are.'; end if;
   return p.id;
 end $$;
 create function public.need_team() returns void
-language plpgsql stable security definer set search_path = public as $$ begin if not is_admin() then raise exception 'Only Superadmins can do that.'; end if; end $$;
+language plpgsql stable security definer set search_path = public as $$ begin if not is_admin() then raise exception 'Only our team can do that.'; end if; end $$;
 create function public.log_action(p_action text, p_about text, p_copy text default '') returns void
 language plpgsql security definer set search_path = public as $$
 begin
@@ -272,7 +272,7 @@ declare mine uuid := my_profile();
 begin
   if mine is null then raise exception 'You do not have a profile.'; end if;
   perform 1 from profiles where id = mine for update;
-  if (select held from profiles where id = mine) then raise exception 'A Superadmin has paused your profile. Please contact them.'; end if;
+  if (select held from profiles where id = mine) then raise exception 'Our team has paused your profile. Please contact us.'; end if;
   delete from profile_members where profile = mine and (person <> auth.uid()) = p_other;
 end $$;
 create function public.hold_profile(p_id uuid, p_on boolean) returns void
@@ -330,7 +330,7 @@ begin
   select g.body, g.profile, g.author, byline(g.profile, g.author, g.by_name) as name, r.name room into m from messages g join rooms r on r.id = g.room where g.id = p_id;
   if is_admin() and m.name is not null and not is_mine(m.profile, m.author) then perform log_action('Removed a message', m.name || ' in ' || m.room, m.body); end if;
   delete from messages where id = p_id and (is_admin() or is_mine(profile, author));
-  if not found then raise exception 'Only the person who wrote it, or a Superadmin, can delete that.'; end if;
+  if not found then raise exception 'Only the person who wrote it, or our team, can delete that.'; end if;
 end $$;
 create function public.add_room(p_name text, p_about text default '') returns void
 language plpgsql security definer set search_path = public as $$
@@ -354,7 +354,7 @@ begin
   if p_id is null or not is_admin() then mine := speaker(); end if;
   if p_id is not null then
     select * into e from events where id = p_id and (is_admin() or is_mine(profile, author)) for update;
-    if e.id is null then raise exception 'Only the host or a Superadmin can change that event.'; end if;
+    if e.id is null then raise exception 'Only the host or our team can change that event.'; end if;
     if e.cancelled then raise exception 'That event was cancelled.'; end if;
     if cap < (select coalesce(sum(people), 0) from rsvps where event = p_id) then raise exception 'More people than that are already going.'; end if;
   end if;
@@ -373,7 +373,7 @@ declare e events;
 begin
   update events set cancelled = true where id = p_id and (is_admin() or is_mine(profile, author)) returning * into e;
   if e.id is not null and not is_mine(e.profile, e.author) then perform log_action('Cancelled an event', byline(e.profile, e.author, e.by_name), event_text(e)); end if;
-  if e.id is null then raise exception 'Only the host or a Superadmin can cancel that event.'; end if;
+  if e.id is null then raise exception 'Only the host or our team can cancel that event.'; end if;
 end $$;
 create function public.remove_event(p_id uuid) returns void
 language plpgsql security definer set search_path = public as $$

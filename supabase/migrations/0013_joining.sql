@@ -78,7 +78,7 @@ create function public.save_application(p jsonb) returns void
 language plpgsql security definer set search_path = public as $$
 declare e text := confirmed_email(); a applications;
 begin
-  if is_admin() or exists (select 1 from homes_of(auth.uid())) then raise exception 'You already have a home here. Ask a Superadmin to add another.'; end if;
+  if is_admin() or exists (select 1 from homes_of(auth.uid())) then raise exception 'You already have a home here. Ask our team to add another.'; end if;
   if length(trim(coalesce(p->>'name', ''))) not between 1 and 120 then raise exception 'Please add your name.'; end if;
   if length(coalesce(p->>'partner', '')) > 120 or length(coalesce(p->>'unit', '')) > 20 or length(coalesce(p->>'note', '')) > 2000 then raise exception 'Something there is too long.'; end if;
   if coalesce(p->>'property', '') !~ '^[a-z0-9-]{0,30}$' or coalesce(p->>'wants', '') not in ('','rent','community','both') then raise exception 'Please choose one of the answers shown.'; end if;
@@ -165,10 +165,10 @@ create function public.decide(p_id uuid, p_what text, p_note text default '', p_
 language plpgsql security definer set search_path = public as $$
 declare a applications; e text; h uuid; s text := p_slug; n int := 1; us text := (select lower(email) from auth.users where id = auth.uid());
 begin
-  if not is_admin() then raise exception 'Only a Superadmin can answer an application.'; end if;
+  if not is_admin() then raise exception 'Only our team can answer an application.'; end if;
   select * into a from applications where id = p_id for update;
   if a.id is null or a.status in ('note','draft') then raise exception 'That application is not here any more.'; end if;
-  if a.person = auth.uid() then raise exception 'Another Superadmin has to answer your own application.'; end if;
+  if a.person = auth.uid() then raise exception 'Someone else on our team has to answer your own application.'; end if;
   if a.status in ('approved','declined') then raise exception 'This application has already been decided.'; end if;
   if length(coalesce(p_note, '')) > 1000 then raise exception 'That note is too long.'; end if;
   if p_what = 'more' then

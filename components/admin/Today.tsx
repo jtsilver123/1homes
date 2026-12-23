@@ -14,7 +14,7 @@ import { Moment } from './Advice';
 import { Asks } from './Bookings';
 import { Stays } from './Checklist';
 import { Ready, missing } from './Ready';
-import { clashesOf, requestsOf, sourceOf, sum, thanked, type ViewProps } from './shared';
+import { Sure, clashesOf, requestsOf, sourceOf, sum, thanked, type ViewProps } from './shared';
 
 export const OWNER_STAY = 'Owner stay';
 const day = (d: string) => fmt(d, { weekday: 'long', month: 'long', day: 'numeric' });
@@ -39,6 +39,7 @@ export function Today(p: ViewProps) {
       {!fresh && <button className="fig" onClick={() => go('Bookings')}><b>{usd(earned)}</b><span>{mine ? 'you keep' : 'owner keeps'} from {fmt(now, { month: 'long' })} arrivals</span></button>}</section>
     {fresh && <Ready {...p} />}
     <Asks {...p} />
+    <Unpaid {...p} />
     {due.length > 0 && <><h2>To do now</h2><Stays list={first} most={2} {...{ now, act, channels, edit }} />{stays > 2 && <button className="link" onClick={() => go('Checklist')}>See all {due.length} jobs</button>}</>}
     {!fresh && <Coming4 {...p} />}
     {next && <NextGuest b={next} p={p} who={who(next)} now={now} />}
@@ -62,6 +63,12 @@ function NextGuest({ b, p, who, now }: { b: Booking; p: ViewProps; who: string; 
   const said = TOLD.filter(([k]) => b.trip?.[k]).map(([k, l]) => `${l}: ${b.trip[k]}`).join('. ');
   return <article className="card nextup"><div><b>{who}, {day(b.checkin)}</b><p className="small">{days === 1 ? 'Tomorrow' : `In ${days} days`}, for {nights(b.checkin, b.checkout)} nights. {said && `${said}. `}{left ? `${left} of ${list.length} jobs still to do.` : list.length ? 'Every job is done.' : ''}</p></div>
     <button className="ghost" onClick={() => p.edit(b)}>Open the stay</button></article>;
+}
+/** Guests due within a week who have not paid in full, since they cannot see how to get in until they have. */
+function Unpaid({ bookings, mine, act, edit }: ViewProps) {
+  const now = today(), list = bookings.filter(b => b.status === 'confirmed' && !b.channel && Number(b.total) > Number(b.paid) && b.checkin <= add(now, 7) && b.checkout > now);
+  return <>{list.map(b => { const owes = Number(b.total) - Number(b.paid), first = b.name.split(' ')[0] || 'The guest'; return <article className="card nextup" key={b.id}><div><b>{first} {b.checkin > now ? `arrives ${soon(b.checkin, now)} and` : 'is here but'} has not paid {b.paid > 0 ? `the last ${usd(owes)}` : usd(owes)}</b><p className="small">Their page hides how to get in until the stay is paid. If they paid {mine ? 'you' : 'the owner'} another way, tell us here.</p></div>
+    <div className="acts"><button className="ghost" onClick={() => edit(b)}>Open the stay</button><Sure label="They have paid" look="" say={`${b.name} has paid`} ask={`Mark ${usd(owes)} as paid?`} yes="Yes, it is paid" no="Not yet" go={() => act(() => store.update(b.id, { paid: Number(b.total) }), `Marked as paid. ${first} can now see how to get in.`, () => store.update(b.id, { paid: Number(b.paid) }))} /></div></article>; })}</>;
 }
 export const copyPage = async (b: Pick<Booking, 'guest_key'>, say: ViewProps['say']) => { try { await navigator.clipboard.writeText(`${location.origin}/stay/${b.guest_key}`); say('Copied. Send it to this guest only.'); } catch { say('Copy was blocked by the browser.', true); } };
 

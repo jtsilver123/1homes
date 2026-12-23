@@ -33,6 +33,7 @@ npm run dev
   - `/api/sync`: reads channel calendars
   - `/api/notify`: emails a guest whose stay was approved or declined
   - `/api/assist`: AI help for owners
+  - `/api/mcp`: the connector for an owner's own AI assistant
   - `/api/photos`: photo uploads from the admin
   - `/api/invite`: adds an owner to a home and emails them (Superadmins, or the main owner for one other person)
   - `/api/bank`: opens Stripe's bank forms inside the admin
@@ -91,7 +92,7 @@ Under All homes, set what an owner earns for bringing in another. Empty means of
 
 ### AI help
 
-Fill in `ANTHROPIC_API_KEY`, turn on its line in `cloudflare.config.ts`, and deploy. It answers questions under Assistant and drafts guest replies inside a stay. It cannot change or send anything. Stays, guest names and guest messages are sent to Anthropic, which keeps them for 30 days with this model; emails and phone numbers are left out.
+Fill in `ANTHROPIC_API_KEY`, turn on its line in `cloudflare.config.ts`, and deploy. It answers questions under Ask and drafts guest replies inside a stay. It can suggest answering a request, closing nights or ticking a job; the owner's tap makes the change. Stays, guest names and guest messages are sent to Anthropic, which keeps them for 30 days with this model; emails and phone numbers are left out.
 
 ### Channels
 
@@ -101,3 +102,14 @@ Each channel card in the admin has its steps. In short: paste the channel's iCal
 
 - Pushing prices or listings to channels, which needs a channel manager.
 - Collecting our fee on stays booked on other platforms.
+
+### Owners' own assistants
+
+Owners can connect an assistant they already use, such as Claude, ChatGPT or Muse. It needs no key of ours.
+
+1. In Supabase, under Authentication, open OAuth Server and turn it on. Set the authorization path to `/connect`, and allow dynamic client registration.
+2. Check that the Site URL is your site, and add `/connect**` on your site to the redirect URLs.
+3. In your assistant, add a custom connector with the address `https://<your site>/api/mcp`. It opens `/connect`, where you sign in and choose what it may do.
+4. Test it on one home before telling owners: ask who is coming next, then ask it to close a night and check that it waits for your yes.
+
+`npx supabase db push` also sets the check that keeps an assistant's sign-in away from everything else. To see that it is on, call any table with an assistant's token: the answer must be "An assistant cannot open this."
