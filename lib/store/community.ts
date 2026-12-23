@@ -1,8 +1,8 @@
 // The owners' community: Supabase when connected, this browser when not. Same split as ./index.ts.
-import type { SupabaseClient } from '@supabase/supabase-js';
 import { cardOf, firstOf, titleOf, type Audience, type CaboEvent, type Card, type Club, type EventInput, type FeedFilter, type FeedItem, type Found, type Message, type Named, type Monitor, type Profile, type ProfileInput, type Report, type Room, type Visit, type Who } from '../community.ts';
 import { shrink } from '../image.ts';
 import { add, today } from '../pricing.ts';
+import { sb } from './remote.ts';
 
 export interface CommunityStore {
   demo: boolean;
@@ -52,10 +52,7 @@ export interface CommunityStore {
 export interface NewVisit { arrive: string; leave: string; to?: Audience; shared?: boolean }
 const toOf = (v: NewVisit): Audience => v.to ?? (v.shared ? 'owners' : 'me');
 
-const url = process.env.NEXT_PUBLIC_SUPABASE_URL ?? '', key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ?? '';
 const RETRY = 'That did not go through. Please try again.';
-let client: Promise<SupabaseClient> | undefined;
-const sb = () => client ??= import('@supabase/supabase-js').then(m => m.createClient(url, key)).catch(() => { client = undefined; throw new Error('Could not connect. Check your connection and try again.'); });
 
 /** P0001 is our own wording from the database. Anything else gets a plain sentence. */
 async function rpc<T = void>(fn: string, args: object = {}): Promise<T> {

@@ -19,6 +19,8 @@ npm run dev
 
 - `app/`, `components/`: the pages. `lib/site.ts` holds the site's name, the first home's starting details and the demo settings; owners change their home's details under Home in the admin.
 - `lib/pricing.ts`: the price a guest sees. It must match `quote()` in `supabase/migrations/0006_homes.sql`.
+- `lib/properties.ts`: the two properties, what their guests may use, and which page each home is on
+- `components/guest/pages.ts`: the pages each home has
 - `lib/money.ts`: the platform's fee, our fee and what the owner keeps
 - `lib/store/`: every data call the pages make, with a demo version and a Supabase version.
 - `lib/server/`: code that holds secret keys, behind these addresses:
@@ -29,7 +31,7 @@ npm run dev
   - `/api/notify`: emails a guest whose stay was approved
   - `/api/assist`: AI help for owners
   - `/api/photos`: photo uploads from the admin
-  - `/api/invite`: adds an owner to a home and emails them (Superadmins only)
+  - `/api/invite`: adds an owner to a home and emails them (Superadmins, or the main owner for one other person)
   - `/api/bank`: opens Stripe's bank forms inside the admin
   - `/api/payout`: sends an owner their share of a stay (Superadmins only)
   - `/calendar/<key>.ics`: the link channels read
@@ -40,7 +42,7 @@ npm run dev
 
 ## Go live
 
-1. **Supabase.** Create a project, then run `npx supabase link` and `npx supabase db push`. Under Authentication, add your site's `/admin` address to the redirect URLs, keep email sign-in on, and turn on Google (it needs a client ID and secret from Google Cloud). Leave sign-ups on: a new owner's first sign-in creates their account, and an account that is not on a home sees nothing. Set up your own email sender there too, because Supabase's built-in one is only meant for testing. Sign in once at `/admin`, then make yourself part of a Superadmin in the SQL editor:
+1. **Supabase.** Create a project, then run `npx supabase link` and `npx supabase db push`. Under Authentication, add your site's `/admin` address to the redirect URLs, keep email sign-in on, and turn on Google (it needs a client ID and secret from Google Cloud). Leave sign-ups on: a new owner's first sign-in creates their account, and an account that is not on a home sees nothing. Set up your own email sender there too, because Supabase's built-in one is only meant for testing. Sign in once at `/admin`, then make yourself a Superadmin in the SQL editor:
    `insert into admins select id from auth.users where email = 'you@example.com';`
 2. **Turnstile.** Create a widget for your domain in the Cloudflare dashboard.
 3. **Settings.** Copy `.env.example` to `.env.production.local` and fill it in with real values. Use a long random value for `SYNC_KEY`. Leave the Stripe lines empty for now.
@@ -54,7 +56,7 @@ Fill in `STRIPE_SECRET_KEY` and `STRIPE_WEBHOOK_SECRET`, turn on their two lines
 
 ### More homes and owners
 
-In the admin, choose All homes, then Add a home. It starts as a draft that guests cannot see, with its own rates, channels, checklist and calendar links. Under Setup, add its owners by email and make it live when it is ready. Owners sign in with Google or an emailed link, using that address. Only a Superadmin can change a home's web address, status, fees or online payment.
+In the admin, choose All homes, then Add a home. It starts as a draft that guests cannot see, with its own rates, channels, checklist and calendar links. Under Home, choose its property (1 Homes or Hacienda) and add its owners under People; the first is the main owner. Make it live under Setup when it is ready. Guests see the toggle between the two properties once each has a live home. Owners sign in with Google or an emailed link, using that address. Only a Superadmin can change a home's web address, status, fees or online payment.
 
 ### Paying owners
 

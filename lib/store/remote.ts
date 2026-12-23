@@ -10,7 +10,7 @@ const RETRY = 'That did not go through. Please try again.';
 
 // Only the admin needs the Supabase library, so guests never download it.
 let client: Promise<SupabaseClient> | undefined;
-const sb = () => client ??= import('@supabase/supabase-js').then(m => m.createClient(url, key)).catch(() => { client = undefined; throw new Error('Could not connect. Check your connection and try again.'); });
+export const sb = () => client ??= import('@supabase/supabase-js').then(m => m.createClient(url, key)).catch(() => { client = undefined; throw new Error('Could not connect. Check your connection and try again.'); });
 
 type Answer = PromiseLike<{ data: unknown; error: { message: string; code?: string } | null }>;
 async function run<T>(f: (c: SupabaseClient) => Answer): Promise<T> {

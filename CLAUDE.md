@@ -5,7 +5,7 @@ Feel: calm, natural and clean, with natural materials, large imagery and upperca
 
 Luxury homes only, by invitation: we approve each home before guests see it. Wording and design stay understated and high-end, with no bargain language. Say what is true rather than calling it luxurious. Guests must see at once that they can book here; owners get a quieter `/owners` page to list a home or join the private community.
 
-This repo is public. Keep addresses, guest details, keys, real calendar links and owner contact details out of it.
+This repo is public. Keep addresses, guest details, keys, real calendar links, owner contact details and business plans such as fee ideas out of it.
 
 ## Stack
 

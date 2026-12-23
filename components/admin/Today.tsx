@@ -62,17 +62,17 @@ export const copyPage = async (b: Pick<Booking, 'guest_key'>, say: ViewProps['sa
 function Coming({ home, bookings, act, say, club }: ViewProps) {
   const now = today(), mine = bookings.filter(b => b.status === 'blocked' && b.name === OWNER_STAY && b.checkout >= now), [open, setOpen] = useState(false), [from, setFrom] = useState('');
   const save = async (e: FormEvent<HTMLFormElement>) => {
-    e.preventDefault(); const d = new FormData(e.currentTarget), checkin = String(d.get('in')), checkout = String(d.get('out')), share = !!d.get('share');
+    e.preventDefault(); const d = new FormData(e.currentTarget), checkin = String(d.get('in')), checkout = String(d.get('out')), to = String(d.get('to') ?? 'me') as 'me' | 'friends' | 'owners';
     const ok = await act(() => store.insert({ home: home.id, status: 'blocked', checkin, checkout, guests: null, name: OWNER_STAY, email: '', phone: '', notes: '', total: 0, paid: 0, channel: null, fee_pct: 0 }), 'Your dates are held for you, here and on every linked channel');
     if (!ok) return;
     setOpen(false); setFrom('');
-    if (share) try { await community.addVisit({ arrive: checkin, leave: checkout, shared: true }); say('Your dates are held, and other owners can see you are coming.'); } catch (x) { say(`Your dates are held, but other owners were not told. ${errorText(x)}`, true); }
+    if (to !== 'me') try { await community.addVisit({ arrive: checkin, leave: checkout, to }); say(`Your dates are held, and ${to === 'friends' ? 'your friends' : 'other owners'} can see you are coming.`); } catch (x) { say(`Your dates are held, but other owners were not told. ${errorText(x)}`, true); }
   };
   return <><h2>Your own time here</h2><div className="card">
     {mine.map(b => <p key={b.id}>{b.checkin <= now ? 'You are here until' : 'You are coming on'} {day(b.checkin <= now ? b.checkout : b.checkin)}{b.checkin > now && `, for ${nights(b.checkin, b.checkout)} nights`}.</p>)}
     {!open ? <><p>{mine.length ? 'Planning another trip?' : 'Planning a trip? Hold the home for yourself in one step.'}</p><div className="acts" style={{ marginTop: 12 }}><button className="ghost" onClick={() => setOpen(true)}>I’m coming to Cabo</button></div></>
       : <form className="stack" onSubmit={save}><div className="f"><label>Arriving<input name="in" type="date" required min={now} value={from} onChange={e => setFrom(e.target.value)} /></label><label>Leaving<input name="out" type="date" required min={from ? add(from, 1) : now} /></label></div>
-        {club && <label className="sw"><input type="checkbox" name="share" /><span>Let other owners know I’ll be in Cabo</span></label>}
+        {club && <label>Who can see you’ll be in Cabo<select name="to" defaultValue="me"><option value="me">Nobody</option><option value="friends">My friends</option><option value="owners">Every owner here</option></select></label>}
         <div className="acts"><button>Hold my dates</button><button type="button" className="ghost" onClick={() => setOpen(false)}>Not now</button></div></form>}
   </div></>;
 }
@@ -82,6 +82,6 @@ function Circle({ open }: { open(): void }) {
   const [c, setC] = useState<Club | null>();
   useEffect(() => { community.load().then(setC, () => setC(null)); }, []);
   if (!c) return null;
-  const now = today(), names = c.people.filter(p => p.id !== c.profile?.id && c.visits.some(v => v.profile === p.id && v.shared && hereNow(v, now))).map(p => p.name), e = c.events.find(e => !e.cancelled);
+  const now = today(), names = [...new Set(c.visits.filter(v => (!v.profile || v.profile !== c.profile?.id) && hereNow(v, now)).map(v => v.who?.name ?? '').filter(Boolean))], e = c.events.find(e => !e.cancelled);
   return <><h2>Among the owners</h2><div className="card"><p>{names.length ? `In Cabo now: ${names.slice(0, 3).join('; ')}${names.length > 3 ? ` and ${names.length - 3} more` : ''}.` : 'Nobody has said they are in Cabo right now.'}</p>{e && <p>Coming up: {e.title}, {fmt(e.starts.slice(0, 10), { weekday: 'long', month: 'long', day: 'numeric' })}.</p>}<div className="acts" style={{ marginTop: 12 }}><button className="ghost" onClick={open}>Open the community</button></div></div></>;
 }
