@@ -26,7 +26,7 @@ language sql stable security definer set search_path = public as $$
   select jsonb_build_object('name', h.data->'home'->>'name', 'stays', coalesce((select jsonb_agg(jsonb_build_object('id', b.id, 'start', b.checkin, 'end', b.checkout,
       'kind', case when b.status = 'blocked' then case when b.name = 'Owner stay' then 'us' else 'closed' end when b.status = 'hold' then 'held' when b.gift <> '{}' then 'gift' else 'guest' end, 'from', c.name) order by b.checkin)
     from bookings b left join channels c on c.id = b.channel where b.home = h.id and b.checkout >= current_date - 90
-      and (b.status in ('confirmed','blocked') or (b.status = 'hold' and b.hold_until > now()))), '[]'))
+      and (b.status in ('confirmed','blocked') or (b.status = 'conflict' and b.channel is not null) or (b.status = 'hold' and b.hold_until > now()))), '[]'))
   from schedule_links l join homes h on h.id = l.home
   where l.key = p_key and (h.id in (select homes_of(l.person)) or exists (select 1 from admins where user_id = l.person))
 $$;

@@ -125,7 +125,8 @@ test('a calendar that suddenly comes back empty is believed only the second time
   const two = [{ id: 'a' }, { id: 'b' }], [first, wrote] = await run('', two);
   assert.equal(first.ok, false); assert.equal(wrote, false);
   assert.deepEqual(await run(first.error, two), [{ name: 'Vrbo', ok: true }, true]);
-  assert.deepEqual(await run('', [{ id: 'a' }]), [{ name: 'Vrbo', ok: true }, true]);
+  assert.equal((await run('', [{ id: 'a' }]))[1], false);
+  assert.deepEqual(await run('', []), [{ name: 'Vrbo', ok: true }, true]);
 });
 
 test('AI help: owners only, and contact details and calendar links never leave', async t => {

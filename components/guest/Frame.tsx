@@ -23,7 +23,7 @@ export const Look = ({ at, children }: { at?: PropertyId; children: ReactNode })
 
 let was: PropertyId | undefined;
 /** Moves between properties. Each side has its own address, so it can be shared and found in search. The marker slides over from the side just left. */
-export function Switch({ places, at }: { places: Property[]; at: PropertyId }) {
+function Switch({ places, at }: { places: Property[]; at: PropertyId }) {
   const [from, setFrom] = useState('');
   useEffect(() => { if (was && was !== at) setFrom(places.findIndex(p => p.id === was) < places.findIndex(p => p.id === at) ? 'left' : 'right'); was = at; }, [at, places]);
   return <nav className="g-switch" aria-label="Choose a property"><div>{places.map((p, i) => <Link key={p.id} href={i ? p.path : '/'} aria-current={p.id === at ? 'true' : undefined} className={p.id === at ? from : ''}>{p.name}</Link>)}</div></nav>;
@@ -59,7 +59,7 @@ export const Demo = () => store.demo ? <div className="g-demo">Preview: rates an
 
 export function Footer({ mark = BRAND, place, note, email }: { mark?: string; place?: string; note?: string; email?: string }) {
   return <footer className="g-foot"><div className="in"><div className="mark">{mark}</div><div className="row2">
-    <p>{place && `${place}. `}Rented to you by the people who own it.{note && ` ${note}`}</p>
+    <p>{place ? `${place}. Rented to you by the people who own it.` : 'Each home is rented to you by the people who own it.'}{note && ` ${note}`}</p>
     <nav aria-label="Footer">{email && <a href={`mailto:${email}`}>{email}</a>}<Link href="/owners">For owners</Link><Link href="/advisors">For travel advisors</Link><Link href="/admin">Owner sign-in</Link></nav>
   </div></div></footer>;
 }

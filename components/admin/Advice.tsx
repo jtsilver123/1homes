@@ -28,7 +28,7 @@ export function Moment(p: ViewProps) {
   const paid = (b: Booking) => p.act(() => store.update(b.id, { advisor_paid: now }), 'Marked as paid', () => store.update(b.id, { advisor_paid: null }));
   return <><h2>When you have a moment</h2><div className="card moment">
     {people.map(b => <div key={b.id}><p><b>Thank {b.name.split(' ')[0]}</b><span className="small">Left on {fmt(b.checkout, { month: 'long', day: 'numeric' })}. Their page lets them ask to come back.</span></p>
-      <div className="acts"><a className="btn ghost" href={mailto(b.email, `Thank you from ${name}`, thanks(b, name, `${location.origin}/stay/${b.guest_key}`))} onClick={() => done(b)}>Write to them</a><button className="link" onClick={() => done(b)}>Already done</button></div></div>)}
+      <div className="acts"><a className="btn ghost" href={mailto(b.email, `Thank you from ${name}`, thanks(b, name, `${location.origin}/stay/${b.guest_key}`))}>Write to them</a><button className="link" onClick={() => done(b)}>I have thanked them</button></div></div>)}
     {due.map(b => <div key={b.id}><p><b>{usd(Number(b.advisor_fee))} to {b.advisor?.name || 'the travel advisor'}</b><span className="small">Commission for {b.name}’s stay. You pay it yourself, then mark it here.</span></p>
       <div className="acts"><button className="ghost" onClick={() => paid(b)}>Mark as paid</button><button className="link" onClick={() => p.edit(b)}>Open the stay</button></div></div>)}
     {o && <div><p><b>{span(o.from, o.to)} is open</b><span className="small">{o.short ? 'Too short for your minimum stay.' : `${o.nights} nights at ${usd(o.rate)}${o.top > o.rate ? ` to ${usd(o.top)}` : ''}${o.why ? `, ${o.nights > 14 ? 'including' : 'and it’s'} ${o.why}` : ''}.`}</span></p>

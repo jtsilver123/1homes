@@ -2,7 +2,7 @@ import 'server-only';
 import { db, env, row, siteUrl } from './db.ts';
 import { homeOf } from '../site.ts';
 import { confirmation, confirmedSubject, cancelled, declined, received } from '../messages.ts';
-import { fmt, usd } from '../format.ts';
+import { fmt, people, usd } from '../format.ts';
 import { firstNames, fullNames, type Asked } from '../joining.ts';
 import type { Advisor, Application, Booking, Channel, HomeRow } from '../types.ts';
 
@@ -48,7 +48,7 @@ export async function requested(id: string) {
   await quietly('New request', async () => {
     const b = await booking(id);
     if (!b) return;
-    await quietly('Owner', () => owners(b.home, `New request: ${dates(b)}`, `${b.name} would like ${dates(b)}, ${b.guests} guests, ${usd(Number(b.total))}.\nEmail: ${b.email}${b.phone ? `\nPhone: ${b.phone}` : ''}${b.advisor?.name ? `\nBooked by a travel advisor: ${b.advisor.name}, ${b.advisor.agency}` : ''}${b.message ? `\n\n“${b.message}”` : ''}\n\nApprove or decline:`, b.email));
+    await quietly('Owner', () => owners(b.home, `New request: ${dates(b)}`, `${b.name} would like ${dates(b)}, ${people(b.guests)}, ${usd(Number(b.total))}.\nEmail: ${b.email}${b.phone ? `\nPhone: ${b.phone}` : ''}${b.advisor?.name ? `\nBooked by a travel advisor: ${b.advisor.name}, ${b.advisor.agency}` : ''}${b.message ? `\n\n“${b.message}”` : ''}\n\nApprove or decline:`, b.email));
     const { settings, home } = await site(b.home);
     if (settings.contactEmail) await mailer.send({ to: b.email, subject: `We have your request for ${home.name}`, text: received(b, home.name, stayUrl(b.guest_key), settings.taxRate > 0), replyTo: settings.contactEmail });
   });
@@ -72,7 +72,7 @@ export async function paid(id: string) {
   await quietly('Payment', async () => {
     const b = await booking(id);
     if (!b || b.alerted_at || b.status !== 'confirmed') return;
-    await quietly('Owner', () => owners(b.home, `Booked and paid: ${dates(b)}`, `${b.name} paid ${usd(Number(b.paid))} for ${dates(b)}, ${b.guests} guests. The dates are closed to everyone else.`, b.email));
+    await quietly('Owner', () => owners(b.home, `Booked and paid: ${dates(b)}`, `${b.name} paid ${usd(Number(b.paid))} for ${dates(b)}, ${people(b.guests)}. The dates are closed to everyone else.`, b.email));
     await done('bookings', id);
     await confirmed(id);
   });
@@ -88,13 +88,14 @@ export async function stray(id: string, amount: number, twice: boolean) {
 
 /** Two stays on the same dates: the one alert that cannot wait. */
 export async function clashes() {
-  await quietly('Double booking', async () => {
-    for (const b of await db<Booking[]>('bookings?status=eq.conflict&alerted_at=is.null&select=*', 'GET') ?? []) {
-      const met = await db<Booking[]>(`bookings?home=eq.${b.home}&status=in.(confirmed,blocked)&checkin=lt.${b.checkout}&checkout=gt.${b.checkin}&select=id`, 'GET');
-      if (!met?.length && Number(b.card_paid) > 0) await owners(b.home, `Paid after it was cancelled: ${dates(b)}`, `${b.name || 'A guest'} paid ${usd(Number(b.card_paid))} for ${dates(b)}, but that stay had already been cancelled. Please refund them, or sign in to let them stay:`);
-      else await owners(b.home, `Double booked: ${dates(b)}`, `${b.name || 'A guest'} has ${dates(b)}, which overlaps another stay.${Number(b.paid) > 0 ? ` They paid ${usd(Number(b.paid))}.` : ''} Only one can stay. Sign in to sort it out:`);
-      await done('bookings', b.id);
-    }
+  let list: Booking[] = [];
+  await quietly('Double bookings', async () => { list = await db<Booking[]>('bookings?status=eq.conflict&alerted_at=is.null&select=*', 'GET') ?? []; });
+  // One at a time, so an address that fails never holds up another home's alert.
+  for (const b of list) await quietly('Double booking', async () => {
+    const met = await db<Booking[]>(`bookings?home=eq.${b.home}&status=in.(confirmed,blocked)&checkin=lt.${b.checkout}&checkout=gt.${b.checkin}&select=id`, 'GET');
+    if (!met?.length && Number(b.card_paid) > 0) await owners(b.home, `Paid after it was cancelled: ${dates(b)}`, `${b.name || 'A guest'} paid ${usd(Number(b.card_paid))} for ${dates(b)}, but that stay had already been cancelled. Please refund them, or sign in to let them stay:`);
+    else await owners(b.home, `Double booked: ${dates(b)}`, `${b.name || 'A guest'} has ${dates(b)}, which overlaps another stay.${Number(b.paid) > 0 ? ` They paid ${usd(Number(b.paid))}.` : ''} Only one can stay. Sign in to sort it out:`);
+    await done('bookings', b.id);
   });
 }
 

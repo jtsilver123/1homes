@@ -48,19 +48,20 @@ npm run dev
 
 ## Go live
 
-Work down the list in this order: a domain on Cloudflare, Supabase, Turnstile, settings, photos, deploy, then Email, Card payment and Paying owners below, and AI help last. The site takes requests after step 6; the rest can follow.
+Work down the list in this order: a domain on Cloudflare, Supabase, Turnstile, settings, photos, deploy, Email, first sign-in, then Card payment and Paying owners below, and AI help last. Guests can ask for dates after step 7; the rest can follow.
 
-1. **Supabase.** Create a project, then run `npx supabase link` and `npx supabase db push`. Under Authentication, add your site's `/admin` and `/join` addresses to the redirect URLs, keep email sign-in on, and turn on Google (it needs a client ID and secret from Google Cloud). Leave sign-ups on: a new owner's first sign-in creates their account, and an account that is not on a home sees nothing. Its built-in email is only meant for testing; see Email below. Sign in once at `/admin`, then make yourself a Superadmin in the SQL editor:
-   `insert into admins select id from auth.users where email = 'you@example.com';`
+1. **Supabase.** Create a project, then run `npx supabase login`, `npx supabase link` and `npx supabase db push`. Under Authentication, set the Site URL to your site, add its `/admin` and `/join` addresses to the redirect URLs, keep email sign-in on, and turn on Google (it needs a client ID and secret from Google Cloud). Leave sign-ups on: a new owner's first sign-in creates their account, and an account that is not on a home sees nothing. Its built-in email is only meant for testing; see Email below.
 2. **Turnstile.** Create a widget for your domain in the Cloudflare dashboard.
 3. **Settings.** Copy `.env.example` to `.env.production.local` and fill it in with real values. Use a long random value for `SYNC_KEY`. Leave the Stripe lines empty for now.
 4. **Photos.** Create an R2 bucket named `cabo-direct-photos` in the dashboard. Create a second one named `cabo-direct-proofs` for owners' documents, and never give that one a public address. After you deploy, add photos under Home in the admin, for each home.
 5. **Deploy.** Sign in with `npx cf auth login`, then run `npm run deploy`. Add your domain to the Worker. The calendar sync then runs every 15 minutes.
-6. Sign in at `/admin`, open the home, then Rates; enter real rates, tax and terms, and tick the box saying they are real.
+6. **Email and first sign-in.** Set up Email below now, or nobody hears about requests. Then sign in at `/admin` and make yourself a Superadmin in Supabase's SQL editor:
+   `insert into admins select id from auth.users where email = 'you@example.com';`
+7. **Rates.** Refresh `/admin`, open the home, then Money, then Rates. Enter real rates, tax, terms and a contact email, and tick the box saying the rates are real. Until then the database refuses requests.
 
 ### Card payment
 
-Fill in `STRIPE_SECRET_KEY` and `STRIPE_WEBHOOK_SECRET`, turn on their two lines in `cloudflare.config.ts`, and deploy. In Stripe, add a webhook to `/api/stripe-webhook` for `checkout.session.completed`. Test with Stripe test keys, then choose under Rates: guests pay on their stay page once approved, or straight away without approval.
+In Stripe, add a webhook to `/api/stripe-webhook` for `checkout.session.completed` and copy its signing secret. Fill in `STRIPE_SECRET_KEY` and `STRIPE_WEBHOOK_SECRET`, turn on their two lines in `cloudflare.config.ts`, and deploy. Test with Stripe test keys, then choose under Rates: guests pay on their stay page once approved, or straight away without approval.
 
 ### More homes and owners
 
@@ -72,9 +73,9 @@ Owners join at `/join`: they sign in, say who they are and which home is theirs,
 
 ### Paying owners
 
-Turn on Connect in Stripe and accept its platform terms. Set `NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY`, then build and deploy again. Owners with a US or Canadian bank connect it under Payouts without leaving the admin; Stripe keeps their bank and identity details, and may open a small window to confirm who they are. Once a guest has arrived, a Superadmin presses Pay owner: the card payment, less Stripe's charge and our fee, goes to the owner's Stripe balance and then their bank. Payouts cover stays paid for by card here. Airbnb and the others pay owners themselves, so our fee on those stays is worked out but not collected.
+Turn on Connect in Stripe and accept its platform terms. Set `NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY`, then build and deploy again. Owners with a US or Canadian bank connect it under Payments without leaving the admin; Stripe keeps their bank and identity details, and may open a small window to confirm who they are. Once a guest has arrived, a Superadmin presses Pay owner: the card payment, less Stripe's charge and our fee, goes to the owner's Stripe balance and then their bank. Payouts cover stays paid for by card here. Airbnb and the others pay owners themselves, so our fee on those stays is worked out but not collected.
 
-Refund a guest before paying the owner. After a payout, get the money back in Stripe by reversing the transfer. If a home changes hands, clear its `stripe_account` and `payouts_on` in the database first, or the new owner would open the old owner's bank details.
+Refund a guest before paying the owner. When a paid stay is cancelled, refund it in Stripe, then press I have refunded them under Payments; the reminder stays until you do. After a payout, get the money back in Stripe by reversing the transfer. When a home gets a new main owner, its bank connection is cleared and they connect their own.
 
 ### Email
 
@@ -113,4 +114,4 @@ Owners can connect an assistant they already use, such as Claude, ChatGPT or Mus
 3. In your assistant, add a custom connector with the address `https://<your site>/api/mcp`. It opens `/connect`, where you sign in and choose what it may do.
 4. Test it on one home before telling owners: ask who is coming next, then ask it to close a night and check that it waits for your yes.
 
-`npx supabase db push` also sets the check that keeps an assistant's sign-in away from everything else. To see that it is on, call any table with an assistant's token: the answer must be "An assistant cannot open this."
+`npx supabase db push` also sets the check that keeps an assistant's sign-in away from everything else. To see that it is on, call any table with an assistant's token: the answer must be "An assistant cannot open this." Check too that changing the account itself (`PUT /auth/v1/user`) with that token is refused, with a 403. Do both again after restoring the database from a backup.

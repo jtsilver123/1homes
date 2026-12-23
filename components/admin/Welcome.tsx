@@ -17,7 +17,7 @@ export function Welcome({ home, say }: ViewProps) {
     try { await store.saveGuide(home.id, Object.fromEntries(FIELDS.map(([k]) => [k, String(d.get(k)).trim()])) as unknown as Guide); setDirty(false); say('Saved. Guests see it on their page.'); } catch (x) { say(errorText(x), true); }
     setBusy(false);
   };
-  return <><h2>Welcome guide</h2><p className="lead">Write it once. Guests with a confirmed stay see it from a week before they arrive until they leave. It is never public.</p>
+  return <><h2>Welcome guide</h2><p className="lead">Write it once. It shows on each guest’s own page from a week before they arrive until they leave. It is never public. For an Airbnb or Vrbo guest, open their stay, tap “Copy their page link” and send it to them.</p>
     {problem ? <p className="err" role="alert">{problem}</p> : !g ? <p className="small" role="status">Loading</p> : <form className="card stack" onSubmit={save} onChange={() => setDirty(true)}>
       {FIELDS.map(([k, l, hint, rows, max]) => <label key={k}>{l}<span className="hint">{hint}</span>{rows ? <textarea name={k} rows={rows} maxLength={max} defaultValue={g[k]} /> : <input name={k} maxLength={max} defaultValue={g[k]} />}</label>)}
       <div className="acts"><button disabled={busy || !dirty}>{busy ? 'Saving…' : 'Save'}</button></div></form>}

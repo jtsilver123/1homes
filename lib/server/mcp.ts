@@ -62,7 +62,7 @@ interface Records { home: Pick<HomeRow, 'id' | 'status' | 'direct_pct'> & { name
 export interface Mine { changes: boolean; homes: { id: string; name: string; status: string }[] }
 type Args = Record<string, unknown>;
 
-const holds = (b: Stay) => b.status === 'confirmed' || b.status === 'blocked' || (b.status === 'hold' && !(b.hold_until && Date.parse(b.hold_until) < Date.now()));
+const holds = (b: Stay) => b.status === 'confirmed' || b.status === 'blocked' || (b.status === 'conflict' && !!b.channel) || (b.status === 'hold' && !(b.hold_until && Date.parse(b.hold_until) < Date.now()));
 const date = (v: unknown, or?: string) => { if (v === undefined && or) return or; if (typeof v !== 'string' || !ok(v)) throw new Told('Give dates as YYYY-MM-DD.'); return v; };
 
 function describe(b: Stay, r: Records) {
@@ -109,7 +109,7 @@ export async function change(token: string, code: string) {
   if (!/^[0-9a-f-]{36}$/i.test(code)) throw new Told('That code is not right. Describe the change again.');
   const x = await rpc<{ kind: string; says: string; stay: string; name: string }>(token, 'assistant_do', { p_code: code });
   let guest: string | undefined;
-  if (x.kind === 'approve' || x.kind === 'decline') try { await confirmed(x.stay); guest = 'The guest has an email.'; } catch (e) { console.error('Guest not emailed:', (e as Error).message); guest = 'The guest was not emailed. The owner should write to them.'; }
+  if (x.kind === 'approve' || x.kind === 'decline') try { await confirmed(x.stay); guest = 'The guest has an email.'; } catch (e) { console.error('Guest not emailed:', (e as Error).message); guest = 'No email reached the guest. Please write to them.'; }
   const to = claims(token).client_id && claims(token).email; // in our own app they tapped the button themselves
   if (to && x.kind !== 'tick') try { await mailer.send({ to, subject: `${x.name} made a change to your home`, text: `Your assistant, ${x.name}, just did this for you:\n\n${x.says}\n\nIf you did not ask for it, disconnect ${x.name} under Ask, and write to us:\n${base()}/admin#/assistant` }); } catch (e) { console.error('Change email not sent:', (e as Error).message); }
   return { done: true, what: x.says, ...(guest && { guest }) };

@@ -409,7 +409,15 @@ begin
 exception when foreign_key_violation then raise exception 'That was already removed.';
 end $$;
 create function public.clear_report(p_id uuid) returns void
-language plpgsql security definer set search_path = public as $$ begin perform need_team(); delete from reports where id = p_id; end $$;
+language plpgsql security definer set search_path = public as $$
+declare r reports; w text;
+begin
+  perform need_team();
+  delete from reports where id = p_id returning * into r;
+  if r.id is null then return; end if;
+  select coalesce((select body from messages where id = r.message), (select title from events where id = r.event)) into w;
+  perform log_action('Closed a report, nothing wrong', '', coalesce(w, ''));
+end $$;
 
 -- Monitor, for Superadmins only. It never reads visits, and never returns the facts on a profile.
 create function public.community_monitor() returns jsonb

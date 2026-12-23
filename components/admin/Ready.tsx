@@ -21,7 +21,7 @@ export function steps(home: HomeRow, channels: Channel[], owners: Owner[]): { na
 export const missing = (home: HomeRow, channels: Channel[], owners: Owner[]) => steps(home, channels, owners).filter(s => s.must && !s.done);
 
 export function Ready({ home, channels, owners, me, mine, go, act }: Pick<ViewProps, 'act' | 'home' | 'channels' | 'owners' | 'me' | 'mine' | 'go'>) {
-  const list = steps(home, channels, owners).filter(s => s.tab === 'Setup' ? me.team && !mine : (me.team && !mine) || s.tab !== 'People'), done = list.filter(s => s.done).length;
+  const theirs = me.team && !mine, list = steps(home, channels, owners).map(s => theirs && s.tab === 'Payouts' ? { ...s, name: 'The owner connects their bank', why: 'They do this themselves, so we can pay them' } : s).filter(s => s.tab === 'Setup' ? me.team && !mine : (me.team && !mine) || s.tab !== 'People'), done = list.filter(s => s.done).length;
   if (home.data.stayOnly && home.status === 'draft') return <section className="card"><p>Want guests to stay when you are away? We can help you get it ready.</p><div className="acts"><button className="ghost" onClick={() => act(() => saveData(home.id, ({ stayOnly: _, ...x }) => x), 'Good. Here is what to do first.')}>I’d like to rent it</button></div></section>;
   if (done === list.length) return null;
   const left = list.length - done;

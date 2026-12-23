@@ -2,9 +2,7 @@
 -- It signs in as the owner, so Supabase would let it do anything the owner can. This file narrows that to four functions:
 -- read one home without contact details, describe a change, then make exactly the change described.
 
--- Which assistant is asking, or null for a person using this site. Supabase puts client_id in every token it gives another app.
-create function public.assistant_client() returns text
-language sql stable set search_path = '' as $$ select nullif(nullif(current_setting('request.jwt.claims', true), '')::jsonb ->> 'client_id', '') $$;
+-- assistant_client() is in 0013, whose functions use it too.
 
 -- To every other rule, an assistant is nobody.
 create or replace function public.is_admin() returns boolean
@@ -102,7 +100,8 @@ end $$;
 -- Email addresses and phone numbers a guest typed into a message.
 create function public.no_contacts(p text) returns text
 language sql immutable set search_path = '' as $$
-  select regexp_replace(regexp_replace(coalesce(p, ''), '[^\s@]+@[^\s@]+', '[email left out]', 'g'), '\+?\d[\d\s().-]{7,}\d', '[number left out]', 'g')
+  -- Dates are set aside first (2027-04-10), so they are not taken for part of a phone number.
+  select replace(regexp_replace(regexp_replace(regexp_replace(coalesce(p, ''), '[^\s@]+@[^\s@]+', '[email left out]', 'g'), '(\d{4})-(\d\d)-(\d\d)', '\1‧\2‧\3', 'g'), '\+?\d([\s().-]*\d){9,}', '[number left out]', 'g'), '‧', '-')
 $$;
 
 -- One home, without contact details, private notes, links, the welcome guide or bank details.
@@ -177,12 +176,12 @@ language plpgsql security definer set search_path = public as $$
 declare a assistants := assistant_now(); q assistant_asks; n int; k uuid;
 begin
   select * into q from assistant_asks where code = p_code and person = a.person and client = a.client for update;
-  if q.code is null then raise exception 'That change was not found. Describe it again.'; end if;
+  if q.code is null then raise exception 'That change was not found. Please ask for it again.'; end if;
   if q.done_at is not null then raise exception 'That change was already made.'; end if;
   if not a.changes then raise exception 'The owner lets this assistant read only. They can change that on this site, under Ask.'; end if;
-  if q.created_at < now() - interval '15 minutes' then raise exception 'That was a while ago. Describe the change again.'; end if;
+  if q.created_at < now() - interval '15 minutes' then raise exception 'That was a while ago. Please ask for it again.'; end if;
   if q.home not in (select assistant_reach()) then raise exception 'That home was not found.'; end if;
-  if assistant_check(q.home, q.kind, q.args) <> q.says then raise exception 'That stay has changed since. Describe the change again.'; end if;
+  if assistant_check(q.home, q.kind, q.args) <> q.says then raise exception 'That stay has changed since. Please ask for it again.'; end if;
   k := (q.args->>'stay')::uuid;
   if q.kind = 'close' then
     insert into bookings (home, status, checkin, checkout, name) values (q.home, 'blocked', (q.args->>'from')::date, (q.args->>'to')::date, case when (q.args->>'own')::boolean then 'Owner stay' else '' end) returning id into k;
@@ -192,7 +191,7 @@ begin
   else
     update bookings set status = case q.kind when 'approve' then 'confirmed' when 'decline' then 'declined' else 'cancelled' end where id = k and status = case q.kind when 'open' then 'blocked' else 'request' end;
     get diagnostics n = row_count;
-    if n = 0 then raise exception 'That stay has changed since. Describe the change again.'; end if;
+    if n = 0 then raise exception 'That stay has changed since. Please ask for it again.'; end if;
   end if;
   update assistant_asks set done_at = now() where code = q.code;
   return jsonb_build_object('kind', q.kind, 'says', q.says, 'stay', k, 'home', q.home, 'name', q.name);

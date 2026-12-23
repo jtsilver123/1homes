@@ -28,10 +28,12 @@ export async function bank(req: Request) {
     let account = h.stripe_account;
     if (!account) {
       if (b.country !== 'US' && b.country !== 'CA') return reply({ error: 'Choose the country your bank is in.' }, 400);
+      // A new main owner must never be handed the last one's account, so the key names whose bank it is.
+      const [who] = await db<{ email: string }[]>(`owners?home=eq.${h.id}&main=is.true&select=email`, 'GET'), hash = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(who?.email ?? 'us')));
       account = (await stripe<{ id: string }>('accounts', {
         country: b.country, 'controller[stripe_dashboard][type]': 'express', 'controller[fees][payer]': 'application', 'controller[losses][payments]': 'application',
         'capabilities[transfers][requested]': 'true', 'metadata[home]': h.id,
-      }, `account-${h.id}-${b.country}`)).id;
+      }, `account-${h.id}-${b.country}-${[...hash.slice(0, 12)].map(x => x.toString(16).padStart(2, '0')).join('')}`)).id;
       await db(`homes?id=eq.${h.id}`, 'PATCH', { stripe_account: account });
     }
     const on = Object.fromEntries(['account_onboarding', 'account_management', 'payouts', 'notification_banner'].map(c => [`components[${c}][enabled]`, 'true']));

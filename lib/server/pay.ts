@@ -1,6 +1,7 @@
 import 'server-only';
 import { GuestError, UUID, db, failed, reply, row } from './db.ts';
 import { stayUrl } from './email.ts';
+import { people } from '../format.ts';
 import { stripe } from './stripe.ts';
 import { homeOf } from '../site.ts';
 import type { Booking, GuestStay, HomeRow } from '../types.ts';
@@ -28,7 +29,7 @@ export async function handler(req: Request) {
       expires_at: String((slot + 1) * HALF + 31 * 60), 'payment_method_types[0]': 'card', 'line_items[0][quantity]': '1',
       'line_items[0][price_data][currency]': 'usd', 'line_items[0][price_data][unit_amount]': String(due),
       'line_items[0][price_data][product_data][name]': `${homeOf(home!.data).name}, ${b.checkin} to ${b.checkout}`,
-      'line_items[0][price_data][product_data][description]': [b.guests && `${b.guests} guests.`, home!.data.cancellation].filter(Boolean).join(' ') || 'Your stay',
+      'line_items[0][price_data][product_data][description]': [b.guests && `${people(b.guests)}.`, home!.data.cancellation].filter(Boolean).join(' ') || 'Your stay',
     }, `pay-${b.id}-${due}-${b.open_session ?? 'first'}`);
     await db(`bookings?id=eq.${b.id}`, 'PATCH', { open_session: r.id });
     return reply({ url: r.url });

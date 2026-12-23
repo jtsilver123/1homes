@@ -61,7 +61,7 @@ async function rpc<T = void>(fn: string, args: object = {}): Promise<T> {
   return data as T;
 }
 
-export const remoteCommunity: CommunityStore = {
+const remoteCommunity: CommunityStore = {
   demo: false,
   load: () => rpc<Club | null>('community'),
   saveProfile: p => rpc('save_profile', { p }),
@@ -165,7 +165,7 @@ const whoOf = (d: Data, id: string, by = ''): Who | null => {
   return canSee(d, p) ? { id, name: p.name, kind: p.kind, photo: p.photo } : { id: null, name: by || (p.kind === 'couple' ? p.name : firstOf({ ...p, first: '' })), kind: by ? 'person' : p.kind, photo: '' };
 };
 
-export const demoCommunity: CommunityStore = {
+const demoCommunity: CommunityStore = {
   demo: true,
   async load() {
     const d = data(), now = today(), named = (l: string[]): Named[] => d.me ? l.map(id => ({ id, name: nameOf(d, id) })) : [];
@@ -239,7 +239,7 @@ export const demoCommunity: CommunityStore = {
     return all.filter(x => (!f.room || x.room === f.room) && (!f.profile || x.profile === f.profile) && (!f.before || x.at < f.before) && x.text.toLowerCase().includes(w)).sort((a, b) => a.at < b.at ? 1 : -1).slice(0, 30);
   },
   async removeEvent(id) { const d = data(), e = d.events.find(e => e.id === id); if (e) note(d, 'Removed an event', nameOf(d, e.from), eventText(e), e.from); d.events = d.events.filter(e => e.id !== id); d.reports = d.reports.filter(r => r.event !== id); save(); },
-  async clearReport(id) { const d = data(); d.reports = d.reports.filter(r => r.id !== id); save(); },
+  async clearReport(id) { const d = data(), r = d.reports.find(r => r.id === id), p = d.posts.find(p => p.id === r?.message); if (r) note(d, 'Closed a report, nothing wrong', '', p?.body ?? '', p?.from ?? ME); d.reports = d.reports.filter(r => r.id !== id); save(); },
   async hold(id, on) { const d = data(); d.held = d.held.filter(x => x !== id); if (on) d.held.push(id); note(d, on ? 'Paused' : 'Showed again', nameOf(d, id)); save(); },
   async addRoom(name, about) { const d = data(); if (d.rooms.some(r => r.name === name.trim())) throw new Error('There is already a room with that name.'); d.rooms.push({ id: uid(), name: name.trim(), about: about.trim() }); note(d, 'Added a room', name.trim()); save(); },
   async removeRoom(id) { const d = data(), n = d.posts.filter(p => p.room === id).length; note(d, 'Removed a room', `${d.rooms.find(r => r.id === id)?.name}${n ? `, with ${n} ${n === 1 ? 'message' : 'messages'}` : ''}`); d.rooms = d.rooms.filter(r => r.id !== id); d.posts = d.posts.filter(p => p.room !== id); save(); },

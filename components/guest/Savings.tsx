@@ -3,7 +3,7 @@ import { OURS, SITES, compare, evenAt, mixed } from '@/lib/compare';
 import { usd } from '@/lib/format';
 
 const round = (n: number) => usd(Math.round(n / 100) * 100);
-const HELP = ['One calendar, so two guests never book the same nights by mistake', 'A checklist for every stay, from cleaning to welcome', 'Price ideas for each season', 'A page of your own, so your next guests can book direct', 'The best weeks to use your home yourself'];
+const HELP = ['One calendar, so a stay booked in one place closes those nights in the others', 'A checklist for every stay, from cleaning to welcome', 'Price ideas for each season', 'A page of your own, so your next guests can book direct', 'The best weeks to use your home yourself'];
 
 function Slide({ label, value, set, min, max, step, show }: { label: string; value: number; set(n: number): void; min: number; max: number; step: number; show: string }) {
   return <label className="o-slide"><span>{label}<b>{show}</b></span><input type="range" {...{ min, max, step, value }} aria-valuetext={show} onChange={e => set(+e.target.value)} /></label>;

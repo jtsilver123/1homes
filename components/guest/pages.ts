@@ -11,7 +11,7 @@ export const pageOf = (s: SiteData, page: PageId) => `/homes/${s.slug}/${page}`;
 /** The Cabo page keeps the look of the side the visitor came from. */
 export const caboOf = (place: Property, sites: SiteData[]) => place !== PROPERTIES[0] && placesOf(sites).length > 1 ? `${place.path}/cabo` : '/cabo';
 /** The front of one side: its only home, or its list. */
-export const frontOf = (place: Property, sites: SiteData[]) => placesOf(sites).length > 1 ? place.path : '/';
+const frontOf = (place: Property, sites: SiteData[]) => placesOf(sites).length > 1 ? place.path : '/';
 
 /** The links along the top. With one home on this side they walk through it. */
 export function linksFor(place: Property, sites: SiteData[], site?: SiteData): [string, string][] {

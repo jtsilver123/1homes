@@ -88,7 +88,7 @@ summary{cursor:pointer;padding:12px 0}
 .key{display:flex;flex-wrap:wrap;gap:4px 18px;margin-top:12px}
 .key span{display:inline-flex;align-items:center;gap:8px}
 .key i{width:12px;height:12px}
-.k1{background:var(--sea)}.k2{background:var(--clay)}.k3{background:#c9a15a}.k4{background:#8c8478}
+.k1{background:var(--sea)}.k2{background:var(--clay)}.k3{background:#c9a15a}
 .split{display:flex;flex-wrap:wrap;gap:8px 24px;background:#f6f4f0;padding:12px 14px;font-size:15px;color:var(--mute)}
 .split b{display:block;font-weight:500;font-size:18px;color:var(--ink)}
 

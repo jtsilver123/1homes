@@ -1,5 +1,5 @@
 import 'server-only';
-import { GuestError, db, failed, reply, supabase } from './db.ts';
+import { GuestError, UUID, db, failed, reply, supabase } from './db.ts';
 import { answered, askedToJoin, viaInvite } from './email.ts';
 import { MAX_PROOF, proofType, type Answer, type Proof } from '../joining.ts';
 
@@ -9,7 +9,7 @@ export interface Vault {
   get(key: string): Promise<{ body: ReadableStream | null } | null>;
   delete(key: string): Promise<unknown>;
 }
-const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i, RETRY = 'That did not go through. Please try again.';
+const RETRY = 'That did not go through. Please try again.';
 const signedOut = () => reply({ error: 'Please sign in first.' }, 401);
 const known = (req: Request) => /^Bearer .+/.test(req.headers.get('authorization') ?? '');
 

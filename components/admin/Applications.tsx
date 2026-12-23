@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
+import { usd } from '@/lib/format';
 import { mailto } from '@/lib/messages';
 import { firstNames, fullNames, type Answer, type Asked } from '@/lib/joining';
 import { propertyOf } from '@/lib/properties';
@@ -39,7 +40,7 @@ function Ask({ a, act, load, answered }: Act & { a: Asked; load(): Promise<void>
     let out: Awaited<ReturnType<typeof joining.decide>> | undefined;
     const ok = await act(async () => { out = await joining.decide(a.id, { what, note: note.trim(), name: name.trim(), slug: slugOf(name) || 'home' }); });
     setBusy(false);
-    if (ok && out) { answered({ what, names: firstNames(a), email: a.email, ...out }); setWhat(undefined); setNote(''); await load(); }
+    if (ok && out) { answered({ what, names: firstNames(a), email: a.email, stays: a.wants === 'community', ...out }); setWhat(undefined); setNote(''); await load(); }
   };
   return <article className="card">
     <div className="hd"><h3>{fullNames(a)}</h3><Pill kind={waiting ? '' : 'warm'}>{waiting ? 'Waiting for them' : 'Waiting for you'}</Pill></div>
@@ -50,7 +51,7 @@ function Ask({ a, act, load, answered }: Act & { a: Asked; load(): Promise<void>
     <p className="small">{a.seen_at ? `Opened by ${a.seen_by} on ${day(a.seen_at)}. ` : 'Not opened yet. Check the name and unit before you approve. '}The documents are deleted when you approve or decline.</p>
     {!what ? <div className="acts" style={{ marginTop: 12 }}><button disabled={waiting || !a.seen_at} onClick={() => setWhat('approve')}>Approve</button><button ref={start} className="ghost" onClick={() => setWhat('more')}>Ask for something more</button><button className="link" onClick={() => setWhat('decline')}>Decline</button></div>
       : <form className="stack" style={{ marginTop: 14 }} onSubmit={send}>
-        {what === 'approve' && <><p>{firstNames(a)} will become the main owner of a private draft home. This opens the admin and the community to them. Guests see nothing until you make the home live.</p>
+        {what === 'approve' && <><p>{firstNames(a)} will become the main owner of a private draft home. This opens the admin and the community to them. Guests see nothing until you make the home live.</p>{!!a.credit && <p><b>Approving promises {a.credit_name ? `${usd(Number(a.credit))} in credit for bringing in ${a.credit_name}` : `${usd(Number(a.credit))} in credit`}</b>{a.invited_by && `, to ${a.invited_by}`}. They earn it when this home’s first stay is paid out.</p>}
           <label>Name for the home<input required maxLength={60} pattern=".*\S.*" value={name} onChange={e => setName(e.target.value)} /></label></>}
         <label>{what === 'more' ? 'What do you need? They will read this.' : 'A note to them (optional)'}<textarea autoFocus rows={3} maxLength={1000} required={what === 'more'} value={note} onChange={e => setNote(e.target.value)} /></label>
         {what === 'decline' && <p className="small">They will read: “Thank you for telling us about your home. We are not able to welcome it at the moment.” Your note follows it. This cannot be undone.</p>}
@@ -61,7 +62,7 @@ function Ask({ a, act, load, answered }: Act & { a: Asked; load(): Promise<void>
 
 /** What just happened to an application, kept on screen until it is closed. */
 export function Next({ x, open, close }: { x: Answered; close(): void } & Pick<ViewProps, 'open'>) {
-  const say = { approve: ['are in', 'Next, set our fee, look over their photos and rates with them, and make the home live when it is ready.'], more: ['have your question', 'They can add to their application now. It comes back here when they send it.'], decline: ['have your answer', 'Their documents are deleted.'] }[x.what];
+  const say = { approve: ['are in', x.stays ? 'They came for the community, so there is nothing to set up. If they decide to rent later, they can say so on Today.' : 'Next, set our fee, look over their photos and rates with them, and make the home live when it is ready.'], more: ['have your question', 'They can add to their application now. It comes back here when they send it.'], decline: ['have your answer', 'Their documents are deleted.'] }[x.what];
   const top = useRef<HTMLElement>(null);
   useEffect(() => { top.current?.focus({ preventScroll: true }); top.current?.scrollIntoView({ block: 'center' }); }, []);
   return <article className="card open" role="status" ref={top} tabIndex={-1}><div><h3>{x.names} {/ (and|&) /.test(x.names) ? say[0] : say[0].replace('are', 'is').replace('have', 'has')}</h3><p>{say[1]}</p>{!x.told && <p><b>No email was sent.</b> Their page shows your answer, but they will not know to look, so write to them yourself.</p>}</div>

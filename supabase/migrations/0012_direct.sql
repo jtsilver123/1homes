@@ -80,6 +80,15 @@ begin
   return new;
 end $$;
 create trigger clear_holds before insert or update of status, checkin, checkout on public.bookings for each row execute function clear_holds();
+-- An invited guest who opens the payment page and leaves keeps the dates the owner held for them.
+create function public.keep_hold() returns trigger
+language plpgsql security definer set search_path = public as $$
+begin
+  update bookings set status = 'hold' where id = (select id from bookings where held and invite = new.invite and status = 'expired' and hold_until > now() order by hold_until desc limit 1);
+  return null;
+exception when exclusion_violation then return null;
+end $$;
+create trigger keep_hold after update of status on public.bookings for each row when (old.status = 'hold' and new.status = 'expired' and not new.held and new.invite is not null) execute function keep_hold();
 create function public.drop_hold() returns trigger
 language plpgsql security definer set search_path = public as $$
 begin update bookings set status = 'expired' where invite = old.key and held and status = 'hold'; return old; end $$;
@@ -94,6 +103,7 @@ language plpgsql security definer set search_path = public as $$
 declare b bookings; t numeric; i invites;
 begin
   if not exists (select 1 from homes where id = p_home and status = 'live') then raise exception 'That home is not open for booking.'; end if;
+  if (select (data->>'sample')::boolean from homes where id = p_home) then raise exception 'Booking opens soon. The rates here are not final yet.'; end if;
   select * into i from invites where key = p_invite and kind = 'guest' and home = p_home and checkin = p_in and checkout = p_out and created_at > now() - interval '180 days';
   t := quote(p_home, p_in, p_out, p_guests, i.rate, i.key is not null);
   if length(trim(coalesce(p_name,''))) not between 1 and 120 then raise exception 'Please add your name.'; end if;
@@ -157,7 +167,7 @@ end $$;
 -- Stays an advisor booked are left to the advisor, so neither offer is made there.
 create or replace function public.guest_stay(p_key uuid) returns jsonb
 language plpgsql stable security definer set search_path = public as $$
-declare b bookings; h homes; d date := cabo_now()::date; sure boolean; ours boolean; locked boolean;
+declare b bookings; h homes; d date := cabo_now()::date; sure boolean; ours boolean; locked boolean; again boolean;
 begin
   select * into b from bookings where guest_key = p_key and status <> 'blocked' and not held;
   if b.id is null then return null; end if;
@@ -165,6 +175,10 @@ begin
   -- How to get in stays hidden until a stay booked here is paid for. Other sites take the payment themselves.
   locked := sure and b.channel is null and b.total > b.paid and exists (select 1 from guides g where g.home = b.home and g.entry <> '');
   ours := sure and b.channel is null and b.advisor = '{}' and h.status = 'live' and d >= b.checkin;
+  again := ours and b.gift = '{}' and d >= b.checkout
+    and not exists (select 1 from bookings x where x.home = b.home and (x.status in ('confirmed','blocked') or (x.status = 'conflict' and x.channel is not null) or (x.status = 'hold' and x.hold_until > now())) and x.stay && daterange(b.checkin + 364, b.checkout + 364));
+  -- Offer it only if it could be booked: next year's minimum stay may be longer.
+  if again then begin perform quote(b.home, b.checkin + 364, b.checkout + 364, coalesce(b.guests, 1), null, false); exception when raise_exception then again := false; end; end if;
   return jsonb_build_object('status', case when b.status = 'hold' and b.hold_until < now() then 'expired' else b.status end, 'checkin', b.checkin, 'checkout', b.checkout, 'guests', b.guests, 'today', d,
     'name', case when sure and b.uid is null and b.advisor = '{}' then split_part(trim(b.name), ' ', 1) else '' end,
     'direct', b.channel is null, 'total', case when b.channel is null and b.gift = '{}' then b.total end, 'paid', case when b.channel is null and b.gift = '{}' then b.paid end, 'gift', nullif(b.gift, '{}'),
@@ -174,9 +188,7 @@ begin
     'slug', case when h.status = 'live' then h.slug end, 'home', h.data->'home', 'email', h.data->>'contactEmail', 'cancellation', h.data->>'cancellation',
     'opens', b.checkin - 7,
     'share', ours,
-    'again', case when ours and b.gift = '{}' and d >= b.checkout and b.checkin + 364 > d and b.checkout + 364 - d <= (h.data->>'maxAdvanceDays')::int
-      and not exists (select 1 from bookings x where x.home = b.home and (x.status in ('confirmed','blocked') or (x.status = 'hold' and x.hold_until > now())) and x.stay && daterange(b.checkin + 364, b.checkout + 364))
-      then jsonb_build_object('in', b.checkin + 364, 'out', b.checkout + 364) end,
+    'again', case when again then jsonb_build_object('in', b.checkin + 364, 'out', b.checkout + 364) end,
     'locked', locked,
     'guide', case when sure and d between b.checkin - 7 and b.checkout then (select to_jsonb(g) - 'home' || case when locked then '{"entry": ""}'::jsonb else '{}'::jsonb end from guides g where g.home = b.home) end);
 end $$;
@@ -238,7 +250,7 @@ begin
   return new;
 end $$;
 
-revoke execute on function public.quote(uuid, date, date, int, numeric, boolean), public.hold_for(uuid, int), public.clear_holds(), public.drop_hold(), public.by_advisor(uuid, text, text), public.guest_withdraw(uuid), public.pass_on(uuid, text, text),
+revoke execute on function public.quote(uuid, date, date, int, numeric, boolean), public.hold_for(uuid, int), public.keep_hold(), public.clear_holds(), public.drop_hold(), public.by_advisor(uuid, text, text), public.guest_withdraw(uuid), public.pass_on(uuid, text, text),
   public.add_stay(uuid, text, date, date, int, text, text, text, text, uuid), public.request_stay(uuid, date, date, int, text, text, text, text, uuid) from public, anon, authenticated;
 grant execute on function public.hold_for(uuid, int) to authenticated;
 grant execute on function public.guest_withdraw(uuid), public.pass_on(uuid, text, text) to anon, authenticated;

@@ -40,6 +40,7 @@ drop table public.settings cascade;
 
 alter table public.bookings add home uuid references public.homes (id) on delete restrict,
   add our_pct numeric(5,2) not null default 0 check (our_pct between 0 and 100), -- our fee when this stay was booked
+  add refunded_at timestamptz,                                                     -- we sent a cancelled stay's card payment back; only we can say so
   add card_paid numeric(12,2) not null default 0,                                 -- what Stripe collected; owners cannot edit it
   add guest_key uuid not null unique default gen_random_uuid();                   -- opens the guest's own page, so it is only for that guest
 alter table public.channels add home uuid references public.homes (id) on delete cascade;
@@ -86,12 +87,12 @@ begin
   if new.channel is not null and not exists (select 1 from channels c where c.id = new.channel and c.home = new.home) then raise exception 'That channel belongs to another home.'; end if;
   if tg_op = 'INSERT' then
     select case when new.channel is null then direct_pct else channel_pct end into new.our_pct from homes where id = new.home;
-    if not is_us() then new.card_paid := 0; new.stripe_session := null; end if;
+    if not is_us() then new.card_paid := 0; new.stripe_session := null; new.refunded_at := null; end if;
     return new;
   end if;
   if new.home <> old.home then raise exception 'A stay cannot move to another home.'; end if;
   if old.status = 'cancelled' and new.status = 'confirmed' and coalesce((to_jsonb(old)->>'withdrawn')::boolean, false) then raise exception 'The guest took this request back.'; end if;
-  if not is_us() then new.card_paid := old.card_paid; new.stripe_session := old.stripe_session; new.our_pct := old.our_pct; end if;
+  if not is_us() then new.card_paid := old.card_paid; new.stripe_session := old.stripe_session; new.refunded_at := old.refunded_at; new.our_pct := old.our_pct; end if;
   if new.channel is distinct from old.channel then
     if old.card_paid > 0 then raise exception 'This stay was paid here, so its source cannot change.'; end if;
     select case when new.channel is null then direct_pct else channel_pct end into new.our_pct from homes where id = new.home;
@@ -229,7 +230,7 @@ end $$;
 
 create or replace function public.sync_channel(p_id uuid, p_events jsonb) returns void
 language plpgsql security definer set search_path = public as $$
-declare e jsonb; a date; b date; f numeric; h uuid;
+declare e jsonb; a date; b date; f numeric; h uuid; k uuid;
 begin
   select coalesce(fee, 0), home into f, h from channels where id = p_id;
   if h is null then return; end if;
@@ -252,6 +253,10 @@ begin
       insert into bookings (home, channel, uid, status, checkin, checkout, name, fee_pct) values (h, p_id, e->>'uid', 'conflict', a, b, left(coalesce(e->>'name',''), 120), f)
       on conflict (channel, uid) do update set status = 'conflict', checkin = excluded.checkin, checkout = excluded.checkout;
     end;
+  end loop;
+  -- Two stays that moved together can meet each other's old dates above. Now that both have moved, look again.
+  for k in select id from bookings where channel = p_id and status = 'conflict' and uid is not null and checkout >= current_date loop
+    begin update bookings set status = 'confirmed' where id = k; exception when exclusion_violation then null; end;
   end loop;
   update channels set last_sync = now(), last_error = '' where id = p_id;
 end $$;

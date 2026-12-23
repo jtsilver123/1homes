@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react';
+import { useRef, useState, type FormEvent } from 'react';
 import type { Said } from '@/lib/assistants';
 import { errorText } from '@/lib/format';
 import { store } from '@/lib/store';
@@ -20,13 +20,13 @@ export function Assistant(p: ViewProps) {
     catch (e) { setTurns(turns); setQ(content); setError(errorText(e)); }
     setBusy(false);
   };
-  const mark = (code: string, what: string) => setTurns(l => l.map(t => t.changes?.some(c => c.code === code) ? { ...t, done: { ...t.done, [code]: what } } : t));
+  const last = useRef(''), mark = (code: string, what: string) => { last.current = code; setTurns(l => l.map(t => t.changes?.some(c => c.code === code) ? { ...t, done: { ...t.done, [code]: what } } : t)); };
   const yes = async (code: string) => { setBusy(true); let what = ''; if (await act(async () => { what = await store.yes(home.id, code); }, 'Done')) mark(code, what); setBusy(false); };
   return <>
     <h2>Ask, or get something done</h2>
     <p className="lead">Ask about your stays and rates, or have it answer a request, close nights or tick off a job. Nothing changes until you tap yes.</p>
     <div className="talk" aria-live="polite">{turns.map((t, i) => <div key={i} className={t.role}><p>{t.text}</p>
-      {t.changes?.map(c => <div className="card" key={c.code}><p>{c.says}</p>{t.done?.[c.code] ? <p className="small" role="status">{t.done[c.code] === 'no' ? 'Not done.' : 'Done.'}</p>
+      {t.changes?.map(c => <div className="card" key={c.code}><p>{c.says}</p>{t.done?.[c.code] ? <p className="small" role="status" tabIndex={-1} ref={last.current === c.code ? e => { if (e) { last.current = ''; e.focus(); } } : undefined}>{t.done[c.code] === 'no' ? 'Not done.' : t.done[c.code]}</p>
         : <div className="acts"><button disabled={busy} onClick={() => yes(c.code)}>Yes, do it</button><button className="ghost" disabled={busy} onClick={() => mark(c.code, 'no')}>No</button></div>}</div>)}</div>)}{busy && <p className="assistant wait">One moment…</p>}</div>
     {!turns.length && <div className="acts" style={{ marginBottom: 14 }}>{IDEAS.map(i => <button key={i} className="ghost" onClick={() => ask(i)}>{i}</button>)}</div>}
     <form className="card" onSubmit={(e: FormEvent) => { e.preventDefault(); ask(q); }}><label>Your message<textarea rows={2} maxLength={2000} value={q} onChange={e => setQ(e.target.value)} /></label>

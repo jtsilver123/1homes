@@ -30,7 +30,7 @@ dt { font-weight: 500; }
 .hero { position: relative; height: 100svh; min-height: 580px; max-height: 1100px; overflow: hidden; background: var(--wood); color: #fff; }
 .g-demo ~ main .hero { height: calc(100svh - 44px); }
 .hero .art { position: absolute; inset: 0; }
-.hero:not(.plain)::after { content: ''; position: absolute; inset: 0; background: linear-gradient(#22201c8c, #22201c00 26%, #22201c00 40%, #22201ce0); }
+.hero:not(.plain)::after { content: ''; position: absolute; inset: 0; background: linear-gradient(#22201cd0, #22201c00 26%, #22201c00 40%, #22201ce0); }
 .hero .t { position: absolute; z-index: 1; inset: auto max(5vw, 20px) clamp(36px, 5vw, 68px); display: flex; flex-wrap: wrap; justify-content: space-between; align-items: end; gap: 24px 60px; }
 .hero .t > :first-child { flex: 1 1 520px; }
 .hero h1 { font-size: clamp(38px, 6.6vw, 100px); letter-spacing: .1em; line-height: 1.04; }
@@ -214,7 +214,7 @@ figcaption a { text-underline-offset: 3px; text-decoration-color: #9a9184; }
 }
 @media (max-width: 700px) {
   .g-demo ~ main .hero { height: calc(100svh - 68px); }
-  .hero:not(.plain)::after { background: linear-gradient(#22201c8c, #22201c00 24%, #22201c00 36%, #22201cb8 62%, #22201ce6); }
+  .hero:not(.plain)::after { background: linear-gradient(#22201cd0, #22201c00 24%, #22201c00 36%, #22201cb8 62%, #22201ce6); }
   .facts { grid-template-columns: 1fr 1fr; row-gap: 22px; }
   .pic { height: auto; aspect-ratio: 4 / 4.6; }
   .cap { grid-template-columns: 1fr; }

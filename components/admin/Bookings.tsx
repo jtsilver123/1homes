@@ -1,5 +1,5 @@
 import { add, nights, today } from '@/lib/pricing';
-import { errorText, fmt, usd } from '@/lib/format';
+import { errorText, fmt, people, usd } from '@/lib/format';
 import { advisorFee, channelFee, kept, ourFee } from '@/lib/money';
 import { store } from '@/lib/store';
 import type { Booking, Channel, Status } from '@/lib/types';
@@ -51,7 +51,7 @@ export function Asks({ bookings, channels, home, mine, edit, act, say }: ViewPro
       <div><button className="ghost" onClick={() => edit(b)}>Open</button><Sure label="I cancelled this one" look={gone(b) ? '' : 'ghost'} say={`I cancelled ${b.name || 'this stay'}`} ask="Take it off your calendar?" yes="Yes, take it off" no="Not yet" go={() => set(b, 'declined')} />{!gone(b) && <button onClick={() => set(b, 'confirmed')}>Keep this stay</button>}</div>
     </div>)}</>}
     {requests.length > 0 && <><h2>Waiting for your reply</h2>{requests.map(b => <div className="rq" key={b.id}>
-      <div><h3>{b.name}, {dates(b)}</h3>{b.guests} guests, {usd(b.total)}{kept(b) !== Number(b.total) && `. ${mine ? 'You keep' : 'Owner keeps'} ${usd(kept(b))}`}{b.message && <><br /><span className="small">“{b.message}”</span></>}{b.advisor?.name && <><br /><span className="small">Through {b.advisor.name}, {b.advisor.agency}{advisorFee(b) > 0 && `. Commission ${usd(advisorFee(b))}`}</span></>}{gone(b) ? <><br /><b className="small err">These dates are now taken, so it can only be declined.</b></> : others(b).length > 0 && <><br /><b className="small">Overlaps with {others(b).map(x => `${first(x)}’s request`).join(' and ')}. You can approve only one.</b></>}</div>
+      <div><h3>{b.name}, {dates(b)}</h3>{people(b.guests)}, {usd(b.total)}{kept(b) !== Number(b.total) && `. ${mine ? 'You keep' : 'Owner keeps'} ${usd(kept(b))}`}{b.message && <><br /><span className="small">“{b.message}”</span></>}{b.advisor?.name && <><br /><span className="small">Through {b.advisor.name}, {b.advisor.agency}{advisorFee(b) > 0 && `. Commission ${usd(advisorFee(b))}`}</span></>}{gone(b) ? <><br /><b className="small err">These dates are now taken, so it can only be declined.</b></> : others(b).length > 0 && <><br /><b className="small">Overlaps with {others(b).map(x => `${first(x)}’s request`).join(' and ')}. You can approve only one.</b></>}</div>
       <div><button className="ghost" onClick={() => edit(b)}>Open</button><Sure label="Decline" look="ghost" say={`Decline ${b.name}`} ask={`Decline and email ${first(b)}?`} yes="Yes, decline" no="Not yet" go={() => set(b, 'declined')} />{!gone(b) && <Sure label="Approve" look="" say={`Approve ${b.name}`} ask={`Approve and email ${first(b)}?`} yes="Yes, approve" no="Not yet" go={() => set(b, 'confirmed')} />}</div>
     </div>)}</>}
   </>;

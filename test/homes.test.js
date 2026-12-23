@@ -122,6 +122,7 @@ function server(t, { home = {}, booking = {}, charge = {}, payouts = [], transfe
     if (u.endsWith('rpc/add_owner') && body.includes('third@x.com')) return Response.json({ code: 'P0001', message: 'This home already has two owners.' }, { status: 400 });
     if (u.includes('/homes?id=eq') && method === 'GET') return Response.json([{ id: HOME, data: SAMPLE, stripe_account: 'acct_1', payouts_on: true, ...home }]);
     if (u.includes('/bookings?id=eq')) return Response.json([{ id: STAY, home: HOME, status: 'confirmed', checkin: D(-1), checkout: D(3), total: 1000, card_paid: 1000, our_pct: 8, stripe_session: 'cs_1', ...booking }]);
+    if (u.includes('/owners?')) return Response.json([{ email: 'ana@x.com' }]);
     if (u.endsWith('rpc/take_credit')) return Response.json(credit);
     if (u.includes('/payouts?')) return Response.json(payouts);
     if (u.endsWith('/payouts') && insert) return insert();

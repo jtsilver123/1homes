@@ -1,6 +1,7 @@
 import 'server-only';
 import { UUID, db, failed, reply, row } from './db.ts';
 import { stayUrl, viaAdvisor, viaInvite } from './email.ts';
+import { people } from '../format.ts';
 import { stripe } from './stripe.ts';
 import { homeOf } from '../site.ts';
 import type { Booking, HomeRow, StayRequest } from '../types.ts';
@@ -27,7 +28,7 @@ export async function handler(req: Request) {
         'line_items[0][price_data][currency]': 'usd',
         'line_items[0][price_data][unit_amount]': String(Math.round(Number(stay.total) * 100)),
         'line_items[0][price_data][product_data][name]': `${homeOf(settings).name}, ${stay.checkin} to ${stay.checkout}`,
-        'line_items[0][price_data][product_data][description]': `${stay.guests} guests. ${settings.cancellation}`,
+        'line_items[0][price_data][product_data][description]': `${people(stay.guests)}. ${settings.cancellation}`,
       }, stay.id);
       await db(`bookings?id=eq.${stay.id}`, 'PATCH', { open_session: s.id });
       return reply({ url: s.url });

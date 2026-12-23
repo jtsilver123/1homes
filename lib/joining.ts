@@ -9,7 +9,7 @@ export interface Joining extends JoinInput { status: JoinStatus; reply: string; 
 /** `owner`: they already have a home here, or are one of us. */
 export interface Joined { email: string; owner: boolean; application: Joining | null }
 /** An application as we see it. */
-export interface Asked extends JoinInput { id: string; email: string; status: JoinStatus; reply: string; invited_by: string; sent_at: string | null; seen_by: string | null; seen_at: string | null; decided_by: string | null; decided_at: string | null; proofs: Proof[] }
+export interface Asked extends JoinInput { id: string; email: string; status: JoinStatus; reply: string; invited_by: string; /** What we promised whoever invited them. */ credit?: number | null; credit_name?: string; sent_at: string | null; seen_by: string | null; seen_at: string | null; decided_by: string | null; decided_at: string | null; proofs: Proof[] }
 export interface Answer { what: 'approve' | 'more' | 'decline'; note: string; name: string; slug: string }
 
 export const MAX_PROOF = 10 * 1024 * 1024, MAX_PROOFS = 4;

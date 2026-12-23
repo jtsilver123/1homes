@@ -5,8 +5,11 @@ import type { Channel, SyncResult } from '../types.ts';
 
 export interface CalendarEvent { uid: string; start: string; end: string; block: boolean; name: string }
 
+/** Something we wrote for the owner. Any other error may repeat their private link, so it is never shown, saved or emailed. */
+class Told extends Error {}
+
 export function parse(text: string): CalendarEvent[] {
-  if (!/BEGIN:VCALENDAR/.test(text) || !/END:VCALENDAR/.test(text)) throw new Error('That link is not a calendar link. Copy it again from the booking site and save it here.');
+  if (!/BEGIN:VCALENDAR/.test(text) || !/END:VCALENDAR/.test(text)) throw new Told('That link is not a calendar link. Copy it again from the booking site and save it here.');
   const out: CalendarEvent[] = [];
   let e: Record<string, string> | null = null;
   for (const l of text.replace(/\r?\n[ \t]/g, '').split(/\r?\n/)) {
@@ -44,17 +47,18 @@ export async function handler(req: Request) {
   const results: SyncResult[] = [];
   for (const c of list) {
     try {
-      if (!c.import_url.startsWith('https://')) throw new Error('The calendar link must start with https.');
-      const f = await fetch(c.import_url, { cache: 'no-store', signal: AbortSignal.timeout(15000) });
-      if (!f.ok) throw new Error('That link did not work. Copy it again from the booking site and save it here.');
+      if (!c.import_url.startsWith('https://')) throw new Told('The calendar link must start with https.');
+      const f = await fetch(c.import_url, { cache: 'no-store', signal: AbortSignal.timeout(15000) }).catch(() => { throw new Told('We could not reach that link. If this goes on, copy it again from the booking site and save it here.'); });
+      if (!f.ok) throw new Told('That link did not work. Copy it again from the booking site and save it here.');
       const events = parse(await f.text());
-      // A calendar that drops from several stays to none at once is more likely a fault than a run of cancellations. Believe it the second time.
-      if (!events.length && c.last_error !== EMPTY && (await db<{ id: string }[]>(`bookings?channel=eq.${c.id}&status=eq.confirmed&checkout=gt.${new Date().toISOString().slice(0, 10)}&select=id&limit=2`, 'GET')).length > 1) throw new Error(EMPTY);
+      // A calendar that suddenly comes back empty is more likely a fault than cancellations. Believe it the second time.
+      if (!events.length && c.last_error !== EMPTY && (await db<{ id: string }[]>(`bookings?channel=eq.${c.id}&status=eq.confirmed&checkout=gt.${new Date().toISOString().slice(0, 10)}&select=id&limit=1`, 'GET')).length) throw new Told(EMPTY);
       await db('rpc/sync_channel', 'POST', { p_id: c.id, p_events: events });
       if (c.alerted_at) await db(`channels?id=eq.${c.id}`, 'PATCH', { alerted_at: null });
       results.push({ name: c.name, ok: true });
     } catch (e) { // Keep the dates we already have; show the owner what went wrong.
-      const error = (e as Error).message;
+      if (!(e instanceof Told)) console.error('Calendar', c.id, (e as Error).name);
+      const error = e instanceof Told ? e.message : 'This calendar could not be read. We will try again in 15 minutes.';
       await db(`channels?id=eq.${c.id}`, 'PATCH', { last_error: error }).catch(console.error);
       if (!c.alerted_at && c.last_sync && Date.now() - Date.parse(c.last_sync) > 3 * HOURS) await calendarDown(c, error);
       results.push({ name: c.name, ok: false, error });

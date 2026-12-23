@@ -127,8 +127,9 @@ export const remoteStore: Store = {
   assistantChanges: home => run<Made[]>(c => c.from('assistant_asks').select('code,name,says,done_at').eq('home', home).order('done_at', { ascending: false }).limit(10)),
   letChange: (client, changes) => one(c => c.from('assistants').update({ changes }).eq('client', client).select('client')),
   async disconnect(client) {
+    const { error } = await (await sb()).auth.oauth.revokeGrant({ clientId: client });
     await one(c => c.from('assistants').delete().eq('client', client).select('client')); // from here on it sees nothing
-    await (await sb()).auth.oauth.revokeGrant({ clientId: client }).catch(() => {});
+    if (error) throw new Error('It is shut out and sees nothing. If you want to connect it again later and it does not work, please tell us.');
   },
   async knock(id) {
     const { data, error } = await (await sb()).auth.oauth.getAuthorizationDetails(id);
@@ -136,9 +137,10 @@ export const remoteStore: Store = {
     return 'authorization_id' in data ? { client: data.client.id, name: (data.client.name || 'An assistant').slice(0, 80), back: data.redirect_uri } : safe(data.redirect_url);
   },
   async letIn(id, k, changes) {
+    const [was] = await run<{ changes: boolean }[]>(c => c.from('assistants').select('changes').eq('client', k.client));
     await run(c => c.from('assistants').upsert({ client: k.client, name: k.name, changes }).select('client'));
     const { data, error } = await (await sb()).auth.oauth.approveAuthorization(id, { skipBrowserRedirect: true });
-    if (error || !data) { await run(c => c.from('assistants').delete().eq('client', k.client).select('client')); throw new Error('That did not connect. Go back to your assistant and start again.'); }
+    if (error || !data) { await run(c => was ? c.from('assistants').update(was).eq('client', k.client).select('client') : c.from('assistants').delete().eq('client', k.client).select('client')); throw new Error('That did not connect. Go back to your assistant and start again.'); }
     return safe(data.redirect_url);
   },
   async turnAway(id) {
@@ -147,7 +149,7 @@ export const remoteStore: Store = {
     return safe(data.redirect_url);
   },
   assist: (home, q) => asOwner<Said>('/api/assist', { home, ...q }),
-  yes: async (home, code) => { const x = await asOwner<{ text: string; guest?: string }>('/api/assist', { home, code }); return [x.text, x.guest].filter(Boolean).join(' '); },
+  yes: async (home, code) => { const x = await asOwner<{ text: string; guest?: string }>('/api/assist', { home, code }); return ['Done.', x.guest].filter(Boolean).join(' '); },
   uploadPhoto: async (home, file) => (await asOwner<{ url: string }>('/api/photos', await shrink(file, 1800), { 'x-home': home })).url,
   creditTerms: async () => { const [t] = await run<{ amount: number | null }[]>(c => c.from('credit_terms').select('amount')); return t?.amount == null ? null : Number(t.amount); },
   setCreditTerms: amount => one(c => c.from('credit_terms').update({ amount }).eq('one', true).select('amount')),

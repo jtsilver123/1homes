@@ -39,7 +39,7 @@ export function Monitor({ club, act, say, go, active }: ViewProps) {
     {all.reports.length ? all.reports.map(r => <article className="c-panel c-rep" key={r.id}>
       <p className="small">{r.message ? 'Message' : 'Event'} by {r.by && r.by !== r.name ? `${r.by}, of ${r.name}` : r.name}, reported by {r.reporter ?? 'an owner with no profile'} on {fmt(caboDay(r.at))}</p>
       <blockquote>{r.text}</blockquote>{r.reason && <p>Their note: {r.reason}</p>}
-      <div className="acts">{remove(r, r.name)}{pause(r.profile, r.name, r.held)}<button className="link" onClick={() => change(() => community.clearReport(r.id), 'Closed')}>Nothing wrong, close it</button></div>
+      <div className="acts">{remove(r, r.name)}{pause(r.profile, r.name, r.held)}<Sure label="Nothing wrong, close it" say={`Close the report about ${r.name}`} ask="The post stays up, and the log notes that you closed this." yes="Close it" go={() => change(() => community.clearReport(r.id), 'Report closed')} /></div>
     </article>) : <p className="empty">Nothing reported.</p>}
 
     <h2 id="mon-activity">Latest activity</h2>

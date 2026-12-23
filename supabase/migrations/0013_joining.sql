@@ -40,11 +40,15 @@ create policy "we see what was sent" on public.proofs for select to authenticate
 grant select on public.proofs to authenticated;
 
 -- The signed-in person's confirmed email, or a refusal.
+-- Which assistant is asking, or null for a person using this site. Supabase puts client_id in every token it gives another app.
+create function public.assistant_client() returns text
+language sql stable set search_path = '' as $$ select nullif(nullif(current_setting('request.jwt.claims', true), '')::jsonb ->> 'client_id', '') $$;
+
 create function public.confirmed_email() returns text
 language plpgsql stable security definer set search_path = public as $$
 declare e text := (select lower(email) from auth.users where id = auth.uid() and email_confirmed_at is not null);
 begin
-  if e is null then raise exception 'Please sign in with a confirmed email first.'; end if;
+  if e is null or assistant_client() is not null then raise exception 'Please sign in with a confirmed email first.'; end if;
   return e;
 end $$;
 -- Their application while they may still change it, locked so that a decision and an edit cannot cross.
@@ -65,7 +69,7 @@ create function public.my_application() returns jsonb
 language plpgsql stable security definer set search_path = public as $$
 declare a applications;
 begin
-  if auth.uid() is null then return null; end if;
+  if auth.uid() is null or assistant_client() is not null then return null; end if;
   select * into a from applications where person = auth.uid();
   return jsonb_build_object('owner', is_admin() or exists (select 1 from homes_of(auth.uid())),
     'application', case when a.id is not null then jsonb_build_object('status', a.status, 'name', a.name, 'partner', a.partner, 'property', a.property, 'unit', a.unit,
@@ -129,7 +133,7 @@ declare p proofs; a applications;
 begin
   select * into p from proofs where id = p_id and ready and not gone;
   select * into a from applications where id = p.application;
-  if a.id is null or a.status not in ('draft','sent','more') then return null; end if;
+  if a.id is null or a.status not in ('draft','sent','more') or assistant_client() is not null then return null; end if;
   if a.person is distinct from auth.uid() then
     if not is_admin() or a.status = 'draft' then return null; end if;
     update applications set seen_by = (select lower(email) from auth.users where id = auth.uid()), seen_at = now() where id = a.id;
@@ -154,11 +158,11 @@ end $$;
 create function public.withdraw_application() returns void
 language plpgsql security definer set search_path = public as $$
 begin
-  delete from applications where person = auth.uid() and status in ('draft','sent','more');
+  delete from applications where person = auth.uid() and status in ('draft','sent','more') and assistant_client() is null;
   if not found then raise exception 'This application has already been decided.'; end if;
 end $$;
 create function public.greet() returns void
-language sql security definer set search_path = public as $$ update applications set greeted = true where person = auth.uid() and status = 'approved' $$;
+language sql security definer set search_path = public as $$ update applications set greeted = true where person = auth.uid() and status = 'approved' and assistant_client() is null $$;
 
 -- Our answer. Approving adds the draft home and its main owner in the same step, so there is never one without the other. Guests see nothing until we make the home live.
 create function public.decide(p_id uuid, p_what text, p_note text default '', p_name text default '', p_slug text default '') returns uuid

@@ -33,7 +33,7 @@ export type Status = 'request' | 'hold' | 'confirmed' | 'blocked' | 'declined' |
 export interface Booking {
   id: string; home: string; status: Status; checkin: string; checkout: string; guests: number | null;
   name: string; email: string; phone: string; message: string; notes: string;
-  total: number; paid: number; channel: string | null; uid?: string | null; fee_pct: number; our_pct: number; card_paid: number; created_at: string; alerted_at?: string | null;
+  total: number; paid: number; channel: string | null; uid?: string | null; fee_pct: number; our_pct: number; card_paid: number; /** We sent a cancelled stay's card payment back. */ refunded_at?: string | null; created_at: string; alerted_at?: string | null;
   /** Opens the guest's own page. */
   guest_key: string; trip: Partial<Trip>; invite?: string | null; withdrawn?: boolean;
   /** Dates kept for one invited guest until `hold_until`. */
@@ -62,7 +62,7 @@ export interface InviteInput { kind: 'guest' | 'owner'; home: string; sender: st
 export interface Invite extends InviteInput { key: string; credit?: number | null; from_stay?: string | null; opened_at: string | null; used_at: string | null; created_at: string }
 /** An invitation as the person invited sees it. */
 export interface OpenInvite { kind: 'guest' | 'owner'; sender: string; name: string; note: string; checkin: string | null; checkout: string | null; rate?: number | null; slug: string; home: { name: string; photo?: string } | null; /** The last day these dates are kept for them. */ held: string | null }
-export type BookingInput = Omit<Booking, 'guest_key' | 'trip' | 'invite' | 'id' | 'uid' | 'message' | 'our_pct' | 'card_paid' | 'created_at' | 'alerted_at'>;
+export type BookingInput = Omit<Booking, 'refunded_at' | 'guest_key' | 'trip' | 'invite' | 'id' | 'uid' | 'message' | 'our_pct' | 'card_paid' | 'created_at' | 'alerted_at'> & { refunded_at?: string | null };
 
 export type HomeStatus = 'draft' | 'live' | 'paused';
 /** A home as the people who run it see it. Owners cannot change the slug, status, fees or Stripe fields. */

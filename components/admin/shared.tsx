@@ -37,7 +37,7 @@ export type Tab = 'Today' | 'Welcome' | 'People' | 'Invite' | 'Bookings' | 'Cale
 /** Everything loaded: one home's records, or all of them on the team's first page. */
 export interface Data { bookings: Booking[]; channels: Channel[]; tasks: Task[]; done: Done[]; payouts: Payout[] }
 
-export interface Answered { what: 'approve' | 'more' | 'decline'; names: string; email: string; home: string | null; told: boolean }
+export interface Answered { what: 'approve' | 'more' | 'decline'; names: string; email: string; home: string | null; told: boolean; /** They came for the community and do not rent. */ stays?: boolean }
 
 export interface ViewProps extends Data {
   me: Me; home: HomeRow; homes: HomeRow[]; settings: Settings; owners: Owner[];
@@ -79,6 +79,9 @@ export type PayState = 'paid' | 'soon' | 'ready' | 'bank' | 'closed';
 export const payState = (b: Booking, home: HomeRow, payouts: Payout[]): PayState => payouts.some(p => p.booking === b.id) ? 'paid'
   : b.status !== 'confirmed' ? 'closed' : b.checkin > today() ? 'soon' : home.payouts_on ? 'ready' : 'bank';
 
+/** Paid by card here, then called off, and the money is still with us. */
+export const toRefund = (b: Booking) => b.card_paid > 0 && !b.refunded_at && (b.status === 'cancelled' || b.status === 'declined');
+
 /** Thanking a direct guest has its own card on Today, which ticks this job too. */
 export const thanked = (j: { task: { name: string }; booking: Booking }) => /^thank/i.test(j.task.name) && !j.booking.channel && !!j.booking.email && !j.booking.advisor?.name;
 export const dueCount = (d: Pick<Data, 'bookings' | 'tasks' | 'done'>) => dueNow(jobs(d.bookings, d.tasks, d.done), today()).filter(j => !thanked(j)).length;
@@ -104,7 +107,7 @@ export function Sure({ label, ask, yes, no = 'Keep', say, look = 'link', go }: {
 }
 
 /** "Platform $120, our fee $80", leaving out what is zero. */
-export const feesText = (b: Pick<Booking, 'total' | 'fee_pct' | 'our_pct' | 'advisor_fee'>) => [channelFee(b) ? `platform\u00a0${usd(channelFee(b))}` : '', ourFee(b) ? `our\u00a0fee\u00a0${usd(ourFee(b))}` : '', advisorFee(b) ? `advisor\u00a0${usd(advisorFee(b))}` : ''].filter(Boolean).join(', ');
+const feesText = (b: Pick<Booking, 'total' | 'fee_pct' | 'our_pct' | 'advisor_fee'>) => [channelFee(b) ? `platform\u00a0${usd(channelFee(b))}` : '', ourFee(b) ? `our\u00a0fee\u00a0${usd(ourFee(b))}` : '', advisorFee(b) ? `advisor\u00a0${usd(advisorFee(b))}` : ''].filter(Boolean).join(', ');
 
 export function Row({ b, channels, edit }: { b: Booking } & Pick<ViewProps, 'channels' | 'edit'>) {
   const fees = feesText(b);

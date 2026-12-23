@@ -55,6 +55,6 @@
   .s-steps .s-done:not(:last-child)::after { animation: s-thread .7s var(--ease) both; } .s-steps li:nth-child(2)::after { animation-delay: .3s; } .s-steps li:nth-child(3)::after { animation-delay: .6s; }
   @keyframes s-thread { from { transform: scaleX(0); } }
 }
-.hello .s-pay p, .hello .s-pay .small { color: #fff; } .hello .s-pay .btn { background: #fff; color: #21201c; }
+.hello .s-pay p, .hello .s-pay .small { color: #fff; } .stay .hello .btn { background: #fff; color: #21201c; }
 
 .s-more { display: inline-flex; align-items: center; min-height: 44px; } .hello h1:focus { outline: none; }

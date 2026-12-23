@@ -1,7 +1,7 @@
 'use client';
 import Link from 'next/link';
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from 'react';
-import { errorText, fmt, usd } from '@/lib/format';
+import { dated, errorText, fmt, people, usd } from '@/lib/format';
 import { add, addMonths, nights, overlaps, quote, season, today } from '@/lib/pricing';
 import { advising, invited } from '@/lib/invite';
 import { store } from '@/lib/store';
@@ -50,6 +50,7 @@ export function Booking() {
   // Someone else took the dates while this visitor was choosing.
   useEffect(() => { if (a && b && overlaps(a, b, blocks)) { setA(''); setB(''); setHint({ on: '', text: 'Those dates have just been taken. Please choose others.' }); } }, [a, b, blocks]);
 
+  const soon = S.sample && !store.demo; // the database refuses requests until the prices are real
   const least = (d: string) => Math.max(S.minNights, season(S, d)?.minNights ?? 0);
   const ready = !failed && !!month, now = today(), last = add(now, S.maxAdvanceDays);
   const theirs = !!kept && a === kept.in && b === kept.out; // exactly the dates the owner chose for them
@@ -61,7 +62,10 @@ export function Booking() {
   const end = b || (canLeave(over) ? over : '');
   const count = (n: number) => `${n} ${n === 1 ? 'night' : 'nights'}`;
   const from = q && !good ? Array.from({ length: 30 }, (_, i) => add(a, i + 1)).find(d => canLeave(d) && quote(S, a, d, guests, now).error === undefined) : undefined;
+  // The dates the owner chose for them, unless someone has booked those since.
+  const gone = !!kept && overlaps(kept.in, kept.out, blocks), room = a && stop ? nights(a, stop) : 0;
   const pick = (d: string) => {
+    if (done) setDone(null); // asking for a second stay
     if (picking && d > a && stop && d > stop && hint.on !== d) { setB(''); setHint({ on: d, text: `Some nights before ${fmt(d)} are taken. Leave by ${fmt(stop)}, or tap ${fmt(d)} again to arrive that day.` }); return; }
     setHint({ on: '', text: '' });
     if (picking && d > a && canLeave(d)) setB(d); else { setA(d); setB(''); }
@@ -72,7 +76,7 @@ export function Booking() {
     try {
       const r = await store.request({ home, checkin: a, checkout: b, guests, ...who, ...(advisor && { advisor }) }, token);
       if (r.url) { location.href = r.url; return; }
-      setDone(<><h3>We sent your request to the owners</h3><p>{name}, {fmt(a)} to {fmt(b)}, {guests} {guests > 1 ? 'guests' : 'guest'}, {usd(r.total ?? 0)}{S.taxRate ? '' : ', taxes not included'}. {store.demo ? <>In this preview it goes to the <Link href="/admin">owner side</Link> in this browser.</> : `The owners will reply to ${who.email}.`}</p><p>Nothing has been charged. If the owners say yes, your dates are held for you.</p>{r.key && <><Link className="btn" href={`/stay/${r.key}`}>{advisor ? 'Open their stay page' : 'Open your stay page'}</Link><p className="small">{advisor ? 'Pass this page on to your client when you are ready. It shows the price, and not your commission.' : 'Everything for your stay will be there.'} Keep the link private, since anyone who has it can open the page.</p></>}</>);
+      setDone(<><h3>We sent your request to the owners</h3><p>{name}, {dated(a)} to {dated(b)}, {people(guests)}, {usd(r.total ?? 0)}{S.taxRate ? '' : ', taxes not included'}. {store.demo ? <>In this preview it goes to the <Link href="/admin">owner side</Link> in this browser.</> : `The owners will reply to ${who.email}.`}</p><p>Nothing has been charged. If the owners say yes, your dates are held for you.</p>{r.key && <><Link className="btn" href={`/stay/${r.key}`}>{advisor ? 'Open their stay page' : 'Open your stay page'}</Link><p className="small">{advisor ? 'Pass this page on to your client when you are ready. It shows the price, and not your commission.' : 'Everything for your stay will be there.'} Keep the link private, since anyone who has it can open the page.</p></>}</>);
       setA(''); setB(''); setWho(EMPTY);
     } catch (x) { setError(errorText(x)); setToken(''); setAttempt(n => n + 1); await refresh(); }
     setBusy(false);
@@ -80,13 +84,13 @@ export function Booking() {
   const field = (k: keyof typeof EMPTY) => ({ value: who[k], onChange: (e: { target: { value: string } }) => setWho({ ...who, [k]: e.target.value }) });
 
   const message = failed ? 'The calendar did not load. Please refresh the page.' : !ready ? 'Loading the calendar…'
-    : hint.text ? hint.text : !a ? `Choose the day you arrive. ${S.minNights > 1 ? `Stays are ${S.minNights} nights or more. ` : ''}Crossed-out nights are taken.` : q && !good ? `${q.error} ${from ? `Leave on ${fmt(from)} or later.` : 'Choose another day to arrive.'}` : !b ? end ? `${fmt(a)} to ${fmt(end)}, ${count(nights(a, end))}` : `Arriving ${fmt(a)}. Now choose the day you leave${least(a) > 1 ? `, at least ${least(a)} nights later` : ''}.`
-    : `${fmt(a, { weekday: 'short', month: 'short', day: 'numeric' })} to ${fmt(b, { weekday: 'short', month: 'short', day: 'numeric' })}, ${count(nights(a, b))}${good ? `, ${usd(good.total)}` : ''}`;
+    : hint.text ? hint.text : !a ? `Choose the day you arrive. ${S.minNights > 1 ? `Stays are ${S.minNights} nights or more. ` : ''}Crossed-out nights are taken.` : q && !good ? `${q.error} ${from ? `Leave on ${fmt(from)} or later.` : 'Choose another day to arrive.'}` : !b ? end ? `${fmt(a)} to ${fmt(end)}, ${count(nights(a, end))}` : stop && room < least(a) ? `Only ${count(room)} ${room === 1 ? 'is' : 'are'} free from ${fmt(a)}, and stays then are ${least(a)} nights or more. Please choose another day to arrive.` : `Arriving ${dated(a)}. Now choose the day you leave${least(a) > 1 ? `, at least ${least(a)} nights later` : ''}.`
+    : `${dated(a, { weekday: 'short', month: 'short', day: 'numeric' })} to ${dated(b, { weekday: 'short', month: 'short', day: 'numeric' })}, ${count(nights(a, b))}${good ? `, ${usd(good.total)}` : ''}`;
 
-  return <section className="band" id="book"><div className="in"><h2 className="g-vh">Book your stay</h2>{kept && kept.in >= today() && (kept.until || kept.rate) && <p className="g-kept">{kept.until ? `${fmt(kept.in)} to ${fmt(kept.out)} is held for you until ${fmt(kept.until)}${kept.rate ? `, at ${usd(kept.rate)} a night` : ''}.` : `From ${kept.from}: ${fmt(kept.in)} to ${fmt(kept.out)} at ${usd(kept.rate!)} a night.`} {!theirs && <button type="button" className="g-link" onClick={() => { setA(kept.in); setB(kept.out); setMonth(kept.in.slice(0, 7) + '-01'); }}>Use these dates</button>}</p>}<p className="g-lead">Choose your dates to see the price. The owners will answer you themselves.</p><div className="bk">
+  return <section className="band" id="book"><div className="in"><h2 className="g-vh">Book your stay</h2>{kept && kept.in >= today() && (kept.until || kept.rate) && <p className="g-kept">{gone ? `${dated(kept.in)} to ${dated(kept.out)} has now been taken. Ask ${kept.from} about other dates.` : kept.until ? `${dated(kept.in)} to ${dated(kept.out)} is held for you until ${fmt(kept.until)}${kept.rate ? `, at ${usd(kept.rate)} a night` : ''}.` : `From ${kept.from}: ${dated(kept.in)} to ${dated(kept.out)} at ${usd(kept.rate!)} a night.`} {!theirs && !gone && <button type="button" className="g-link" onClick={() => { setA(kept.in); setB(kept.out); setMonth(kept.in.slice(0, 7) + '-01'); }}>Use these dates</button>}</p>}<p className="g-lead">Choose your dates to see the price. The owners will answer you themselves.</p><div className="bk">
     <div className="g-cal">
       <header><button className="ghost" aria-label="Previous month" disabled={!month || month <= now} onClick={() => setMonth(addMonths(month, -1))}>‹</button><h3 aria-live="polite">{month && fmt(month, { month: 'long', year: 'numeric' })}</h3><button className="ghost" aria-label="Next month" disabled={!month || addMonths(month, 1) > last} onClick={() => setMonth(addMonths(month, 1))}>›</button></header>
-      <p role="status" className={`g-say ${(q && !good) || hint.text ? 'err' : ''}`}>{message}</p>
+      <p role="status" className={`g-say ${(q && !good) || hint.text || (picking && !!stop && room < least(a)) ? 'err' : ''}`}>{message}</p>
       <div className="grid" key={month} onPointerLeave={() => setOver('')}>
         {['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'].map(d => <small key={d}>{d}</small>)}
         {month && Array.from({ length: new Date(month).getUTCDay() }, (_, i) => <span key={'x' + i} />)}
@@ -97,7 +101,7 @@ export function Booking() {
             aria-label={`${fmt(d, { weekday: 'long', month: 'long', day: 'numeric' })}${taken && d !== b ? ', taken' : ''}`}>{i + 1}</button>;
         })}
       </div>
-      <div className="calfoot">{a && <button className="g-link" onClick={() => { setA(''); setB(''); setHint({ on: '', text: '' }); }}>Clear dates</button>}</div>{good && !done && <button className="btn g-continue" onClick={() => { result.current?.focus({ preventScroll: true }); result.current?.scrollIntoView({ block: 'start' }); }}>Next: guests and details</button>}
+      <div className="calfoot">{a && <button className="g-link" onClick={() => { setA(''); setB(''); setHint({ on: '', text: '' }); }}>Clear dates</button>}</div>{good && !done && !soon && <button className="btn g-continue" onClick={() => { result.current?.focus({ preventScroll: true }); result.current?.scrollIntoView({ block: 'start' }); }}>Next: guests and details</button>}
     </div>
     <div className="sum" ref={result} tabIndex={-1}>
       {done ? <Done>{done}</Done> : <>
@@ -112,14 +116,14 @@ export function Booking() {
             </>}
         </div>
         {S.cancellation && <div className="terms"><b>If your plans change</b><p>{S.cancellation}</p></div>}
-        {good && <form onSubmit={submit}>
+        {good && soon && <p className="g-check">You cannot book yet. The owners are still setting their prices, so please come back soon.</p>}{good && !soon && <form onSubmit={submit}>
           {advisor && <p className="small">Booking for a client, as {advisor.name}, {advisor.agency}{S.advisorPct ? `. Your ${S.advisorPct}% on the nights is about ${usd(good.room * S.advisorPct / 100)}, paid by the owners after the stay` : ''}. <button type="button" className="g-link" onClick={() => { advising.set(); setAdvisor(undefined); }}>I am booking for myself</button></p>}
           <label>{advisor ? 'Your client’s name' : 'Name'}<input autoComplete={advisor ? 'off' : 'name'} maxLength={120} required {...field('name')} /></label>
           <label>{advisor ? 'Your email' : 'Email'}<input type="email" autoComplete="email" maxLength={200} required {...field('email')} /></label>
           <label>{advisor ? 'What brings them to Cabo? (optional)' : 'What brings you to Cabo? (optional)'}<textarea rows={2} maxLength={2000} placeholder="A birthday, a quiet week, arriving with a toddler" {...field('message')} /></label>
           <label>{advisor ? 'Your phone (optional)' : 'Phone (optional)'}<input type="tel" autoComplete="tel" maxLength={40} {...field('phone')} /></label>
           {!store.demo && <Turnstile key={attempt} onToken={setToken} onFail={checkFailed} />}
-          <p className="g-check">{fmt(a)} to {fmt(b)}, {guests} {guests > 1 ? 'guests' : 'guest'}, <b>{usd(good.total)}</b>{!S.taxRate && ', taxes not included'}</p>
+          <p className="g-check">{dated(a)} to {dated(b)}, {people(guests)}, <b>{usd(good.total)}</b>{!S.taxRate && ', taxes not included'}</p>
           <button disabled={!ready || busy || (!store.demo && !token)}>{busy ? 'Sending…' : S.instantBook ? 'Go to payment' : 'Request these dates'}</button>
         </form>}
         <p className="err" role="alert">{error}</p>
