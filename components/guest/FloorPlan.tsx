@@ -16,7 +16,7 @@ export function FloorPlan({ plan, shots }: { plan: Plan; shots: Shot[] }) {
   const [at, setAt] = useState(0), map = useRef<HTMLDivElement>(null), now = spots[at], n = spots.length, first = useRef(true);
   // On a phone the plan is wider than the screen, so the chosen room slides into the middle.
   useEffect(() => {
-    const m = map.current, r = m?.querySelector('[aria-pressed=true] .box')?.getBoundingClientRect(), b = m?.getBoundingClientRect();
+    const m = map.current, r = m?.querySelector('[aria-pressed=true] .pill')?.getBoundingClientRect(), b = m?.getBoundingClientRect();
     if (m && r && b) m.scrollTo({ left: m.scrollLeft + r.left + r.width / 2 - b.left - b.width / 2, behavior: first.current || matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' });
     first.current = false;
   }, [at]);
@@ -30,7 +30,7 @@ export function FloorPlan({ plan, shots }: { plan: Plan; shots: Shot[] }) {
       {plan.water.map(w => <text key={w.text} className={w.size ? 'water' : 'far'} style={w.size ? { fontSize: w.size } : undefined} transform={`translate(${w.x} ${w.y}) rotate(${w.turn ?? 0})`}>{w.text}</text>)}
       {plan.names.map(([name, x, y]) => <text key={name + x} className="quiet" x={x} y={y + 5}>{name}</text>)}
       {spots.map((s, i) => <g key={s.photo} className="spot" role="button" tabIndex={0} aria-label={s.name} aria-pressed={i === at} onClick={() => go(i)} onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go(i); } }}>
-        <rect className="box" x={s.box[0]} y={s.box[1]} width={s.box[2]} height={s.box[3]} rx="8" /><g className="pill" transform={`translate(${s.at.join(' ')})`}><Label name={s.name} sub={s.sub} tall={s.tall} /></g></g>)}
+        {s.shape ? <path className="box" d={s.shape} strokeLinejoin="round" /> : <rect className="box" x={s.box[0]} y={s.box[1]} width={s.box[2]} height={s.box[3]} rx="8" />}<g className="pill" transform={`translate(${s.at.join(' ')})`}><Label name={s.name} sub={s.sub} tall={s.tall} /></g></g>)}
     </svg></div>
     <div className="g-spot"><div className="frame" key={now.photo}><Photo shot={now.shot} /></div>
       <div className="g-told"><div aria-live="polite"><h3>{now.name}</h3>{now.sub && <p className="sub">{now.sub}</p>}{now.shot.text && <p>{now.shot.text}</p>}</div>

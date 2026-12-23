@@ -2,7 +2,7 @@
  * Floor plans guests can tap, drawn for one home at a time. A home shows one when its settings name it in `plan`.
  * Each spot opens the home's own photo with that id, so its words stay in one place and a removed photo takes its spot with it.
  */
-export interface Spot { photo: string; name: string; sub?: string; box: [x: number, y: number, w: number, h: number]; at: [x: number, y: number]; tall?: boolean }
+export interface Spot { photo: string; name: string; sub?: string; box: [x: number, y: number, w: number, h: number]; at: [x: number, y: number]; tall?: boolean; /** An outline, for a room that is not a rectangle. */ shape?: string }
 export interface Plan {
   /** What is on each side, for people who cannot see the drawing. */
   about: string; lead: string;
@@ -23,7 +23,7 @@ export const PLANS: Record<string, Plan> = {
     view: [-300, -40, 2390, 1020], art: [1850, 960], src: '/home/plan.webp', views: '/home/plan-views.svg',
     spots: [
       { photo: 'living', name: 'Living room', box: [317, 238, 458, 366], at: [586, 502] },
-      { photo: 'terrace', name: 'Terrace', box: [128, 238, 154, 362], at: [204, 308] },
+      { photo: 'terrace', name: 'Terrace', box: [60, 62, 904, 538], shape: 'M60 62H964V222H282V600H130V274H60Z', at: [204, 200] },
       { photo: 'pool', name: 'Plunge pool', box: [50, 280, 76, 276], at: [88, 418], tall: true },
       { photo: 'primary', name: 'Main bedroom', sub: 'King bed', box: [79, 620, 303, 273], at: [222, 688] },
       { photo: 'bath', name: 'Main bath', box: [400, 620, 375, 273], at: [600, 722] },
@@ -32,7 +32,7 @@ export const PLANS: Record<string, Plan> = {
       { photo: 'king2', name: 'Second bedroom', sub: 'King bed', box: [1364, 236, 292, 306], at: [1512, 422] },
       { photo: 'twin', name: 'Third bedroom', sub: 'Two doubles', box: [1364, 620, 292, 273], at: [1525, 678] },
     ],
-    names: [['Entry', 884, 835], ['Side terrace', 630, 202], ['Balcony', 1727, 562], ['Bath', 1294, 358], ['Bath', 1278, 836], ['Half bath', 1144, 690], ['Laundry', 1032, 790]],
+    names: [['Entry', 1055, 770], ['Balcony', 1727, 562], ['Bath', 1294, 358], ['Bath', 1278, 836], ['Half bath', 834, 834], ['Laundry', 937, 800]],
     water: [{ text: 'The ocean', x: -205, y: 470, turn: -90, size: 30 }, { text: 'The marina', x: 1970, y: 513, turn: 90, size: 25 }, { text: 'Land’s End', x: -190, y: 168, size: 0 }],
   },
 };
