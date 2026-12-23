@@ -18,7 +18,7 @@ npm run dev
 ## Where things are
 
 - `app/`, `components/`: the pages. `lib/site.ts` holds the site's name, the first home's starting details and the demo settings; owners change their home's details under Home in the admin.
-- `lib/pricing.ts`: the price a guest sees. It must match `quote()` in `supabase/migrations/0006_homes.sql`.
+- `lib/pricing.ts`: the price a guest sees. It must match `quote()` in `supabase/migrations/0012_direct.sql`.
 - `lib/properties.ts`: each property's name, page, amenities, wording, shape and colours, all in one entry. To add a property, add an entry; the switch, its pages, the owner side and the forms follow
 - `lib/advice.ts`: rate suggestions, matching rates on other sites, open weeks and who to thank
 - `components/guest/pages.ts`: the pages each home has

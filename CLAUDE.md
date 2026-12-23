@@ -29,12 +29,15 @@ This repo is public. Keep addresses, guest details, keys, real calendar links an
 
 ## Decisions to keep
 
-- The database sets prices and blocks overlaps. `quote()` exists in both `supabase/migrations/0006_homes.sql` and `lib/pricing.ts`; change them together. `test/db.test.js` compares the two and must keep passing.
+- The database sets prices and blocks overlaps. `quote()` exists in both `supabase/migrations/0012_direct.sql` and `lib/pricing.ts`; change them together. `test/db.test.js` compares the two and must keep passing.
 - Guests request dates and an owner approves. Instant card payment is a switch under Rates.
 - Rate suggestions and open-week notes (`lib/advice.ts`) come from the home's own calendar, say why, and never change a price by themselves.
 - Coming back, passing it on and inviting past guests are for direct stays only. Airbnb's rules keep its guests' current and future bookings on Airbnb.
 - A guest can pay on their stay page once the owners approve. The amount always comes from the database.
 - A travel advisor's commission is a % of the nights, saved on the stay; the owner pays it themselves. We write to the advisor, not their client.
+- Invite has two paths. A guest gets the home's general link, a special link (a note, and if the owner likes, exact dates and their own nightly rate) or a gifted stay. Another owner gets an invitation to join. The database applies a special rate only through that link and only for exactly its dates.
+- Invite credit: the amount is saved on the invitation, is earned when the new home's first stay is paid out, and covers our fee on the inviter's own payouts until it is used up. Every deduction names its stay. It is never paid out as money. Only we set the amount.
+- Each person has one private calendar link per home (`/schedule/<key>.ics`). It never carries names or amounts, and it stops when they no longer have the home.
 - A gifted stay is a confirmed stay with a `gift` and a total of 0. The database refuses a price on it, no page shows one, and it stays out of earnings.
 - An owner's phone, email and socials each start as only theirs; they choose nobody, friends or all owners.
 - `/owners` sells the listing tools and the community. Only claim what is built, and mark made-up numbers as examples.
@@ -70,6 +73,7 @@ This repo is public. Keep addresses, guest details, keys, real calendar links an
 
 - Owners are typically one person or a couple, from the US or Canada. Some only stay in their home and do not rent.
 - Fee idea, suggested and not agreed: charge only when an owner earns, about 10% of direct stays and 5% of stays from Airbnb, Vrbo and other platforms. Cleaning at cost, no setup or monthly fee, and the community free. Test it against what owners pay today.
+- An owner who brings another in gets a set credit with us (agreed; the amount is ours to choose and starts empty, which means off). For owners who do not rent, something small in Cabo, such as a dinner, is only an idea.
 - Not decided: our fee, and how to collect it on stays booked on other platforms, which pay owners themselves.
 - Ask a Mexican tax adviser whether we must withhold tax on owners' payouts.
 - Connecting platforms automatically (prices, messages, listings) needs a channel manager with an API, such as Channex; not chosen yet.

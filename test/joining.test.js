@@ -199,3 +199,29 @@ test('a decision while a file is on its way leaves no stray file', async t => {
   const put = w.vault.put; w.vault.put = async (k, b) => { await put(k, b); await w.as('authenticated', ana, 'select withdraw_application()'); };
   assert.equal((await w.add(ana)).status, 409); assert.equal(w.files.size, 0);
 });
+
+test('credit for bringing an owner in: promised, earned at their first payout, then used up against our fee once per stay', async t => {
+  const w = await world(t), A = (sql, args) => w.as('authenticated', owner, sql, args), home = (await w.db.query('select id from homes')).rows[0].id;
+  const invite = async () => (await A(`insert into invites (kind, home, sender, name) values ('owner', $1, 'Olly', 'Ana') returning key, credit`, [home]))[0];
+  assert.equal((await invite()).credit, null); // off until we choose an amount
+  assert.deepEqual(await A('update credit_terms set amount = 9 returning one'), []);
+  await w.as('authenticated', us, 'update credit_terms set amount = 100');
+  await assert.rejects(A(`insert into invites (kind, home, sender, name, credit) values ('owner', $1, 'Olly', 'Ana', 9000)`, [home]), /permission denied/);
+  const i = await invite(); assert.equal(+i.credit, 100); await w.as('authenticated', us, 'update credit_terms set amount = 5'); // the promise stands
+  await w.save(ana); await w.add(ana); await w.send(ana);
+  const a = (await w.db.query('select id from applications')).rows[0].id, p = (await w.mine(ana)).application.proofs[0].id;
+  await w.as('service_role', null, 'select use_invite($1, null, $2)', [i.key, a]); await w.open(us, p);
+  assert.equal((await w.decide(us, { id: a, what: 'approve', name: 'New home', slug: 'new-home' })).status, 200);
+  const joined = (await w.db.query('select home from applications')).rows[0].home, stay = async (h, n) => (await w.db.query(`insert into bookings (home, status, checkin, checkout, name, total, card_paid) values ($1, 'confirmed', current_date + $2::int, current_date + $2::int + 1, 'G', 1000, 1000) returning id`, [h, n])).rows[0].id;
+  const take = async (b, fee) => +(await w.as('service_role', null, 'select take_credit($1, $2) c', [b, fee]))[0].c, list = () => A('select amount, earned_at from credits order by created_at, amount desc');
+  assert.deepEqual((await list()).map(c => [+c.amount, c.earned_at]), [[100, null]]);
+  const [s1, s2, s3] = [await stay(home, 1), await stay(home, 3), await stay(home, 5)], paid = b => w.db.query(`insert into payouts (booking, home, gross, card_fee, our_fee, net, transfer) select id, home, 1000, 30, 80, 890, 't' from bookings where id = $1`, [b]);
+  assert.equal(await take(s1, 80), 0); // promised, not earned yet
+  await paid(await stay(joined, 1)); await paid(await stay(joined, 3));
+  assert.deepEqual([await take(s1, 80), await take(s1, 80), await take(s2, 80), await take(s3, 80)], [80, 80, 20, 0]);
+  assert.equal((await list()).reduce((n, c) => n + +c.amount, 0), 0);
+  assert.equal(await take(s1, 40), 40); // a refund made the fee smaller, so the rest goes back
+  assert.equal(await take(s3, 80), 40);
+  for (const sql of [`insert into credits (home, amount, earned_at) values ('${home}', 500, now())`, 'update credits set amount = 500', `select take_credit('${s3}', 1)`]) await assert.rejects(A(sql), /permission denied/);
+  assert.deepEqual(await w.as('authenticated', ben, 'select * from credits'), []); assert.deepEqual(await w.as('authenticated', ana, 'select * from credits'), []);
+});

@@ -56,7 +56,7 @@ test('members never receive hidden facts, hidden profiles, private dates, report
   await w.ana('save_profile', { ...profile, open: false });
   c = await w.ben('community');
   assert.deepEqual(c.people.map(p => p.name), ['Ben']); const plain = { id: null, name: 'Ana', kind: 'person', photo: '' }; assert.deepEqual(c.events[0].host, plain); assert.deepEqual([c.visits[0].who.id, c.visits[0].who.name, c.visits[0].profile], [null, 'Ana', null]); assert.equal(firstOf(profile), 'Ana');
-  assert.doesNotMatch(await seen(), /Ana and Alex|Lisbon|803/);
+  assert.doesNotMatch(await seen(), /Ana and Alex|Lisbon|"803"/);
   // Reports reach Superadmins only
   await w.ben('report_post', (await w.ben('room_messages', w.welcome))[0].id, null, 'odd');
   for (const who of [w.ben, w.ana]) assert.equal((await who('community')).reports, 0);

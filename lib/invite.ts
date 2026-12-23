@@ -1,9 +1,9 @@
 import type { Advisor, Guide } from './types.ts';
 
 /** The invitation someone followed here, remembered for this visit so their request is linked to it. */
-type Kept = { home: string; in: string; out: string; until: string };
+type Kept = { home: string; in: string; out: string; from: string; until?: string | null; rate?: number | null };
 export const invited = { get: () => { try { return sessionStorage.getItem('invite') ?? undefined; } catch { return undefined; } }, set: (key: string) => { try { sessionStorage.setItem('invite', key); } catch {} },
-  /** Dates kept for this guest alone, which look taken to everyone else. */
+  /** The dates an owner chose for this guest. With `until` they are kept for them alone, and look taken to everyone else. */
   keep: (k: Kept | null) => { try { if (k) sessionStorage.setItem('invite-dates', JSON.stringify(k)); else sessionStorage.removeItem('invite-dates'); } catch {} },
   kept: (home: string): Kept | null => { try { const k = JSON.parse(sessionStorage.getItem('invite-dates') ?? 'null') as Kept | null; return k?.home === home ? k : null; } catch { return null; } } };
 /** A travel advisor booking for a client, remembered for this visit. */

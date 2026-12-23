@@ -121,7 +121,7 @@ function Private({ p, setP, homes }: Part & { homes: ViewProps['club']['homes'] 
 }
 /** Phone, email and socials. Each is typed or pasted, tidied when they leave the field, and private until they choose otherwise. */
 function Reaches({ p, setP }: Part) {
-  const [more, setMore] = useState(false), kinds = Object.keys(REACH) as LinkKind[], first: LinkKind[] = ['phone', 'email', 'instagram', 'facebook'], show = kinds.filter(k => more || first.includes(k) || p.links.some(l => l.kind === k));
+  const [more, setMore] = useState(false), kinds = Object.keys(REACH) as LinkKind[], first: LinkKind[] = ['phone', 'email', 'linkedin', 'instagram', 'facebook'], show = kinds.filter(k => more || first.includes(k) || p.links.some(l => l.kind === k));
   return <section className="c-reaches"><h4>Ways to reach you</h4><p className="small">All optional, and only yours until you choose who sees each one.</p>
     {show.map(k => <Reach key={k} k={k} p={p} setP={setP} />)}
     {show.length < kinds.length && <button type="button" className="link" onClick={() => setMore(true)}>Add {kinds.filter(k => !show.includes(k)).map(k => REACH[k].name).join(', ').replace(/, ([^,]*)$/, ' or $1')}</button>}</section>;

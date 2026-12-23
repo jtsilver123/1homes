@@ -109,7 +109,7 @@ test('upgrading keeps the first home’s stays, checklist, prices and card payme
 
 const post = (who, body) => new Request('https://site/x', { method: 'POST', headers: { authorization: `Bearer ${who}` }, body: JSON.stringify(body) });
 const HOME = id(20), STAY = id(21);
-function server(t, { home = {}, booking = {}, charge = {}, payouts = [], transfers = [], insert } = {}) {
+function server(t, { home = {}, booking = {}, charge = {}, payouts = [], transfers = [], insert, credit = 0 } = {}) {
   const calls = [], charged = { id: 'ch_1', amount: 100000, amount_refunded: 0, disputed: false, balance_transaction: { fee: 2930, currency: 'usd' }, ...charge };
   t.mock.method(console, 'error', () => {});
   t.mock.method(mailer, 'send', async m => { calls.push(['mail', m]); });
@@ -121,10 +121,11 @@ function server(t, { home = {}, booking = {}, charge = {}, payouts = [], transfe
     if (u.endsWith('rpc/add_owner') && body.includes('third@x.com')) return Response.json({ code: 'P0001', message: 'This home already has two owners.' }, { status: 400 });
     if (u.includes('/homes?id=eq') && method === 'GET') return Response.json([{ id: HOME, data: SAMPLE, stripe_account: 'acct_1', payouts_on: true, ...home }]);
     if (u.includes('/bookings?id=eq')) return Response.json([{ id: STAY, home: HOME, status: 'confirmed', checkin: D(-1), checkout: D(3), total: 1000, card_paid: 1000, our_pct: 8, stripe_session: 'cs_1', ...booking }]);
+    if (u.endsWith('rpc/take_credit')) return Response.json(credit);
     if (u.includes('/payouts?')) return Response.json(payouts);
     if (u.endsWith('/payouts') && insert) return insert();
     if (u.includes('v1/transfers?')) return Response.json({ data: transfers });
-    if (u.endsWith('v1/transfers')) { const p = new URLSearchParams(body); return Response.json({ id: 'tr_1', amount: +p.get('amount'), metadata: { gross: p.get('metadata[gross]'), card_fee: p.get('metadata[card_fee]'), our_fee: p.get('metadata[our_fee]') } }); }
+    if (u.endsWith('v1/transfers')) { const p = new URLSearchParams(body); return Response.json({ id: 'tr_1', amount: +p.get('amount'), metadata: { gross: p.get('metadata[gross]'), card_fee: p.get('metadata[card_fee]'), our_fee: p.get('metadata[our_fee]'), credit: p.get('metadata[credit]') } }); }
     if (u.includes('checkout/sessions/')) return Response.json({ payment_intent: { latest_charge: charged } });
     if (u.endsWith('v1/accounts')) return Response.json({ id: 'acct_new' });
     if (u.includes('v1/accounts/')) return Response.json({ payouts_enabled: true, capabilities: { transfers: 'active' } });
@@ -142,7 +143,11 @@ test('a payout is the card payment less refunds, the card charge and our fee, an
   const sent = new URLSearchParams(w.moved()[0][1]);
   assert.deepEqual([sent.get('amount'), sent.get('destination'), sent.get('source_transaction')], ['89070', 'acct_1', 'ch_1']); // 1000 - 29.30 - 80
   assert.ok(w.moved()[0][2].headers['idempotency-key']);
-  assert.deepEqual(JSON.parse(w.calls.find(([c]) => c === 'POST https://db/rest/v1/payouts')[1]), { booking: STAY, home: HOME, gross: 1000, card_fee: 29.3, our_fee: 80, net: 890.7, transfer: 'tr_1' });
+  assert.deepEqual(JSON.parse(w.calls.find(([c]) => c === 'POST https://db/rest/v1/payouts')[1]), { booking: STAY, home: HOME, gross: 1000, card_fee: 29.3, our_fee: 80, credit: 0, net: 890.7, transfer: 'tr_1' });
+  t.mock.restoreAll(); w = server(t, { credit: 30 });
+  await pay(post('us', { booking: STAY }));
+  assert.equal(new URLSearchParams(w.moved()[0][1]).get('amount'), '92070'); // 1000 - 29.30 - (80 - 30 of credit)
+  assert.match(w.calls.find(([c]) => c === 'POST https://db/rest/v1/payouts')[1], /"our_fee":50,"credit":30/);
   t.mock.restoreAll(); w = server(t, { charge: { amount_refunded: 50000 } });
   await pay(post('us', { booking: STAY }));
   assert.equal(new URLSearchParams(w.moved()[0][1]).get('amount'), '43070'); // 500 - 29.30 - 40

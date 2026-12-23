@@ -25,7 +25,7 @@ export function Booking() {
   const [kept, setKept] = useState<ReturnType<typeof invited.kept>>(null), [advisor, setAdvisor] = useState<Advisor>();
   useEffect(() => { setKept(invited.kept(slug)); setAdvisor(advising.get()); }, [slug]);
   // Dates kept for this guest look taken to everyone else.
-  const blocks = useMemo(() => kept ? all.filter(x => x.start !== kept.in || x.end !== kept.out) : all, [all, kept]);
+  const blocks = useMemo(() => kept?.until ? all.filter(x => x.start !== kept.in || x.end !== kept.out) : all, [all, kept]);
   const [token, setToken] = useState(''), [attempt, setAttempt] = useState(0);
   const checkFailed = useCallback(() => setError('The check that you are a person did not load. Please refresh the page.'), []);
 
@@ -52,7 +52,8 @@ export function Booking() {
 
   const ready = !failed && !!month, now = today(), last = add(now, S.maxAdvanceDays);
   const picking = !!a && !b, stop = picking ? blocks.map(x => x.start).filter(s => s > a).sort()[0] : undefined;
-  const q = a && b ? quote(S, a, b, guests) : null, good = q && q.error === undefined ? q : null;
+  const theirs = !!kept && a === kept.in && b === kept.out; // exactly the dates the owner chose for them
+  const q = a && b ? quote(S, a, b, guests, now, theirs ? { rate: kept!.rate } : undefined) : null, good = q && q.error === undefined ? q : null;
   // While choosing a departure, show the stay it would make.
   const canLeave = (d: string) => picking && d > a && (!stop || d <= stop) && d <= last; // a taken night is still a fine morning to leave
   const end = b || (canLeave(over) ? over : '');
@@ -75,7 +76,7 @@ export function Booking() {
     : !a ? 'Choose your arrival date. Crossed-out nights are taken.' : !b ? end ? `${fmt(a)} to ${fmt(end)}, ${count(nights(a, end))}` : `Arriving ${fmt(a)}. Now choose your departure.`
     : `${fmt(a, { weekday: 'short', month: 'short', day: 'numeric' })} to ${fmt(b, { weekday: 'short', month: 'short', day: 'numeric' })}, ${count(nights(a, b))}${good ? `, ${usd(good.total)}` : ''}`;
 
-  return <section className="band" id="book"><div className="in"><h2 className="g-vh">Book your stay</h2>{kept && <p className="g-kept">{fmt(kept.in)} to {fmt(kept.out)} is being kept for you until {fmt(kept.until)}.</p>}<p className="g-lead">Choose your dates to see the full price. You are booking with the people who own {name}, and they answer you themselves.</p><div className="bk">
+  return <section className="band" id="book"><div className="in"><h2 className="g-vh">Book your stay</h2>{kept && kept.in >= today() && (kept.until || kept.rate) && <p className="g-kept">{kept.until ? `${fmt(kept.in)} to ${fmt(kept.out)} is being kept for you until ${fmt(kept.until)}${kept.rate ? `, at ${usd(kept.rate)} a night` : ''}.` : `From ${kept.from}: ${fmt(kept.in)} to ${fmt(kept.out)} at ${usd(kept.rate!)} a night.`} {!theirs && <button type="button" className="g-link" onClick={() => { setA(kept.in); setB(kept.out); setMonth(kept.in.slice(0, 7) + '-01'); }}>Use these dates</button>}</p>}<p className="g-lead">Choose your dates to see the full price. You are booking with the people who own {name}, and they answer you themselves.</p><div className="bk">
     <div className="g-cal">
       <header><button className="ghost" aria-label="Previous month" disabled={!month || month <= now} onClick={() => setMonth(addMonths(month, -1))}>‹</button><h3 aria-live="polite">{month && fmt(month, { month: 'long', year: 'numeric' })}</h3><button className="ghost" aria-label="Next month" disabled={!month || addMonths(month, 1) > last} onClick={() => setMonth(addMonths(month, 1))}>›</button></header>
       <div className="grid" key={month} onPointerLeave={() => setOver('')}>
@@ -98,6 +99,7 @@ export function Booking() {
             : !good ? <p className="err">{q.error}</p> : <>
               {good.groups.map(g => <Line key={g.name} l={`${g.nights} ${g.nights > 1 ? 'nights' : 'night'} at ${usd(g.rate)}`} v={usd(g.rate * g.nights)} />)}
               <Line l="Cleaning" v={usd(good.cleaning)} />{S.taxRate > 0 && <Line l="Taxes" v={usd(good.tax)} />}<Line l="Total" v={usd(good.total)} c="tot" key={good.total} />
+              {theirs && kept!.rate && <p className="small">Your rate, set by {kept!.from}. Other dates are at the usual rate.</p>}
               {!S.taxRate && <p className="small">Taxes not included.</p>}{S.sample && <p className="small">Sample rates.</p>}
             </>}
         </div>

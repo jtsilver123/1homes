@@ -36,7 +36,7 @@ export async function bank(req: Request) {
 }
 
 interface Paid { payment_intent?: { latest_charge?: { id: string; amount: number; amount_refunded: number; disputed: boolean; balance_transaction?: { fee: number; currency: string } } } }
-interface Sent { id: string; amount: number; metadata: { gross?: string; card_fee?: string; our_fee?: string } }
+interface Sent { id: string; amount: number; metadata: { gross?: string; card_fee?: string; our_fee?: string; credit?: string } }
 
 /** Sends an owner their share of one stay: what the guest paid, less Stripe's charge and our fee. Ours to press, once the guest has arrived. */
 export async function pay(req: Request) {
@@ -59,15 +59,17 @@ export async function pay(req: Request) {
       if (!c?.balance_transaction) return no('Stripe has not finished processing this payment. Try again later.');
       if (c.disputed) return no('The guest has disputed this payment. Settle that in Stripe first.');
       if (c.balance_transaction.currency !== 'usd') return no('This payment did not settle in US dollars, so pay it in Stripe.');
-      const gross = c.amount - c.amount_refunded, card = c.balance_transaction.fee, ours = Math.round(gross * Number(b.our_pct) / 100), net = gross - card - ours;
-      if (net <= 0) return no('Nothing is left to pay after refunds and fees.');
+      const gross = c.amount - c.amount_refunded, card = c.balance_transaction.fee, fee = Math.round(gross * Number(b.our_pct) / 100);
+      if (gross - card - fee <= 0) return no('Nothing is left to pay after refunds and fees.');
+      // Credit the owner has with us covers our fee first, until it is used up.
+      const credit = fee > 0 ? Math.round(Number(await db<number>('rpc/take_credit', 'POST', { p_booking: b.id, p_fee: fee / 100 }) ?? 0) * 100) : 0, ours = fee - credit, net = gross - card - ours;
       sent = await stripe<Sent>('transfers', {
         amount: String(net), currency: 'usd', destination: h.stripe_account, source_transaction: c.id, transfer_group: group,
-        'metadata[gross]': String(gross), 'metadata[card_fee]': String(card), 'metadata[our_fee]': String(ours),
+        'metadata[gross]': String(gross), 'metadata[card_fee]': String(card), 'metadata[our_fee]': String(ours), 'metadata[credit]': String(credit),
       }, group);
     }
     const usd = (cents: unknown) => Number(cents) / 100, m = sent.metadata;
-    await db('payouts', 'POST', { booking: b.id, home: b.home, gross: usd(m.gross), card_fee: usd(m.card_fee), our_fee: usd(m.our_fee), net: usd(sent.amount), transfer: sent.id });
+    await db('payouts', 'POST', { booking: b.id, home: b.home, gross: usd(m.gross), card_fee: usd(m.card_fee), our_fee: usd(m.our_fee), credit: usd(m.credit ?? 0), net: usd(sent.amount), transfer: sent.id });
     return reply({ paid: true });
   } catch (e) { return problem(e, 'The payout did not go through. Check Stripe, then try again.'); }
 }

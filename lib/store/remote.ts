@@ -1,5 +1,5 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
-import type { Application, Booking, Channel, Done, GuestStay, Guide, HomeRow, Invite, OpenInvite, Owner, Payout, SiteData, StayResult, SyncResult, Task } from '../types.ts';
+import type { Application, Booking, Channel, Credit, Done, GuestStay, Guide, HomeRow, Invite, OpenInvite, Owner, Payout, SiteData, StayResult, SyncResult, Task } from '../types.ts';
 import { shrink } from '../image.ts';
 import { add, today } from '../pricing.ts';
 import { EMPTY_GUIDE, invited } from '../invite.ts';
@@ -114,6 +114,9 @@ export const remoteStore: Store = {
   notify: async id => (await asOwner<{ sent: boolean }>('/api/notify', { id })).sent,
   assist: async (home, q) => (await asOwner<{ text: string }>('/api/assist', { home, ...q })).text,
   uploadPhoto: async (home, file) => (await asOwner<{ url: string }>('/api/photos', await shrink(file, 2400), { 'x-home': home })).url,
+  creditTerms: async () => { const [t] = await run<{ amount: number | null }[]>(c => c.from('credit_terms').select('amount')); return t?.amount == null ? null : Number(t.amount); },
+  setCreditTerms: amount => one(c => c.from('credit_terms').update({ amount }).eq('one', true).select('amount')),
+  credits: home => run<Credit[]>(c => c.from('credits').select('*').eq('home', home).order('created_at', { ascending: false }).limit(500)),
   payouts: home => run<Payout[]>(c => { const q = c.from('payouts').select('*').order('created_at', { ascending: false }).limit(1000); return home ? q.eq('home', home) : q; }),
   payOwner: async booking => { await asOwner('/api/payout', { booking }); },
   bankSession: async (home, country) => (await asOwner<{ secret: string }>('/api/bank', { home, country })).secret,

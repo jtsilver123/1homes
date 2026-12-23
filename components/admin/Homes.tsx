@@ -1,4 +1,5 @@
 import { Applications } from './Applications';
+import { CreditTerms } from './Credit';
 import { useState, type FormEvent } from 'react';
 import { fmt, usd } from '@/lib/format';
 import { ourFee } from '@/lib/money';
@@ -58,6 +59,7 @@ export function Homes({ homes, owners, act, open, ...all }: Props) {
       </article>;
     })}</div> : <Empty>No homes yet. Add the first one below.</Empty>}
     <AddHome act={act} open={open} start={!homes.length} />
+    <CreditTerms act={act} />
   </>;
 }
 

@@ -10,6 +10,39 @@ alter table public.bookings
 -- A guest who stayed can pass the home on to a friend. This says whose stay it came from.
 alter table public.invites add from_stay uuid references public.bookings (id) on delete set null;
 
+-- An owner can set the nightly rate for the exact dates on a personal link. Only that link gets it, and only for those dates.
+alter table public.invites add rate numeric(10,2),
+  add check (rate is null or (kind = 'guest' and checkin is not null and rate between 1 and 100000));
+grant insert (rate) on public.invites to authenticated;
+
+-- Must match quote() in lib/pricing.ts; test/db.test.js compares the two. `p_rate` is an owner's own rate for the nights; `p_set` means an owner chose these dates, so the minimum stay is already agreed.
+drop function public.quote(uuid, date, date, int);
+create function public.quote(p_home uuid, p_in date, p_out date, p_guests int, p_rate numeric default null, p_set boolean default false) returns numeric
+language plpgsql stable security definer set search_path = public as $$
+declare
+  s jsonb; d date; m text; se jsonb; min_n int; room numeric := 0; n int := p_out - p_in;
+  today date := (now() at time zone 'America/Mazatlan')::date;
+begin
+  select data into s from homes where id = p_home;
+  if s is null then raise exception 'That home was not found.'; end if;
+  if p_in is null or p_out is null or n < 1 then raise exception 'Departure must be after arrival.'; end if;
+  if p_in < today then raise exception 'Arrival is in the past.'; end if;
+  if p_out - today > (s->>'maxAdvanceDays')::int then raise exception 'Those dates are too far ahead to book online.'; end if;
+  if p_guests is null or p_guests < 1 or p_guests > (s->>'maxGuests')::int then raise exception 'The home sleeps up to %.', s->>'maxGuests'; end if;
+  min_n := (s->>'minNights')::int;
+  for i in 0 .. n - 1 loop
+    d := p_in + i; m := to_char(d, 'MM-DD');
+    select e into se from jsonb_array_elements(s->'seasons') with ordinality t(e, o)
+      where case when e->>'from' <= e->>'to' then m between e->>'from' and e->>'to'
+                 else m >= e->>'from' or m <= e->>'to' end
+      order by o limit 1;
+    room := room + coalesce(p_rate, (se->>'rate')::numeric, (s->>'baseRate')::numeric);
+    min_n := greatest(min_n, coalesce((se->>'minNights')::int, 0));
+  end loop;
+  if n < min_n and not p_set then raise exception 'These dates have a %-night minimum.', min_n; end if;
+  return round((room + (s->>'cleaningFee')::numeric) * (1 + (s->>'taxRate')::numeric), 2);
+end $$;
+
 -- Suggestions an owner took or put aside, so neither owner is asked again until then.
 create table public.hushed (
   home uuid not null references public.homes (id) on delete cascade,
@@ -57,10 +90,11 @@ drop function public.add_stay(uuid, text, date, date, int, text, text, text, tex
 create function public.add_stay(p_home uuid, p_status text, p_in date, p_out date, p_guests int, p_name text, p_email text, p_phone text, p_message text, p_invite uuid default null)
 returns public.bookings
 language plpgsql security definer set search_path = public as $$
-declare b bookings; t numeric;
+declare b bookings; t numeric; i invites;
 begin
   if not exists (select 1 from homes where id = p_home and status = 'live') then raise exception 'That home is not open for booking.'; end if;
-  t := quote(p_home, p_in, p_out, p_guests);
+  select * into i from invites where key = p_invite and kind = 'guest' and home = p_home and checkin = p_in and checkout = p_out and created_at > now() - interval '180 days';
+  t := quote(p_home, p_in, p_out, p_guests, i.rate, i.key is not null);
   if length(trim(coalesce(p_name,''))) not between 1 and 120 then raise exception 'Please add your name.'; end if;
   if coalesce(p_email,'') !~ '^[^@\s]+@[^@\s]+\.[^@\s]+$' or length(p_email) > 200 then raise exception 'Please add a valid email.'; end if;
   if length(coalesce(p_phone,'')) > 40 or length(coalesce(p_message,'')) > 2000 then raise exception 'That message is too long.'; end if;
@@ -108,7 +142,7 @@ begin
   if i.key is null then return null; end if;
   select * into h from homes where id = i.home;
   if i.kind = 'guest' and h.status <> 'live' then return null; end if;
-  return jsonb_build_object('kind', i.kind, 'sender', i.sender, 'name', i.name, 'note', i.note, 'checkin', i.checkin, 'checkout', i.checkout, 'slug', h.slug,
+  return jsonb_build_object('kind', i.kind, 'sender', i.sender, 'name', i.name, 'note', i.note, 'checkin', i.checkin, 'checkout', i.checkout, 'rate', i.rate, 'slug', h.slug,
     'held', (select (hold_until at time zone 'America/Mazatlan')::date from bookings where invite = i.key and held and status = 'hold' and hold_until > now() limit 1),
     'home', case when h.status = 'live' then jsonb_build_object('name', h.data->'home'->>'name', 'photo', h.data->'home'->'photos'->0->>'src') end);
 end $$;
@@ -188,7 +222,7 @@ begin
   return new;
 end $$;
 
-revoke execute on function public.hold_for(uuid, int), public.clear_holds(), public.drop_hold(), public.by_advisor(uuid, text, text), public.guest_withdraw(uuid), public.pass_on(uuid, text, text),
+revoke execute on function public.quote(uuid, date, date, int, numeric, boolean), public.hold_for(uuid, int), public.clear_holds(), public.drop_hold(), public.by_advisor(uuid, text, text), public.guest_withdraw(uuid), public.pass_on(uuid, text, text),
   public.add_stay(uuid, text, date, date, int, text, text, text, text, uuid), public.request_stay(uuid, date, date, int, text, text, text, text, uuid) from public, anon, authenticated;
 grant execute on function public.hold_for(uuid, int) to authenticated;
 grant execute on function public.guest_withdraw(uuid), public.pass_on(uuid, text, text) to anon, authenticated;

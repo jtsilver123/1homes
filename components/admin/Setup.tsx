@@ -3,6 +3,7 @@ import { store } from '@/lib/store';
 import type { HomeStatus } from '@/lib/types';
 import { Applications } from './Applications';
 import { AddHome, SlugField } from './Homes';
+import { CreditTerms } from './Credit';
 import { HOME_STATUS, type ViewProps } from './shared';
 
 const MEANS: Record<HomeStatus, string> = { draft: 'Only Superadmins and the owner see it, here in the admin.', live: 'Guests can see it and ask to book.', paused: 'Hidden from guests for now. Everything is kept.' };
@@ -29,6 +30,6 @@ export function Setup(p: ViewProps) {
       <p className="small">Our rates are not decided yet, so check these before going live. A change applies to new stays only. Stays already booked keep the rate they were booked at.</p>
       <div className="acts"><button>Save</button></div>
     </form>
-    {solo && <><Applications act={act} /><h2>More homes</h2><AddHome label="Add another home" act={act} open={open} /></>}
+    {solo && <><Applications act={act} /><h2>More homes</h2><AddHome label="Add another home" act={act} open={open} /><CreditTerms act={act} /></>}
   </>;
 }

@@ -54,10 +54,10 @@ export interface GuestStay {
   /** They can pay by card here, pass the home on, and come back the same week next year. */
   gift: Gift | null; payable: boolean; share: boolean; again: { in: string; out: string } | null;
 }
-export interface InviteInput { kind: 'guest' | 'owner'; home: string; sender: string; name: string; note: string; checkin: string | null; checkout: string | null }
-export interface Invite extends InviteInput { key: string; from_stay?: string | null; opened_at: string | null; used_at: string | null; created_at: string }
+export interface InviteInput { kind: 'guest' | 'owner'; home: string; sender: string; name: string; note: string; checkin: string | null; checkout: string | null; /** The owner's own nightly rate for exactly these dates. */ rate?: number | null }
+export interface Invite extends InviteInput { key: string; credit?: number | null; from_stay?: string | null; opened_at: string | null; used_at: string | null; created_at: string }
 /** An invitation as the person invited sees it. */
-export interface OpenInvite { kind: 'guest' | 'owner'; sender: string; name: string; note: string; checkin: string | null; checkout: string | null; slug: string; home: { name: string; photo?: string } | null; /** The last day these dates are kept for them. */ held: string | null }
+export interface OpenInvite { kind: 'guest' | 'owner'; sender: string; name: string; note: string; checkin: string | null; checkout: string | null; rate?: number | null; slug: string; home: { name: string; photo?: string } | null; /** The last day these dates are kept for them. */ held: string | null }
 export type BookingInput = Omit<Booking, 'guest_key' | 'trip' | 'invite' | 'id' | 'uid' | 'message' | 'our_pct' | 'card_paid' | 'created_at' | 'alerted_at'>;
 
 export type HomeStatus = 'draft' | 'live' | 'paused';
@@ -70,7 +70,9 @@ export type HomePatch = Partial<Pick<HomeRow, 'slug' | 'status' | 'data' | 'dire
 /** `main`: looks after the bank and who has access. One for each home. */
 export interface Owner { home: string; email: string; main: boolean }
 /** One stay's payout. net = gross - card_fee - our_fee. */
-export interface Payout { booking: string; home: string; gross: number; card_fee: number; our_fee: number; net: number; transfer: string; created_at: string }
+export interface Payout { booking: string; home: string; gross: number; card_fee: number; our_fee: number; /** Our fee that their credit covered. */ credit?: number; net: number; transfer: string; created_at: string }
+/** One line of an owner's credit with us: given for bringing an owner in, or taken off our fee on a stay. */
+export interface Credit { id: string; home: string; amount: number; name: string; booking: string | null; /** Empty until the new home's first stay is paid out. */ earned_at: string | null; created_at: string }
 /** An owner asking to list a home or join the community. */
 export interface Application { id: string; name: string; email: string; place: string; wants: 'rent' | 'community' | 'both'; note: string; created_at: string; invited_by: string; /** 'note': a short note from /owners. Anything else is a full application, in lib/joining.ts. */ status?: string }
 /** Who is signed in. `team` is us, the superadmins. */

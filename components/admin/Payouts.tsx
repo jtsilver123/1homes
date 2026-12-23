@@ -3,6 +3,7 @@ import { ourFee } from '@/lib/money';
 import { store } from '@/lib/store';
 import type { Booking } from '@/lib/types';
 import { Bank } from './Bank';
+import { CreditCard, useCredit } from './Credit';
 import { Empty, Pill, Sure, dates, day, hasFee, payState, sum, type PayState, type ViewProps } from './shared';
 
 const WORD: Record<PayState, string> = { paid: 'Paid', soon: 'Upcoming', ready: 'Ready', bank: 'Waiting for bank', closed: 'On hold' };
@@ -10,6 +11,9 @@ const WORD: Record<PayState, string> = { paid: 'Paid', soon: 'Upcoming', ready: 
 export function Payouts({ home, me, mine, main, bookings, payouts, act, say, reload, edit }: ViewProps) {
   const rows = bookings.filter(b => b.card_paid > 0).map(b => ({ b, p: payouts.find(p => p.booking === b.id), state: payState(b, home, payouts), ours: ourFee({ total: b.card_paid, our_pct: b.our_pct }) })).reverse();
   const open = rows.filter(r => r.state !== 'paid' && r.state !== 'closed'), who = mine ? 'You receive' : 'Owner receives', fee = hasFee(home, rows.map(r => r.b));
+  const credit = useCredit(home.id, payouts.length), covers = new Map<string, number>(); let left = credit.left;
+  for (const r of [...open].reverse()) { const n = Math.min(left, r.ours); covers.set(r.b.id, n); left -= n; } // earliest stay first
+  const cover = (b: Booking) => covers.get(b.id) ?? 0;
   const pay = (b: Booking) => act(() => store.payOwner(b.id), mine ? 'Sent to your bank.' : 'Sent to the owner’s bank.');
   const status = ({ b, p, state }: typeof rows[number]) => p ? `Paid on ${day(p.created_at)}` : state === 'soon' ? `Pays out after arrival on ${fmt(b.checkin)}` : state === 'ready' ? 'The guest has arrived, so it can be paid out' : state === 'bank' ? 'The guest has arrived. Connect the bank to be paid' : 'This stay is not confirmed, so nothing is paid out';
   return <>
@@ -18,18 +22,19 @@ export function Payouts({ home, me, mine, main, bookings, payouts, act, say, rel
       <div><b>{usd(sum(rows, r => r.p?.gross ?? r.b.card_paid))}</b>guests paid here</div>
       {fee && <div><b>{usd(sum(rows, r => r.p?.our_fee ?? (r.state === 'closed' ? 0 : r.ours)))}</b>our fee</div>}
       <div><b>{usd(sum(rows, r => r.p?.net ?? 0))}</b>{mine ? 'paid to you' : 'paid to the owner'}</div>
-      <div><b>{usd(sum(open, r => r.b.card_paid - r.ours))}</b>still to come, before card fees</div>
+      <div><b>{usd(sum(open, r => r.b.card_paid - r.ours + cover(r.b)))}</b>still to come, before card fees</div>
     </div>
+    <CreditCard {...credit} bookings={bookings} />
     <h2>Each stay</h2>
     {rows.length ? rows.map(r => <article className="card pay" key={r.b.id}>
       <div className="hd"><h3><button className="link" onClick={() => edit(r.b)}>{r.b.name || 'Guest'}</button>, {dates(r.b)}</h3><Pill kind={r.state === 'paid' ? 'live' : r.state === 'ready' ? 'good' : r.state === 'closed' ? 'bad' : ''}>{WORD[r.state]}</Pill></div>
       <dl className={fee ? '' : 'three'}>
         <div><dt>Guest paid</dt><dd>{usd(r.p?.gross ?? r.b.card_paid)}</dd></div>
         <div><dt>Card fee</dt><dd>{r.p ? '− ' + usd(r.p.card_fee) : <span className="small">{r.state === 'closed' ? 'None yet' : 'Taken at payout'}</span>}</dd></div>
-        {fee && <div><dt>Our fee</dt><dd>{r.p ? '− ' + usd(r.p.our_fee) : r.state === 'closed' ? <span className="small">None yet</span> : '− ' + usd(r.ours)}</dd></div>}
-        <div className="net"><dt>{who}</dt><dd>{r.p ? usd(r.p.net) : r.state === 'closed' ? <span className="small">Nothing yet</span> : <>{usd(r.b.card_paid - r.ours)}<span className="small">less the card fee</span></>}</dd></div>
+        {fee && <div><dt>Our fee</dt><dd>{r.p ? '− ' + usd(r.p.our_fee) : r.state === 'closed' ? <span className="small">None yet</span> : '− ' + usd(r.ours - cover(r.b))}{(r.p?.credit ?? cover(r.b)) > 0 && <span className="small">{r.p ? '' : 'about '}{usd(Number(r.p?.credit ?? cover(r.b)))} covered by credit</span>}</dd></div>}
+        <div className="net"><dt>{who}</dt><dd>{r.p ? usd(r.p.net) : r.state === 'closed' ? <span className="small">Nothing yet</span> : <>{usd(r.b.card_paid - r.ours + cover(r.b))}<span className="small">less the card fee</span></>}</dd></div>
       </dl>
-      <div className="line"><span>{status(r)}</span>{me.team && r.state === 'ready' && <Sure label={mine ? 'Pay out' : 'Pay owner'} say={`${mine ? 'Pay out' : 'Pay owner'} for ${r.b.name || 'this stay'}`} ask={`Send ${usd(r.b.card_paid - r.ours)}, less the card fee?`} yes="Send it" no="Not yet" go={() => pay(r.b)} />}</div>
+      <div className="line"><span>{status(r)}</span>{me.team && r.state === 'ready' && <Sure label={mine ? 'Pay out' : 'Pay owner'} say={`${mine ? 'Pay out' : 'Pay owner'} for ${r.b.name || 'this stay'}`} ask={`Send ${usd(r.b.card_paid - r.ours + Math.min(credit.left, r.ours))}, less the card fee?`} yes="Send it" no="Not yet" go={() => pay(r.b)} />}</div>
     </article>) : <Empty>No card payments yet. When a guest pays on this site, the split shows here.</Empty>}
     <p className="small" style={{ marginTop: 14 }}>Airbnb, Vrbo and other platforms pay owners themselves, so those stays are not listed here.</p>
   </>;

@@ -1,5 +1,5 @@
 // One data interface for the site and admin: Supabase when connected, this browser when not.
-import type { Application, Booking, BookingInput, Channel, ChannelInput, Done, GuestStay, Guide, HomePatch, HomeRow, Invite, InviteInput, Me, OpenInvite, Owner, Payout, SiteData, StayRequest, StayResult, SyncResult, Task, Trip } from '../types.ts';
+import type { Application, Booking, BookingInput, Channel, Credit, ChannelInput, Done, GuestStay, Guide, HomePatch, HomeRow, Invite, InviteInput, Me, OpenInvite, Owner, Payout, SiteData, StayRequest, StayResult, SyncResult, Task, Trip } from '../types.ts';
 import { demoStore } from './demo.ts';
 import { remoteStore } from './remote.ts';
 
@@ -72,6 +72,11 @@ export interface Store {
   /** AI help: answers a question about a home, or drafts a reply when given a stay. */
   assist(home: string, q: { turns?: { role: 'user' | 'assistant'; content: string }[]; id?: string; note?: string }): Promise<string>;
   uploadPhoto(home: string, file: File): Promise<string>;
+  /** What an owner is given for bringing another in. Null means no credit. */
+  creditTerms(): Promise<number | null>;
+  /** Us only. */
+  setCreditTerms(amount: number | null): Promise<void>;
+  credits(home: string): Promise<Credit[]>;
   payouts(home?: string): Promise<Payout[]>;
   /** Us only. Sends the owner their share of a stay guests paid for here. */
   payOwner(booking: string): Promise<void>;

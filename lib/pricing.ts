@@ -19,7 +19,8 @@ export function season(S: Settings, d: string): Season | undefined {
   return S.seasons.find(s => s.from <= s.to ? m >= s.from && m <= s.to : m >= s.from || m <= s.to);
 }
 
-export function quote(S: Settings, checkin: string, checkout: string, guests: number, now = today()): Quote | QuoteError {
+/** `deal`: an owner chose these dates on a personal link, so any length is agreed, and may have set their own nightly rate. */
+export function quote(S: Settings, checkin: string, checkout: string, guests: number, now = today(), deal?: { rate?: number | null }): Quote | QuoteError {
   if (!ok(checkin) || !ok(checkout)) return { error: 'Choose an arrival and a departure date.' };
   const n = nights(checkin, checkout);
   if (n < 1) return { error: 'Departure must be after arrival.' };
@@ -29,13 +30,13 @@ export function quote(S: Settings, checkin: string, checkout: string, guests: nu
   const groups: RateGroup[] = [];
   let min = S.minNights, room = 0;
   for (let i = 0; i < n; i++) {
-    const s = season(S, add(checkin, i)), rate = s?.rate ?? S.baseRate, name = s?.name ?? 'Standard';
+    const s = season(S, add(checkin, i)), rate = deal?.rate ?? s?.rate ?? S.baseRate, name = deal?.rate ? 'Your rate' : s?.name ?? 'Standard';
     min = Math.max(min, s?.minNights ?? 0);
     room += rate;
     const g = groups.find(g => g.name === name);
     if (g) g.nights++; else groups.push({ name, rate, nights: 1 });
   }
-  if (n < min) return { error: `These dates have a ${min}-night minimum.` };
+  if (n < min && !deal) return { error: `These dates have a ${min}-night minimum.` };
   const cents = Math.round((room + S.cleaningFee) * (1 + S.taxRate) * 100 + 1e-6);
   return { nights: n, groups, room, cleaning: S.cleaningFee, tax: cents / 100 - room - S.cleaningFee, total: cents / 100 };
 }

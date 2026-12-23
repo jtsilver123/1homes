@@ -349,3 +349,15 @@ dialog{border-radius:calc(var(--r) + 6px)}
 .nights .n-open{color:var(--mute);box-shadow:inset 0 -1px var(--line)}
 .nights i.a:not(.n-open){border-radius:999px 0 0 999px;margin-left:2px}
 @media(max-width:760px){.nights{grid-template-columns:repeat(14,1fr)}}
+
+/* Invite: who first, then what to send. */
+.who{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:18px 0}
+#admin .who button{display:grid;gap:4px;justify-items:start;text-align:left;white-space:normal;padding:18px 22px;border-radius:var(--r);background:#fff;color:var(--ink);border:1px solid var(--line)}
+#admin .who button[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:#fff}
+.who b{font-weight:500;font-size:19px}.who span{font-weight:400;font-size:15px}
+.who+.opts{border:0;padding:0!important;margin:0 0 14px}.who+.opts label{background:#fff;border-radius:var(--r)}
+.pays{background:var(--soft);border-radius:var(--r-s);padding:12px 16px}
+@media(max-width:760px){.who{gap:8px}#admin .who button{padding:14px 16px}.who b{font-size:17px}}
+.credit .big{font-size:28px;font-weight:500}.credit progress{width:100%;height:8px;margin:12px 0;appearance:none;border:0;border-radius:99px;overflow:hidden;background:var(--soft)}
+.credit progress::-webkit-progress-bar{background:var(--soft)}.credit progress::-webkit-progress-value{background:var(--sea);border-radius:99px}.credit progress::-moz-progress-bar{background:var(--sea)}
+.credit .line .small{display:block}.credit .later{color:#6b6459;font-weight:400}

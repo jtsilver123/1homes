@@ -2,11 +2,11 @@ import { shrink } from '../image.ts';
 import { add, overlaps, quote, today } from '../pricing.ts';
 import { ourFee } from '../money.ts';
 import { SAMPLE, homeOf } from '../site.ts';
-import type { Application, Gift, Guide, Invite, Booking, Channel, Done, HomeRow, Owner, Payout, SiteData, Status, Task } from '../types.ts';
+import type { Application, Gift, Guide, Invite, Booking, Channel, Credit, Done, HomeRow, Owner, Payout, SiteData, Status, Task } from '../types.ts';
 import { EMPTY_GUIDE, invited } from '../invite.ts';
 import type { Store } from './index.ts';
 
-interface Data { homes: HomeRow[]; owners: Owner[]; payouts: Payout[]; applications: Application[]; guides: Record<string, Guide>; invites: Invite[]; channels: Channel[]; bookings: Booking[]; tasks: Task[]; done: Done[]; hushed: { home: string; key: string; until: string }[] }
+interface Data { homes: HomeRow[]; owners: Owner[]; payouts: Payout[]; applications: Application[]; guides: Record<string, Guide>; invites: Invite[]; channels: Channel[]; bookings: Booking[]; tasks: Task[]; done: Done[]; hushed: { home: string; key: string; until: string }[]; credits: Credit[]; terms: number | null }
 const KEY = 'homes-demo-5';
 let mem: Data | undefined;
 
@@ -44,7 +44,7 @@ function seed(): Data {
   const tasks = ['h1', 'h2'].flatMap(at => jobs.map(([name, anchor, days], i): Task => ({ id: (at === 'h1' ? 't' : 'u') + i, home: at, name, anchor, days, sort: i })));
   const sent = (x: Booking, name: string, agency: string): Booking => ({ ...x, advisor: { name, agency }, advisor_fee: Math.round((x.total - S.cleaningFee) * 10) / 100 });
   const here = b('confirmed', -3, 5, 'Airbnb guest', 'c0', true);
-  return { homes, owners: [{ home: 'h1', email: 'you@example.com', main: true }, { home: 'h1', email: 'partner@example.com', main: false }, { home: 'h2', email: 'second@example.com', main: true }], payouts: [], applications: [], invites: [], hushed: [],
+  return { homes, owners: [{ home: 'h1', email: 'you@example.com', main: true }, { home: 'h1', email: 'partner@example.com', main: false }, { home: 'h2', email: 'second@example.com', main: true }], payouts: [], applications: [], invites: [], hushed: [], terms: 1000, credits: [{ id: 'cr1', home: 'h1', amount: 1000, name: 'Sample owner', booking: null, earned_at: new Date().toISOString(), created_at: new Date().toISOString() }],
     guides: { h1: { address: 'Sample address, Médano Beach, Cabo San Lucas', entry: 'Sample: ask for the owners’ guest at the front desk. They have your names and a key.', wifi: 'Network: sample. Password: sample.', help: 'Sample name, +52 000 000 0000, any hour', tips: 'Coffee is in the drawer under the machine.\nThe terrace is best just before sunset.\nWater taxis leave from the beach in front.' } }, channels, tasks, done: ['t0', 't1', 't2', 't3'].map(task => ({ booking: here.id, task })), bookings: [
     here, b('confirmed', -10, 6, 'Maya Lindqvist', null, true), b('confirmed', 4, 3, 'Airbnb guest', 'dc0', true, '', 'h2'), b('request', 20, 4, 'Jo Marsh', null, false, 'Is there parking?', 'h2'),
     b('confirmed', 2, 5, 'Vrbo guest', 'c1', true),
@@ -56,7 +56,8 @@ function seed(): Data {
 
 const load = (): Data => {
   if (!mem) { try { mem = JSON.parse(localStorage.getItem(KEY) ?? 'null') ?? undefined; } catch {} }
-  return mem ??= seed();
+  mem ??= seed(); mem.credits ??= []; mem.terms ??= null; // a preview saved before these existed
+  return mem;
 };
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(mem)); } catch {} };
 const over = (b: Booking) => !!b.hold_until && b.hold_until < new Date().toISOString();
@@ -73,7 +74,7 @@ export const demoStore: Store = {
   async getSites() { return load().homes.filter(h => h.status === 'live').map(open); },
   async getSite(slug) { const h = load().homes.find(h => h.slug === slug && h.status === 'live'); return h ? open(h) : null; },
   async request(r) {
-    const d = load(), h = d.homes.find(h => h.id === r.home)!, q = quote(h.data, r.checkin, r.checkout, r.guests);
+    const d = load(), h = d.homes.find(h => h.id === r.home)!, for_ = d.invites.find(i => i.key === invited.get() && i.home === h.id && i.checkin === r.checkin && i.checkout === r.checkout), q = quote(h.data, r.checkin, r.checkout, r.guests, today(), for_ && { rate: for_.rate });
     if (q.error !== undefined) throw new Error(q.error);
     if (d.bookings.some(b => b.home === h.id && taken(b.status) && !over(b) && !(b.held && b.invite === invited.get()) && r.checkin < b.checkout && r.checkout > b.checkin)) throw new Error('Those dates were just taken. Please choose others.');
     const by = r.advisor && h.data.advisorPct ? { advisor: r.advisor, advisor_fee: Math.round((q.room) * h.data.advisorPct) / 100 } : { advisor: {} };
@@ -104,8 +105,8 @@ export const demoStore: Store = {
     const d = load(), i = d.invites.find(i => i.key === key), h = d.homes.find(h => h.id === i?.home);
     if (!i || !h) return null;
     i.opened_at ??= new Date().toISOString(); save();
-    const { kind, sender, name, note, checkin, checkout } = i, x = homeOf(h.data);
-    return { kind, sender, name, note, checkin, checkout, slug: h.slug, held: d.bookings.find(b => b.held && b.invite === key && b.status === 'hold' && !over(b))?.hold_until?.slice(0, 10) ?? null, home: h.status === 'live' ? { name: x.name, photo: x.photos[0]?.src } : null };
+    const { kind, sender, name, note, checkin, checkout, rate } = i, x = homeOf(h.data);
+    return { kind, sender, name, note, checkin, checkout, rate, slug: h.slug, held: d.bookings.find(b => b.held && b.invite === key && b.status === 'hold' && !over(b))?.hold_until?.slice(0, 10) ?? null, home: h.status === 'live' ? { name: x.name, photo: x.photos[0]?.src } : null };
   },
   async invites(home) { return structuredClone(load().invites.filter(i => i.home === home).reverse()); },
   async invite(i, hold) {
@@ -164,10 +165,14 @@ export const demoStore: Store = {
   async sync() { throw new Error('Calendar sync starts once Supabase is connected.'); },
   async notify() { return false; },
   async assist() { throw new Error('AI help starts once Supabase and an Anthropic key are connected.'); },
+  async creditTerms() { return load().terms; },
+  async setCreditTerms(n) { load().terms = n; save(); },
+  async credits(home) { return structuredClone(load().credits.filter(c => c.home === home).reverse()); },
   async payouts(home) { return structuredClone(load().payouts.filter(p => !home || p.home === home)); },
   async payOwner(id) { // the card charge is made up here; the real one comes from Stripe
-    const d = load(), b = d.bookings.find(b => b.id === id)!, card_fee = Math.round(b.card_paid * 2.9 + 30) / 100, our_fee = ourFee(b);
-    d.payouts.push({ booking: id, home: b.home, gross: b.card_paid, card_fee, our_fee, net: Math.round((b.card_paid - card_fee - our_fee) * 100) / 100, transfer: 'sample', created_at: new Date().toISOString() }); save();
+    const d = load(), b = d.bookings.find(b => b.id === id)!, card_fee = Math.round(b.card_paid * 2.9 + 30) / 100, fee = ourFee(b), credit = Math.max(0, Math.min(fee, d.credits.filter(c => c.home === b.home && c.earned_at).reduce((n, c) => n + c.amount, 0))), our_fee = Math.round((fee - credit) * 100) / 100;
+    if (credit) d.credits.push({ id: uid(), home: b.home, amount: -credit, name: '', booking: id, earned_at: new Date().toISOString(), created_at: new Date().toISOString() });
+    d.payouts.push({ booking: id, home: b.home, gross: b.card_paid, card_fee, our_fee, credit, net: Math.round((b.card_paid - card_fee - our_fee) * 100) / 100, transfer: 'sample', created_at: new Date().toISOString() }); save();
   },
   async bankSession() { throw new Error('Bank setup starts once Stripe is connected.'); },
   async bankReady(home) { return load().homes.find(h => h.id === home)!.payouts_on; },
