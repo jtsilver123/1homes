@@ -1,0 +1,8 @@
+{
+  "name": "cabo-direct-booking",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=20" },
+  "scripts": { "test": "node --test", "dev": "npx serve public" },
+  "devDependencies": { "@electric-sql/pglite": "^0.3.0" }
+}
