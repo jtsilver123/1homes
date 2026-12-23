@@ -15,7 +15,8 @@ export function Bookings({ bookings, channels, edit, act }: ViewProps) {
   const booked = sum(sold, b => Math.max(0, nights(b.checkin < t ? t : b.checkin, b.checkout > e90 ? e90 : b.checkout)));
   const rest = bookings.filter(b => !up.includes(b) && !requests.includes(b) && !clashes.includes(b)).reverse();
   const set = async (b: Booking, status: Status) => {
-    const ok = await act(() => store.update(b.id, { status }), status === 'confirmed' ? 'Approved. The dates are blocked; now email the guest.' : 'Done');
+    const ok = await act(() => store.update(b.id, { status }), status === 'confirmed' ? 'Approved. The dates are blocked; now email the guest.' : status === 'declined' && b.status === 'request' ? `Declined ${b.name}. Let them know by email.` : 'Dismissed',
+      status === 'declined' ? () => store.update(b.id, { status: b.status }) : undefined);
     if (ok && status === 'confirmed') edit({ ...b, status });
   };
   return <>
@@ -33,7 +34,7 @@ export function Bookings({ bookings, channels, edit, act }: ViewProps) {
     {requests.length ? requests.map(b => <div className="rq" key={b.id}>
       <div><h3>{b.name}, {dates(b)}</h3>{b.guests} guests, {usd(b.total)}{b.message && <><br /><span className="small">“{b.message}”</span></>}</div>
       <div><button className="ghost" onClick={() => edit(b)}>Open</button><button className="ghost" onClick={() => set(b, 'declined')}>Decline</button><button onClick={() => set(b, 'confirmed')}>Approve</button></div>
-    </div>) : <p>No open requests.</p>}
+    </div>) : <p>All caught up. New requests appear here.</p>}
     <div className="mh"><h2>Upcoming</h2><button className="ghost" onClick={() => edit({ status: 'blocked', checkin: '', checkout: '' })}>Block dates</button><button onClick={() => edit({ status: 'confirmed', checkin: '', checkout: '' })}>Add booking</button></div>
     {up.length ? up.map(b => <Row key={b.id} b={b} channels={channels} edit={edit} />) : <p>Nothing booked yet.</p>}
     <Sources sold={sold} channels={channels} />

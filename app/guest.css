@@ -20,6 +20,7 @@
 }
 
 .hero { position: relative; height: 100svh; min-height: 560px; max-height: 1100px; overflow: hidden; background: var(--wood); }
+.demo ~ main .hero { height: calc(100svh - 41px); }
 .hero .art { position: absolute; inset: 0; }
 .hero::after { content: ''; position: absolute; inset: 0; background: linear-gradient(#22201c80, #22201c00 24%, #22201c00 45%, #22201cd9); }
 .hero .t { position: absolute; z-index: 1; inset: auto max(5vw, 20px) clamp(36px, 6vw, 76px); color: #fff; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: end; gap: 24px 60px; }
@@ -43,11 +44,16 @@
 .reel { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; }
 .reel::-webkit-scrollbar { display: none; }
 .reel article { flex: 0 0 100%; scroll-snap-align: start; }
+.clock { margin-top: 8px; color: #d9cfbf; }
 .pic { height: min(82svh, 56vw); overflow: hidden; background: #2a231c; }
 .cap { display: grid; grid-template-columns: 1fr 1.6fr; gap: 8px 40px; padding: 28px max(5vw, 20px) 0; }
 .cap h3 { font-size: 28px; font-weight: 400; }
 .cap p { max-width: 38em; font-size: 18px; }
-.roomnav { display: flex; gap: 8px; margin-top: 28px; overflow-x: auto; padding: 4px max(5vw, 20px); scrollbar-width: none; }
+.walk { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-top: 28px; padding-right: max(5vw, 20px); }
+.roomnav { display: flex; gap: 8px; overflow-x: auto; padding: 4px 4px 4px max(5vw, 20px); scrollbar-width: none; }
+.arrows { display: flex; flex: none; gap: 8px; }
+.arrows button { width: 50px; min-height: 50px; padding: 0; border-radius: 50%; background: none; border-color: #f4eee4; font-size: 20px; }
+.arrows button:hover:not(:disabled) { background: #f4eee4; color: var(--ink); }
 .roomnav button { flex: none; background: none; border-color: #f4eee455; padding: 10px 16px; }
 
 /* The place: a tall picture beside the words */
@@ -66,7 +72,7 @@
 
 #book { background: var(--stone); }
 .bk { display: grid; grid-template-columns: 1.25fr 1fr; gap: clamp(20px, 3vw, 40px); margin-top: 40px; align-items: start; }
-.cal { background: #fff; padding: clamp(14px, 2.4vw, 32px); }
+.cal { position: sticky; top: 96px; background: #fff; padding: clamp(14px, 2.4vw, 32px); }
 .cal header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; min-height: 46px; }
 .cal header button { min-width: 46px; padding: 8px; }
 .grid { display: grid; grid-template-columns: repeat(7, 1fr); row-gap: 4px; text-align: center; min-height: 330px; align-content: start; }
@@ -76,11 +82,19 @@
 .grid button:disabled { opacity: .38; }
 .grid button.taken:disabled { text-decoration: line-through; }
 .grid .mid { background: #e3e5d8; }
+.grid button.tip { box-shadow: inset 0 0 0 2px var(--sea); }
 .grid .end, .grid .end:hover { background: var(--sea) !important; color: #fff; }
 .sum { background: #fff; padding: clamp(18px, 2.4vw, 32px); display: grid; gap: 16px; }
 .sum .g { display: flex; align-items: center; justify-content: space-between; }
 .sum .g div { display: flex; align-items: center; gap: 14px; }
 .sum .g button { width: 46px; padding: 0; font-size: 20px; }
+.calfoot { display: flex; justify-content: space-between; align-items: center; gap: 16px; min-height: 46px; margin-top: 14px; }
+.link { background: none; color: inherit; border: 0; padding: 0; font-weight: 400; text-decoration: underline; text-underline-offset: 4px; flex: none; }
+.link:hover { background: none; text-decoration-thickness: 2px; }
+.sum:focus { outline: none; }
+.done { display: grid; gap: 14px; padding: 20px 0; }
+.done svg { fill: none; stroke: var(--sea); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.done path { stroke-dasharray: 32; animation: draw .5s .15s ease-out backwards; }
 .ln { display: flex; justify-content: space-between; gap: 16px; }
 .tot { border-top: 1px solid var(--ink); margin-top: 10px; padding-top: 12px; font-size: 21px; font-weight: 500; }
 .sum form { display: grid; gap: 12px; }
@@ -95,14 +109,33 @@
 
 @media (max-width: 860px) {
   .bk, .place { grid-template-columns: 1fr; }
+  .cal { position: static; }
   .place .side { min-height: 0; aspect-ratio: 4 / 3.6; }
   .place .words { padding-left: max(5vw, 20px); }
 }
 @media (max-width: 700px) {
+  .demo ~ main .hero { height: calc(100svh - 66px); }
   .facts { grid-template-columns: 1fr 1fr; row-gap: 16px; }
   .pic { height: auto; aspect-ratio: 4 / 4.6; }
   .cap { grid-template-columns: 1fr; }
+  .arrows { display: none; }
+  .walk { padding-right: 0; }
   .time { width: 100%; }
   .time button { flex: 1; padding: 12px 6px; }
   .yr i { font-size: 14px; padding: 9px 8px; }
+}
+
+/* Motion: the page settles in once, and sections rise as they arrive. Off when the visitor asks for less motion. */
+@keyframes draw { from { stroke-dashoffset: 32; } }
+@keyframes settle { from { transform: scale(1.05); } }
+@keyframes rise { from { opacity: 0; transform: translateY(28px); } }
+@media (prefers-reduced-motion: no-preference) {
+  .hero .art { animation: settle 2.4s cubic-bezier(.2, .7, .2, 1); }
+  .hero .t > * { animation: rise 1s .15s cubic-bezier(.2, .7, .2, 1) backwards; }
+  .hero .t > :last-child { animation-delay: .35s; }
+  .place .side:hover > * { transform: scale(1.02); }
+  .place .side > * { transition: transform 1.4s cubic-bezier(.2, .7, .2, 1); }
+  @supports (animation-timeline: view()) {
+    .intro h2, .intro p, .facts div, .place .words > *, .year .yr i, .know dl > div { animation: rise linear backwards; animation-timeline: view(); animation-range: entry 0% entry 90%; }
+  }
 }

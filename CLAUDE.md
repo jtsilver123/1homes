@@ -1,7 +1,7 @@
 # Direct booking for our Cabo home
 
 Guests explore the home and book direct. Owners get one admin that brings Airbnb, Vrbo and other channels together, with AI helping to run it.
-Feel: calm, natural materials, large imagery, uppercase sans headings.
+Feel: calm, natural and clean, with natural materials, large imagery and uppercase sans headings. Delightful to use. It may share the mood of nature-led hotels such as 1 Hotels, but it is its own brand: never copy their name, logo, photos, wording or layouts.
 
 This repo is public. Keep addresses, guest details, keys, real calendar links and owner contact details out of it.
 
@@ -9,7 +9,7 @@ This repo is public. Keep addresses, guest details, keys, real calendar links an
 
 - React and Next.js (App Router, TypeScript)
 - Supabase: Postgres, owner sign-in, access rules
-- Cloudflare: Workers through the OpenNext adapter, R2 for photos, Cron Triggers for calendar sync, Turnstile on the request form, DNS
+- Cloudflare: Workers through vinext (Cloudflare's recommended way to run Next.js; settings in `cloudflare.config.ts`), R2 for photos, Cron Triggers for calendar sync, Turnstile on the request form, DNS
 
 ## Decisions to keep
 
@@ -19,6 +19,9 @@ This repo is public. Keep addresses, guest details, keys, real calendar links an
 - Turning a channel off makes our calendar link show two years as taken. It does not remove the listing.
 - Each stay shows its source, the platform fee and what we keep. The fee % is saved on the booking.
 - The Supabase service role key and Stripe keys stay on the server. Keep the Stripe signature check.
+- Read public values as `process.env.NEXT_PUBLIC_X`, written out in full. They are filled in at build time, so a lookup by name is empty once deployed.
+- `request_stay` is only callable by our server, so nobody can skip the Turnstile check.
+- Use only accounts the owners connect for this project, never a work account.
 - Never use another company's name as ours, or its photos or logos without permission.
 
 ## Still open

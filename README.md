@@ -1,6 +1,6 @@
 # Direct booking site for our Cabo home
 
-A guest site at `/` and an owner admin at `/admin`. Next.js on Cloudflare Workers, with Supabase for the database and owner sign-in.
+A guest site at `/` and an owner admin at `/admin`. Next.js on Cloudflare Workers (through vinext), with Supabase for the database and owner sign-in.
 
 With no Supabase address set, the site runs as a **demo** and saves only in the visitor's browser. Do not share it with guests in that state: their requests would not reach you.
 
@@ -33,14 +33,14 @@ npm run dev
 1. **Supabase.** Create a project, then run `npx supabase link` and `npx supabase db push`. Turn off public sign-ups in Authentication, add your own user, then run in the SQL editor:
    `insert into admins select id from auth.users where email = 'you@example.com';`
 2. **Turnstile.** Create a widget for your domain in the Cloudflare dashboard.
-3. **Settings.** Copy `.env.example` to `.env.production.local` and fill in only the three `NEXT_PUBLIC_` values; they are built into the page. Set the rest on Cloudflare, one at a time, with `npx wrangler secret put NAME`. Use a long random value for `SYNC_KEY`.
-4. **Photos.** Create the bucket with `npx wrangler r2 bucket create cabo-direct-photos`, upload photos, and name them in `lib/site.ts`.
-5. **Deploy.** `npm run deploy`, then add your domain to the Worker.
+3. **Settings.** Copy `.env.example` to `.env.production.local` and fill it in with real values. Use a long random value for `SYNC_KEY`. Leave the Stripe lines empty for now.
+4. **Photos.** Create an R2 bucket named `cabo-direct-photos` in the dashboard, upload photos, and name them in `lib/site.ts`.
+5. **Deploy.** Sign in with `npx cf auth login`, then run `npm run deploy`. Add your domain to the Worker. The calendar sync then runs every 15 minutes.
 6. Sign in at `/admin`, open Rates, enter real rates, tax and terms, and tick the box saying they are real.
 
 ### Card payment
 
-Set `STRIPE_SECRET_KEY` and `STRIPE_WEBHOOK_SECRET`. In Stripe, add a webhook to `/api/stripe-webhook` for `checkout.session.completed`. Test with Stripe test keys, then turn on online payment under Rates.
+Fill in `STRIPE_SECRET_KEY` and `STRIPE_WEBHOOK_SECRET`, turn on their two lines in `cloudflare.config.ts`, and deploy. In Stripe, add a webhook to `/api/stripe-webhook` for `checkout.session.completed`. Test with Stripe test keys, then turn on online payment under Rates.
 
 ### Channels
 

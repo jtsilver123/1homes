@@ -2,6 +2,7 @@
 import Link from 'next/link';
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
 import { errorText } from '@/lib/format';
+import { today } from '@/lib/pricing';
 import { SITE } from '@/lib/site';
 import { store } from '@/lib/store';
 import type { Booking, Channel, Settings } from '@/lib/types';
@@ -10,7 +11,7 @@ import { Calendar } from './Calendar';
 import { Channels } from './Channels';
 import { EditStay } from './EditStay';
 import { Rates } from './Rates';
-import type { Draft, ViewProps } from './shared';
+import type { Draft, Say, ViewProps } from './shared';
 
 const TABS = { Bookings, Calendar, Channels, Rates };
 interface Data { bookings: Booking[]; channels: Channel[]; settings: Settings }
@@ -18,16 +19,16 @@ interface Data { bookings: Booking[]; channels: Channel[]; settings: Settings }
 export function AdminApp() {
   const [state, setState] = useState<'loading' | 'out' | 'in'>('loading'), [problem, setProblem] = useState('');
   const [data, setData] = useState<Data>(), [tab, setTab] = useState<keyof typeof TABS>('Bookings'), [draft, setDraft] = useState<Draft>();
-  const [note, setNote] = useState<{ text: string; bad: boolean }>(), timer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  const [note, setNote] = useState<{ text: string; bad: boolean; undo?: () => void }>(), timer = useRef<ReturnType<typeof setTimeout>>(undefined);
 
-  const say = useCallback((text: string, bad = false) => { setNote({ text, bad }); clearTimeout(timer.current); timer.current = setTimeout(() => setNote(undefined), 5000); }, []);
+  const say = useCallback<Say>((text, bad = false, undo) => { setNote({ text, bad, undo }); clearTimeout(timer.current); timer.current = setTimeout(() => setNote(undefined), undo ? 9000 : 5000); }, []);
   const reload = useCallback(async () => {
     const [bookings, channels, site] = await Promise.all([store.list(), store.channels(), store.getSite()]);
     setData({ bookings: bookings.sort((a, b) => a.checkin < b.checkin ? -1 : 1), channels, settings: site.settings });
     setState('in');
   }, []);
-  const act = useCallback<ViewProps['act']>(async (f, done) => {
-    try { await f(); await reload(); if (done) say(done); return true; } catch (e) { say(errorText(e), true); return false; }
+  const act = useCallback<ViewProps['act']>(async (f, done, undo) => {
+    try { await f(); await reload(); if (done) say(done, false, undo && (() => { act(undo, 'Undone'); })); return true; } catch (e) { say(errorText(e), true); return false; }
   }, [reload, say]);
   useEffect(() => { (async () => { try { if (await store.session()) await reload(); else setState('out'); } catch (e) { setProblem(errorText(e)); } })(); }, [reload]);
 
@@ -35,10 +36,11 @@ export function AdminApp() {
   if (state === 'out') return <SignIn done={reload} />;
   if (state === 'loading' || !data) return <p style={{ padding: 40 }}>Loading…</p>;
 
-  const View = TABS[tab], toast = note && <div id="msg" role="status" className={note.bad ? 'err' : ''}>{note.text}</div>;
+  const View = TABS[tab], toast = note && <div id="msg" role="status" className={note.bad ? 'err' : ''}>{note.text}{note.undo && <button onClick={note.undo}>Undo</button>}</div>;
+  const now = today(), waiting = data.bookings.filter(b => b.status === 'conflict' || (b.status === 'request' && b.checkin >= now)).length;
   return <>
     <header className="ab"><b>{SITE.name}</b>{store.demo && <span>Demo with sample bookings</span>}<Link href="/">View site</Link>{!store.demo && <button className="q" onClick={async () => { await store.signOut(); setData(undefined); setState('out'); }}>Sign out</button>}</header>
-    <nav className="tabs">{(Object.keys(TABS) as (keyof typeof TABS)[]).map(t => <button key={t} aria-current={t === tab} onClick={() => { setTab(t); scrollTo(0, 0); }}>{t}</button>)}</nav>
+    <nav className="tabs">{(Object.keys(TABS) as (keyof typeof TABS)[]).map(t => <button key={t} aria-current={t === tab} onClick={() => { setTab(t); scrollTo(0, 0); }}>{t}{t === 'Bookings' && waiting > 0 && <span className="count" aria-label={`${waiting} waiting`}>{waiting}</span>}</button>)}</nav>
     <main className="am"><View {...data} edit={setDraft} say={say} act={act} /></main>
     {draft && <EditStay key={draft.id ?? 'new'} b={draft} channels={data.channels} toast={toast} say={say} saved={reload} close={() => setDraft(undefined)} />}
     {!draft && toast}

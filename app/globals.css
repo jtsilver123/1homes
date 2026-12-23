@@ -21,6 +21,7 @@ a { color: inherit; }
 
 button, .btn { font: 500 16px/1.2 'Jost Variable', Futura, sans-serif; min-height: 46px; padding: 12px 24px; border: 1px solid var(--ink); background: var(--ink); color: #fff; cursor: pointer; text-decoration: none; display: inline-flex; align-items: center; justify-content: center; transition: background .2s, color .2s; }
 button:hover, .btn:hover { background: #4a443b; }
+button:active:not(:disabled), .btn:active { transform: translateY(1px); }
 .ghost { background: none; color: inherit; border-color: currentColor; }
 .ghost:hover { background: #0001; }
 button:disabled { opacity: .45; cursor: default; }

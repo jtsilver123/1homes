@@ -1,5 +1,4 @@
 import type { NextConfig } from 'next';
-import { initOpenNextCloudflareForDev } from '@opennextjs/cloudflare';
 
 const config: NextConfig = {
   poweredByHeader: false,
@@ -10,5 +9,3 @@ const config: NextConfig = {
   ] }],
 };
 export default config;
-
-if (process.env.NODE_ENV === 'development') initOpenNextCloudflareForDev();

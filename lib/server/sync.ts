@@ -1,5 +1,5 @@
 import 'server-only';
-import { db, env, reply } from './db.ts';
+import { db, env, reply, supabase } from './db.ts';
 import type { Channel, SyncResult } from '../types.ts';
 
 export interface CalendarEvent { uid: string; start: string; end: string; block: boolean; name: string }
@@ -33,9 +33,9 @@ async function allowed(req: Request) {
   if (env('SYNC_KEY') && req.headers.get('x-sync-key') === env('SYNC_KEY')) return true;
   const token = (req.headers.get('authorization') ?? '').replace(/^Bearer /, '');
   if (!token) return false;
-  const r = await fetch(`${env('NEXT_PUBLIC_SUPABASE_URL')}/rest/v1/rpc/is_admin`, {
+  const r = await fetch(`${supabase().url}/rest/v1/rpc/is_admin`, {
     method: 'POST', cache: 'no-store', body: '{}',
-    headers: { apikey: env('NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY'), authorization: `Bearer ${token}`, 'content-type': 'application/json' },
+    headers: { apikey: supabase().key, authorization: `Bearer ${token}`, 'content-type': 'application/json' },
   });
   return r.ok && (await r.json()) === true;
 }

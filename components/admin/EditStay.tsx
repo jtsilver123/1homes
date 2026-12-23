@@ -3,7 +3,7 @@ import { errorText, fmt, usd } from '@/lib/format';
 import { SITE } from '@/lib/site';
 import { store } from '@/lib/store';
 import type { Channel, Status } from '@/lib/types';
-import { LABEL, sourceOf, type Draft } from './shared';
+import { LABEL, sourceOf, type Draft, type Say } from './shared';
 
 const CHOICES: Status[] = ['request', 'confirmed', 'blocked', 'declined', 'cancelled'];
 
@@ -12,7 +12,7 @@ const confirmation = (b: Draft) => {
   return `Hi ${(b.name ?? '').split(' ')[0]},\n\nYour stay at ${SITE.name} is confirmed: ${long(b.checkin)} to ${long(b.checkout)}${b.guests ? `, ${b.guests} guests` : ''}.\n\nTotal: ${usd(total)}${due > 0 ? `\nStill due: ${usd(due)}` : '\nPaid in full.'}\n\nCheck-in is from 3 pm and check-out is by 12 pm. Reply here with your flight details and any questions.`;
 };
 
-export function EditStay({ b, channels, toast, say, saved, close }: { b: Draft; channels: Channel[]; toast: ReactNode; say(t: string, bad?: boolean): void; saved(): Promise<void>; close(): void }) {
+export function EditStay({ b, channels, toast, say, saved, close }: { b: Draft; channels: Channel[]; toast: ReactNode; say: Say; saved(): Promise<void>; close(): void }) {
   const ref = useRef<HTMLDialogElement>(null), [error, setError] = useState(''), [busy, setBusy] = useState(false);
   const [fee, setFee] = useState(String(b.fee_pct ?? 0)), id = b.id;
   useEffect(() => { const d = ref.current!; if (!d.open) d.showModal(); }, []);
@@ -45,6 +45,6 @@ export function EditStay({ b, channels, toast, say, saved, close }: { b: Draft; 
     <label>Private notes<textarea name="notes" rows={2} defaultValue={b.notes} /></label>
     {b.uid && <p className="small">Dates and status follow the channel’s calendar. Change or cancel the stay there.</p>}
     <p className="err" role="alert">{error}</p>
-    <div className="acts"><button disabled={busy}>Save</button><button type="button" className="ghost" onClick={close}>Close</button>{b.status === 'confirmed' && b.email && <button type="button" className="ghost" onClick={copy}>Copy confirmation email</button>}</div>
+    <div className="acts"><button disabled={busy}>Save</button><button type="button" className="ghost" onClick={close}>Close</button>{b.status === 'confirmed' && b.email && <><a className="btn ghost" href={`mailto:${encodeURIComponent(b.email)}?subject=${encodeURIComponent(`Your stay at ${SITE.name} is confirmed`)}&body=${encodeURIComponent(confirmation(b))}`}>Email the guest</a><button type="button" className="ghost" onClick={copy}>Copy confirmation email</button></>}</div>
   </form>{toast}</dialog>;
 }

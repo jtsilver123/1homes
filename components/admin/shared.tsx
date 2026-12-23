@@ -13,12 +13,15 @@ export const sourceOf = (b: Pick<Booking, 'channel'>, channels: Channel[]) => ch
 /** What a new or existing stay looks like in the edit window. */
 export type Draft = Partial<Booking> & Pick<Booking, 'status' | 'checkin' | 'checkout'>;
 
+/** Shows a short note. With `undo`, the note offers to take the change back. */
+export type Say = (text: string, bad?: boolean, undo?: () => void) => void;
+
 export interface ViewProps {
   bookings: Booking[]; channels: Channel[]; settings: Settings;
   edit(b: Draft): void;
-  say(text: string, bad?: boolean): void;
+  say: Say;
   /** Runs a change, reloads everything, and reports the result. */
-  act(f: () => Promise<unknown>, done?: string): Promise<boolean>;
+  act(f: () => Promise<unknown>, done?: string, undo?: () => Promise<unknown>): Promise<boolean>;
 }
 
 export function Badge({ name }: { name: string }) {

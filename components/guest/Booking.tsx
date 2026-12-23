@@ -1,6 +1,6 @@
 'use client';
 import Link from 'next/link';
-import { useCallback, useEffect, useState, type FormEvent, type ReactNode } from 'react';
+import { useCallback, useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { errorText, fmt, usd } from '@/lib/format';
 import { add, addMonths, nights, overlaps, quote, today } from '@/lib/pricing';
 import { store } from '@/lib/store';
@@ -15,6 +15,7 @@ export function Booking() {
   const [month, setMonth] = useState(''); // set in the browser, so a page built last week still opens on this month
   const [a, setA] = useState(''), [b, setB] = useState(''), [guests, setGuests] = useState(2), [who, setWho] = useState(EMPTY);
   const [error, setError] = useState(''), [busy, setBusy] = useState(false), [done, setDone] = useState<ReactNode>(null);
+  const [over, setOver] = useState(''), result = useRef<HTMLDivElement>(null);
   const [token, setToken] = useState(''), [attempt, setAttempt] = useState(0);
   const checkFailed = useCallback(() => setError('The check that you are a person did not load. Please refresh the page.'), []);
 
@@ -38,6 +39,10 @@ export function Booking() {
   const ready = status === 'ready' && !!month, now = today(), last = add(now, S.maxAdvanceDays);
   const picking = !!a && !b, stop = picking ? blocks.map(x => x.start).filter(s => s > a).sort()[0] : undefined;
   const q = a && b ? quote(S, a, b, guests) : null, good = q && q.error === undefined ? q : null;
+  // While choosing a departure, show the stay it would make.
+  const canLeave = (d: string) => picking && d > a && (!stop || d <= stop) && d <= last; // a taken night is still a fine morning to leave
+  const end = b || (canLeave(over) ? over : '');
+  const count = (n: number) => `${n} ${n === 1 ? 'night' : 'nights'}`;
   const pick = (d: string) => { if (!a || b || d <= a) { setA(d); setB(''); } else setB(d); };
 
   const submit = async (e: FormEvent) => {
@@ -45,7 +50,9 @@ export function Booking() {
     try {
       const r = await store.request({ checkin: a, checkout: b, guests, ...who }, token);
       if (r.url) { location.href = r.url; return; }
-      setDone(<><h3>Your request is in</h3><p>{fmt(a)} to {fmt(b)}, {guests} {guests > 1 ? 'guests' : 'guest'}, {usd(r.total ?? 0)}. {store.demo ? <>In this preview it goes to the <Link href="/admin">owner side</Link> in this browser.</> : `We’ll reply to ${who.email}.`}</p></>);
+      setDone(<><h3>Your request is in</h3><p>{fmt(a)} to {fmt(b)}, {guests} {guests > 1 ? 'guests' : 'guest'}, {usd(r.total ?? 0)}. {store.demo ? <>In this preview it goes to the <Link href="/admin">owner side</Link> in this browser.</> : `We’ll reply to ${who.email}.`}</p><p className="small">Nothing has been charged, and the dates are held once the owners approve.</p></>);
+      result.current?.focus({ preventScroll: true });
+      result.current?.scrollIntoView({ block: 'nearest' });
       setA(''); setB(''); setWho(EMPTY);
     } catch (x) { setError(errorText(x)); setToken(''); setAttempt(n => n + 1); await refresh(); }
     setBusy(false);
@@ -53,27 +60,26 @@ export function Booking() {
   const field = (k: keyof typeof EMPTY) => ({ value: who[k], onChange: (e: { target: { value: string } }) => setWho({ ...who, [k]: e.target.value }) });
 
   const message = status === 'failed' ? 'Availability did not load. Please refresh the page.' : !ready ? 'Loading availability…'
-    : !a ? 'Choose your arrival date. Crossed-out nights are taken.' : !b ? `Arriving ${fmt(a)}. Now choose your departure.`
-    : `${fmt(a, { weekday: 'short', month: 'short', day: 'numeric' })} to ${fmt(b, { weekday: 'short', month: 'short', day: 'numeric' })}`;
+    : !a ? 'Choose your arrival date. Crossed-out nights are taken.' : !b ? end ? `${fmt(a)} to ${fmt(end)}, ${count(nights(a, end))}` : `Arriving ${fmt(a)}. Now choose your departure.`
+    : `${fmt(a, { weekday: 'short', month: 'short', day: 'numeric' })} to ${fmt(b, { weekday: 'short', month: 'short', day: 'numeric' })}, ${count(nights(a, b))}`;
 
   return <section className="band" id="book"><div className="in"><h2>Check dates</h2><div className="bk">
     <div className="cal">
       <header><button className="ghost" aria-label="Previous month" disabled={!month || month <= now} onClick={() => setMonth(addMonths(month, -1))}>‹</button><h3 aria-live="polite">{month && fmt(month, { month: 'long', year: 'numeric' })}</h3><button className="ghost" aria-label="Next month" disabled={!month || addMonths(month, 1) > last} onClick={() => setMonth(addMonths(month, 1))}>›</button></header>
-      <div className="grid">
+      <div className="grid" onPointerLeave={() => setOver('')}>
         {['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'].map(d => <small key={d}>{d}</small>)}
         {month && Array.from({ length: new Date(month).getUTCDay() }, (_, i) => <span key={'x' + i} />)}
         {month && Array.from({ length: nights(month, addMonths(month, 1)) }, (_, i) => {
           const d = add(month, i), taken = blocks.some(x => d >= x.start && d < x.end);
-          const canLeave = picking && d > a && (!stop || d <= stop); // a taken night is still a fine morning to leave
-          const off = !ready || d < now || d > last || (taken && !canLeave);
-          return <button key={d} disabled={off} onClick={() => pick(d)} aria-pressed={d === a || d === b} className={`${d === a || d === b ? 'end' : a && b && d > a && d < b ? 'mid' : ''} ${taken ? 'taken' : ''}`}
+          const off = !ready || d < now || d > last || (taken && !canLeave(d));
+          return <button key={d} disabled={off} onClick={() => pick(d)} onPointerEnter={() => setOver(d)} onFocus={() => setOver(d)} aria-pressed={d === a || d === b} className={`${d === a || d === b ? 'end' : a && end && d > a && d <= end ? (d === end ? 'mid tip' : 'mid') : ''} ${taken ? 'taken' : ''}`}
             aria-label={`${fmt(d, { weekday: 'long', month: 'long', day: 'numeric' })}${taken ? ', taken' : ''}`}>{i + 1}</button>;
         })}
       </div>
-      <p className="small" role="status" style={{ marginTop: 14 }}>{message}</p>
+      <div className="calfoot"><p role="status">{message}</p>{a && <button className="link" onClick={() => { setA(''); setB(''); }}>Clear dates</button>}</div>
     </div>
-    <div className="sum">
-      {done ?? <>
+    <div className="sum" ref={result} tabIndex={-1}>
+      {done ? <div className="done"><svg viewBox="0 0 48 48" width="56" height="56" aria-hidden="true"><circle cx="24" cy="24" r="22" /><path d="M15 25l6.5 6.5L34 18" /></svg>{done}</div> : <>
         <div className="g"><span>Guests</span><div><button className="ghost" aria-label="Fewer guests" disabled={guests < 2} onClick={() => setGuests(guests - 1)}>−</button><b>{guests}</b><button className="ghost" aria-label="More guests" disabled={guests >= S.maxGuests} onClick={() => setGuests(guests + 1)}>+</button></div></div>
         <div aria-live="polite">
           {!ready ? null : !q ? <p className="small">From {usd(Math.min(S.baseRate, ...S.seasons.map(s => s.rate)))} a night. Pick dates to see the full price.</p>

@@ -21,7 +21,7 @@ async function one(f: (c: SupabaseClient) => Answer) {
 }
 async function call<T>(path: string, headers: Record<string, string>, body: unknown): Promise<T> {
   const r = await fetch(path, { method: 'POST', headers: { 'content-type': 'application/json', ...headers }, body: JSON.stringify(body) }).catch(() => { throw new Error(RETRY); });
-  const d = await r.json().catch(() => null);
+  const d = await r.json().catch(() => null) as { error?: string } | null;
   if (!r.ok || d === null) throw new Error(d?.error ?? RETRY);
   return d as T;
 }

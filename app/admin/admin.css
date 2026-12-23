@@ -59,3 +59,7 @@ dialog form{padding:24px;display:grid;gap:14px}
 .mo div,.mo button{min-height:62px;padding:4px}
 .mo em{padding:2px 3px;font-size:13px}
 .sea{grid-template-columns:1fr 1fr}}
+#msg button{background:none;border:0;min-height:0;padding:0 0 0 18px;text-decoration:underline;text-underline-offset:4px}
+.count{margin-left:8px;min-width:22px;padding:3px 7px;border-radius:11px;background:var(--clay);color:#fff;font-size:14px;line-height:16px}
+.rq,.card,.row{transition:background .2s,border-color .2s}
+@media(prefers-reduced-motion:no-preference){@keyframes pop{from{opacity:0;translate:0 12px}}#msg,dialog[open]{animation:pop .22s ease-out}}

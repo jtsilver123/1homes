@@ -1,8 +1,7 @@
-import { getCloudflareContext } from '@opennextjs/cloudflare';
+import { env } from 'cloudflare:workers';
 
 /** Serves the home's photos from the R2 bucket. */
 export async function GET(_: Request, { params }: { params: Promise<{ key: string[] }> }) {
-  const { env } = await getCloudflareContext({ async: true });
   const o = await env.PHOTOS.get((await params).key.join('/'));
   if (!o) return new Response('Not found', { status: 404 });
   return new Response(o.body, { headers: {

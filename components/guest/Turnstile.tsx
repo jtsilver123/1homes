@@ -9,7 +9,7 @@ const load = () => script ??= new Promise((ok, no) => {
   const s = document.createElement('script');
   s.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
   s.onload = () => ok(window.turnstile!); s.onerror = () => { script = undefined; no(new Error('Turnstile did not load')); };
-  document.head.append(s);
+  document.head.appendChild(s);
 });
 
 /** Cloudflare's check that a visitor is a person. Each token works once, so remount it (new key) after every try. */
