@@ -45,6 +45,8 @@ This repo is public. Keep addresses, guest details, keys, real calendar links an
 - `/owners` has two parts: the home (when to stay, when to rent, booked here or on other sites) and the community. One place for both.
 - Owners are often older, busy and not good with tech. Use plain words, one clear next step and big buttons, for guests too.
 - Stay or rent (`stayOrRent` and `bestWeeks` in `lib/advice.ts`) uses only the home's own rates and calendar, and says so. It never claims to know demand.
+- The savings calculator on `/owners` (`lib/compare.ts`) compares the building's rental program, a booking site and us. Its 10% and 5% are examples until our fee is agreed, and 40% for a building program is only a starting point owners change. It must show when we cost more, as we do for someone who stays only on Airbnb. Recheck Airbnb's (16% in Mexico) and Vrbo's (12%) fees now and then.
+- An owner who joins for the community only has `stayOnly` on their home, so nothing asks them to get it ready to rent. One button on Today changes that.
 - `/owners` sells the listing tools and the community. Only claim what is built, and mark made-up numbers as examples.
 - A sold stay on any channel blocks those dates everywhere. Channel calendars import sold stays only; owners block dates in the admin, not on a channel.
 - Every booking, channel, job, payout and calendar link belongs to one home, and the database decides who may touch it. `admins` are us, called Superadmins in the admin. `owners` lists each home's owners by sign-in email; only a confirmed email counts. Keep `test/homes.test.js` passing.
@@ -61,6 +63,8 @@ This repo is public. Keep addresses, guest details, keys, real calendar links an
 - Booking.com labels real bookings "CLOSED - Not available", so everything in its calendar counts as sold.
 - Every confirmed stay gets the same checklist, whichever channel it came from. Due days follow the stay's dates. The jobs live in their own table, not in settings, because guests can read settings.
 - AI help reads the records and never changes or sends anything. Guest emails, phone numbers and calendar links are not sent to it.
+- Each card payment is counted once (`payments`). Stays are cancelled, never deleted. A new main owner must connect their own bank.
+- A booking site's calendar that suddenly comes back empty changes nothing until the second empty read.
 - A failed email must never fail the booking it reports.
 - Read public values as `process.env.NEXT_PUBLIC_X`, written out in full. They are filled in at build time, so a lookup by name is empty once deployed.
 - `request_stay` is only callable by our server, so nobody can skip the Turnstile check.
@@ -83,6 +87,7 @@ This repo is public. Keep addresses, guest details, keys, real calendar links an
 - Not decided: our fee, and how to collect it on stays booked on other platforms, which pay owners themselves.
 - Ask a Mexican tax adviser whether we must withhold tax on owners' payouts.
 - Connecting platforms automatically (prices, messages, listings) needs a channel manager with an API, such as Channex; not chosen yet.
+- Idea, not agreed: a connector (MCP) so an owner can run their home by messaging their own assistant. It would act only as the signed-in owner, on their homes, and ask before changing anything. It needs real sign-in first, and changes the rule that AI help never acts.
 - Owners' community (profiles, chat, events, who is in Cabo): the plan is in `docs/community.md`.
 
 ## Order of work
