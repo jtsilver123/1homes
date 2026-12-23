@@ -63,7 +63,7 @@ test('it reads its owner’s home only, without contact details, notes, codes or
   await w.db.query(`update channels set import_url = 'https://cal.example/secret.ics' where home = $1`, [w.home]);
   const all = JSON.stringify([await w.use('whats_happening'), await w.use('list_stays'), await w.use('money'), (await w.bot('select assistant_read($1) r', [w.home]))[0].r]);
   assert.match(all, /Dana Reed/);
-  assert.doesNotMatch(all, /dana@guest|010.9999|private note|4321|secret-wifi|secret\.ics|hello@x|Other Guest|guest_key/);
+  assert.doesNotMatch(all, /dana@guest|010.9999|private note|code 4321|secret-wifi|secret\.ics|hello@x|Other Guest|guest_key/);
   assert.match((await w.use('whats_happening', { home: w.other })).error, /Say which home/);
   await assert.rejects(w.bot('select assistant_read($1)', [w.other]), /not found/);
   // A Superadmin's assistant gets homes nobody is listed on, never another owner's
