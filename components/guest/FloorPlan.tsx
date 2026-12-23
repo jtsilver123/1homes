@@ -23,7 +23,7 @@ export function FloorPlan({ plan, shots }: { plan: Plan; shots: Shot[] }) {
   if (!now) return null;
   const go = (i: number) => setAt((i + n) % n);
   return <section className="g-plan">
-    <div className="g-lead"><h2>From above</h2><p>{plan.lead}<span> Swipe to look around.</span></p></div>
+    <div className="g-over"><h2>From above</h2><p>{plan.lead}<span> Swipe to look around.</span></p></div>
     <div className="map" ref={map}><svg viewBox={plan.view.join(' ')} role="group" aria-label={plan.about}>
       <image href={plan.views} x={plan.view[0]} y={plan.view[1]} width={plan.view[2]} height={plan.view[3]} />
       <image href={plan.src} width={plan.art[0]} height={plan.art[1]} />
@@ -33,7 +33,7 @@ export function FloorPlan({ plan, shots }: { plan: Plan; shots: Shot[] }) {
         <rect className="box" x={s.box[0]} y={s.box[1]} width={s.box[2]} height={s.box[3]} rx="8" /><g className="pill" transform={`translate(${s.at.join(' ')})`}><Label name={s.name} sub={s.sub} tall={s.tall} /></g></g>)}
     </svg></div>
     <div className="g-spot"><div className="frame" key={now.photo}><Photo shot={now.shot} /></div>
-      <div className="g-say"><div aria-live="polite"><h3>{now.name}</h3>{now.sub && <p className="sub">{now.sub}</p>}{now.shot.text && <p>{now.shot.text}</p>}</div>
+      <div className="g-told"><div aria-live="polite"><h3>{now.name}</h3>{now.sub && <p className="sub">{now.sub}</p>}{now.shot.text && <p>{now.shot.text}</p>}</div>
         {n > 1 && <div className="g-steps"><button className="quiet" onClick={() => go(at - 1)}>Back</button><button onClick={() => go(at + 1)}>Next: {spots[(at + 1) % n].name.toLowerCase()}</button></div>}</div></div>
     <p className="g-scale">An illustration, not to scale.</p>
   </section>;
