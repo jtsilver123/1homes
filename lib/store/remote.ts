@@ -75,8 +75,8 @@ export const remoteStore: Store = {
     const { data } = await (await sb()).auth.getSession();
     return data.session && { email: data.session.user.email ?? '', team: await run<boolean>(c => c.rpc('is_admin')) };
   },
-  async signInWithGoogle() { await run(c => c.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: `${location.origin}/admin` } })); },
-  async emailLink(email) { await run(c => c.auth.signInWithOtp({ email, options: { emailRedirectTo: `${location.origin}/admin` } })); },
+  async signInWithGoogle(back = '/admin') { await run(c => c.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: location.origin + back } })); },
+  async emailLink(email, back = '/admin') { await run(c => c.auth.signInWithOtp({ email, options: { emailRedirectTo: location.origin + back } })); },
   async signOut() { await (await sb()).auth.signOut(); },
   homes: () => run<HomeRow[]>(c => c.from('homes').select('*').order('created_at')),
   saveHome: (id, p) => one(c => c.from('homes').update(p).eq('id', id).select('id')),

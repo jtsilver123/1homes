@@ -29,10 +29,10 @@ export interface Store {
   clearApplication(id: string): Promise<void>;
   /** null when nobody is signed in. */
   me(): Promise<Me | null>;
-  /** Leaves for Google, then comes back to /admin. */
-  signInWithGoogle(): Promise<void>;
+  /** Leaves for Google, then comes back to /admin, or to `back`. */
+  signInWithGoogle(back?: string): Promise<void>;
   /** Emails a link that signs them in. */
-  emailLink(email: string): Promise<void>;
+  emailLink(email: string, back?: string): Promise<void>;
   signOut(): Promise<void>;
   homes(): Promise<HomeRow[]>;
   saveHome(id: string, p: HomePatch): Promise<void>;

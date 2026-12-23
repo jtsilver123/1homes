@@ -7,6 +7,7 @@ import { homeOf } from '@/lib/site';
 import { store } from '@/lib/store';
 import type { HomeRow, Me, Owner } from '@/lib/types';
 import { Access } from './Access';
+import { Waiting } from './Applications';
 import { Assistant } from './Assistant';
 import { Bookings } from './Bookings';
 import { Calendar } from './Calendar';
@@ -67,6 +68,8 @@ export function AdminApp() {
       here.current = homes.length === 1 ? homes[0].id : homes.some(h => h.id === last) ? last! : who.team ? ALL : homes[0]?.id ?? '';
       setAt(here.current);
       if (here.current) await reload();
+      // A new member may arrive straight at the community.
+      if (location.hash === '#community') { history.replaceState(null, '', location.pathname); setMet(true); setSocial(true); }
       setState('in');
     } catch (e) { setProblem(errorText(e)); }
   }, [reload]);
@@ -106,6 +109,7 @@ export function AdminApp() {
     {!all && !social && list(inside[1]).length > 1 && <nav className="subs" aria-label={inside[0]}>{list(inside[1]).map(t => <button key={t} aria-current={t === tab} onClick={() => go(t)}>{NAMES[t] ?? t}{!!counts[t]?.[0] && <span className="count" aria-label={counts[t].join(' ')}>{counts[t][0]}</span>}</button>)}</nav>}
     {met && data?.club && <main className="am" hidden={!social}><Community homes={homes} me={me} say={say} /></main>}
     <main className="am" hidden={social}>
+      {me.team && ready && !all && tab === 'Today' && <Waiting go={() => homes.length > 1 ? open(ALL).then(() => document.getElementById('applications')?.scrollIntoView()) : go('Setup')} />}
       {!ready ? <Skeleton /> : all ? <Homes {...data} me={me} act={act} open={open} />
         // Opened sections stay in place while hidden, so half-typed text is still there on return.
         : props ? shown.map(t => { const View = TABS[t]; return <section key={at + t} className="view" hidden={t !== tab} aria-label={t}><View {...props} /></section>; }) : <p className="empty">This home was not found. Choose another above.</p>}

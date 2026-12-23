@@ -16,28 +16,34 @@ export function signInProblem(): string {
 }
 
 export function SignIn({ problem }: { problem: string }) {
+  return <main className="in1"><p className="small brand">{BRAND}</p>
+    <SignInForm problem={problem} title="Sign in to run your home" hint="No password needed. Use the email your home is listed under." google={() => store.signInWithGoogle()} send={e => store.emailLink(e)} />
+    <p className="small">Own a home here but not a member yet? <Link href="/join">Apply to join</Link></p>
+    <Link href="/">Back to the site</Link></main>;
+}
+
+/** Google, or a link by email. Also used at /join, which comes back there. */
+export function SignInForm({ problem, title, hint, google, send }: { problem: string; title: string; hint: string; google(): Promise<void>; send(email: string): Promise<void> }) {
   const [error, setError] = useState(problem), [busy, setBusy] = useState<'google' | 'email'>(), [sent, setSent] = useState(''), [email, setEmail] = useState('');
   const run = async (kind: 'google' | 'email', f: () => Promise<void>) => { setBusy(kind); setError(''); try { await f(); return true; } catch (e) { setError(errorText(e)); return false; } finally { setBusy(undefined); } };
-  const link = async (e?: FormEvent) => { e?.preventDefault(); if (await run('email', () => store.emailLink(email.trim().toLowerCase()))) setSent(email.trim()); };
-  return <main className="in1">
-    <p className="small brand">{BRAND}</p>
+  const link = async (e?: FormEvent) => { e?.preventDefault(); if (await run('email', () => send(email.trim().toLowerCase()))) setSent(email.trim()); };
+  return <>
     <p className="err" role="alert">{error}</p>
     {sent ? <div className="stack" role="status"><h2>Check your email</h2>
       <p>We sent a sign-in link to <b>{sent}</b>. Open it on this device. If it is not there in a minute, look in spam.</p>
       <div className="acts"><button className="ghost" disabled={!!busy} onClick={() => link()}>{busy ? 'Sending…' : 'Send it again'}</button><button className="link" onClick={() => setSent('')}>Use another email</button></div></div>
-      : <><h2>Sign in to run your home</h2>
-        <button className="ghost google" disabled={!!busy} onClick={() => run('google', () => store.signInWithGoogle())}><Google />{busy === 'google' ? 'Opening Google…' : 'Continue with Google'}</button>
+      : <><h2>{title}</h2>
+        <button className="ghost google" disabled={!!busy} onClick={() => run('google', google)}><Google />{busy === 'google' ? 'Opening Google…' : 'Continue with Google'}</button>
         <p className="or"><span>or</span></p>
         <form className="stack" onSubmit={link}><label>Email<input type="email" autoComplete="email" required value={email} onChange={e => setEmail(e.target.value)} /></label><button disabled={!!busy}>{busy === 'email' ? 'Sending…' : 'Email me a sign-in link'}</button></form>
-        <p className="small">No password needed. Use the email your home is listed under.</p></>}
-    <Link href="/">Back to the site</Link>
-  </main>;
+        <p className="small">{hint}</p></>}
+  </>;
 }
 
 export function NoHome({ email, out }: { email: string; out(): void }) {
   return <main className="in1"><p className="small brand">{BRAND}</p><h2>No home here yet</h2>
-    <p>You are signed in as <b>{email}</b>, but this email isn’t on a home yet. Ask a Superadmin to add it, or sign out and use the email your home is listed under.</p>
-    <div className="acts"><button onClick={out}>Sign out</button></div><Link href="/">Back to the site</Link></main>;
+    <p>You are signed in as <b>{email}</b>, and this email isn’t on a home yet. If you own one, apply to join or see where your application is. If your home is listed under another email, sign out and use that one.</p>
+    <div className="acts"><Link className="btn" href="/join">Go to your application</Link><button className="ghost" onClick={out}>Sign out</button></div><Link href="/">Back to the site</Link></main>;
 }
 
 const Google = () => <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path fill="#4285F4" d="M17.6 9.2c0-.6 0-1.2-.2-1.7H9v3.3h4.8a4.1 4.1 0 0 1-1.8 2.7v2.2h2.9c1.7-1.6 2.7-3.9 2.7-6.5z" /><path fill="#34A853" d="M9 18c2.4 0 4.5-.8 6-2.3l-3-2.2a5.4 5.4 0 0 1-8-2.9H1v2.3A9 9 0 0 0 9 18z" /><path fill="#FBBC05" d="M4 10.7a5.4 5.4 0 0 1 0-3.4V5H1a9 9 0 0 0 0 8z" /><path fill="#EA4335" d="M9 3.6c1.3 0 2.5.5 3.4 1.3L15 2.3A9 9 0 0 0 1 5l3 2.3a5.4 5.4 0 0 1 5-3.7z" /></svg>;

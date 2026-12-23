@@ -14,6 +14,8 @@ export default defineConfig({
     env: {
       ASSETS: bindings.assets(),
       PHOTOS: bindings.r2({ name: 'cabo-direct-photos' }),
+      // Owners' documents. Keep this bucket private: no public address or custom domain.
+      PROOFS: bindings.r2({ name: 'cabo-direct-proofs' }),
       // Sends alerts. Needs a domain set up under Email Service in the Cloudflare dashboard.
       EMAIL: bindings.sendEmail(),
       // A deploy is refused until each of these has a value.
