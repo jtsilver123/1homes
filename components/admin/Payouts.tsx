@@ -6,10 +6,11 @@ import type { Booking } from '@/lib/types';
 import { Bank } from './Bank';
 import { CreditCard, useCredit } from './Credit';
 import { Empty, Pill, Sure, dates, day, hasFee, payState, sum, toRefund, type PayState, type ViewProps } from './shared';
+import { Yearly } from './Yearly';
 
 const WORD: Record<PayState, string> = { paid: 'Paid', soon: 'Upcoming', ready: 'Ready', bank: 'Waiting for bank', closed: 'Not going ahead' };
 
-export function Payouts({ home, me, mine, main, bookings, payouts, act, say, reload, edit }: ViewProps) {
+export function Payouts({ home, me, mine, main, bookings, payouts, channels, act, say, reload, edit }: ViewProps) {
   const rows = bookings.filter(b => b.card_paid > 0).map(b => ({ b, p: payouts.find(p => p.booking === b.id), state: payState(b, home, payouts), ours: ourFee({ total: b.card_paid, our_pct: b.our_pct }) })).reverse(), rank = (s: PayState) => ['ready', 'bank'].indexOf(s) < 0 ? 1 : 0;
   rows.sort((x, y) => rank(x.state) - rank(y.state) || (rank(x.state) ? 0 : x.b.checkin.localeCompare(y.b.checkin))); // what is waiting comes first, earliest on top
   const open = rows.filter(r => r.state !== 'paid' && r.state !== 'closed'), who = mine ? 'We send you' : 'We send the owner', fee = hasFee(home, rows.map(r => r.b));
@@ -42,5 +43,6 @@ export function Payouts({ home, me, mine, main, bookings, payouts, act, say, rel
       {Number(r.b.advisor_fee) > 0 && <p className="small">{r.b.advisor_paid ? `The ${usd(Number(r.b.advisor_fee))} commission to ${r.b.advisor?.name} is marked as paid.` : `${mine ? 'You pay' : 'The owner pays'} ${r.b.advisor?.name} a ${usd(Number(r.b.advisor_fee))} commission after the stay, out of this amount.`}</p>}
       <div className="line"><span>{status(r)}</span>{me.team && r.state === 'ready' && <Sure label={mine ? 'Pay out' : 'Pay owner'} say={`${mine ? 'Pay out' : 'Pay owner'} for ${r.b.name || 'this stay'}`} ask={`Send ${usd(r.b.card_paid - r.ours + Math.min(credit.left, r.ours))} to ${to}, less the card fee? That is the ${usd(r.b.card_paid)} paid${r.ours ? `, less our fee of ${usd(r.ours)}${Math.min(credit.left, r.ours) ? `, with ${usd(Math.min(credit.left, r.ours))} of it covered by credit` : ''}` : ''}.${cover(r.b) < Math.min(credit.left, r.ours) ? ' An earlier stay was going to use that credit, so its amount will change.' : ''} It cannot be taken back here.`} yes="Send it" no="Not yet" go={() => pay(r.b)} />}{me.team && toRefund(r.b) && <Sure label="I have refunded them" look="ghost" say={`I have refunded ${r.b.name || 'this guest'}`} ask={`Mark ${usd(r.b.card_paid)} as sent back? Refund it in Stripe first. This only keeps the record.`} yes="Yes, it is refunded" no="Not yet" go={() => act(() => store.update(r.b.id, { refunded_at: new Date().toISOString() }), 'Marked as refunded', () => store.update(r.b.id, { refunded_at: null }))} />}</div>
     </article>) : <Empty>No card payments yet. When a guest pays on this site, you will see it here with each fee.</Empty>}
+    <Yearly {...{ home, bookings, payouts, channels, say }} />
   </>;
 }

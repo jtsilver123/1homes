@@ -7,7 +7,7 @@ import { nights, today } from '@/lib/pricing';
 import { PROPERTIES, amenitiesOf, propertyOf } from '@/lib/properties';
 import { homeOf } from '@/lib/site';
 import { store } from '@/lib/store';
-import type { GuestStay, Settings, Trip } from '@/lib/types';
+import type { GuestStay, MyReview, Settings, Trip } from '@/lib/types';
 import { Demo, Footer, Header, Look, Note, Photo } from './Frame';
 
 const long = (d: string) => fmt(d, { weekday: 'long', month: 'long', day: 'numeric', ...(d.slice(0, 4) !== today().slice(0, 4) && { year: 'numeric' }) });
@@ -51,6 +51,7 @@ export function Stay({ id }: { id: string }) {
       <section className="hello"><div className="art"><Photo shot={h.photos.find(p => /terrace/i.test(p.name)) ?? h.photos[0]} alt="" eager /></div><div className="t"><h1 tabIndex={-1}>{title}</h1><p>{text}</p>{s.payable && <Pay id={id} due={due} waiting={back} reload={load} />}{sure && due > 0 && !s.payable && !past && s.direct && s.email && <a className="btn" href={`mailto:${s.email}?subject=${encodeURIComponent(`Paying for our stay, ${fmt(s.checkin)}`)}`}>Write to the owners</a>}{s.slug && ((closed || late) && s.direct && !s.gift ? <Link className="btn" href={`${page}/book`}>See other dates</Link> : past && s.share && !s.again && !s.gift && <Link className="btn" href={`${page}/book`}>Come back</Link>)}</div></section>
       {s.direct && !s.gift && !closed && !past && !late && s.status !== 'conflict' && <Steps s={s} due={due} here={here} />}
       {past && s.again && <section className="s-again"><div className="in"><h2>The same week, next year</h2><p>{long(s.again.in)} to {long(s.again.out)} is open. Ask for it now and it is held once the owners say yes.</p><Link className="btn" href={`${page}/book?in=${s.again.in}&out=${s.again.out}&guests=${s.guests}`}>See dates and price</Link></div></section>}
+      {sure && s.today >= s.checkout && <Words id={id} home={h.name} />}
       <div className="in cols">
         <section><h2>Your stay</h2><dl>
           <Row t="Arrive">{long(s.checkin)}</Row><Row t="Leave">{long(s.checkout)}, {n} {n === 1 ? 'night' : 'nights'}</Row>
@@ -89,6 +90,26 @@ function About({ id, s, reload }: { id: string; s: GuestStay; reload(): Promise<
       <button className="btn" disabled={busy}>{busy ? 'Sending…' : 'Tell the owners'}</button><p className="err" role="alert">{error}</p></form>
       : <div role="status"><p>{told ? 'The owners have this. They will email you if anything cannot be done.' : 'Nothing to add for now.'}</p><dl><Row t="You land">{s.trip.arriving}</Row><Row t="Celebrating">{s.trip.occasion}</Row><Row t="You asked for">{s.trip.wishes}</Row></dl><button className="link" onClick={() => setOpen(true)}>{told ? 'Change this' : 'Add something'}</button></div>}
   </section>;
+}
+
+/** After they leave: a few words for the home's page, or the ones they wrote. */
+function Words({ id, home }: { id: string; home: string }) {
+  const [r, setR] = useState<MyReview | null>(null), [sure, setSure] = useState(false), [gone, setGone] = useState(false), [busy, setBusy] = useState(false), [error, setError] = useState(''), [mine, setMine] = useState('');
+  const load = useCallback(async () => setR(await store.myReview(id)), [id]);
+  useEffect(() => { load().catch(() => {}); setMine(new URLSearchParams(location.search).get('mine') ?? (store.demo ? id : '')); }, [load, id]);
+  const run = async (f: () => Promise<void>) => { setBusy(true); setError(''); try { await f(); await load(); setSure(false); } catch (e) { setError(errorText(e)); } setBusy(false); };
+  const save = (e: FormEvent<HTMLFormElement>) => { e.preventDefault(); const d = new FormData(e.currentTarget); run(async () => { await store.leaveReview(id, String(d.get('first')), String(d.get('words'))); setGone(false); }); };
+  if (!r) return null;
+  return <section className="s-said"><div className="in">
+    {r.removed ? <><h2>What you wrote</h2><blockquote>{r.words}</blockquote><p>Our team took this down, so other guests do not see it. The reason: {r.removed}</p></>
+      : r.words ? <div role="status"><h2>Thank you, {r.first}</h2><blockquote>{r.words}</blockquote><p>This is on the page for {home}, with your first name and the month you stayed.</p>{r.reply && <div className="back"><b>From the owners</b><p>{r.reply}</p></div>}
+        {!mine ? <p className="small">To take it down, open the link in the email we sent you when you wrote it.</p> : sure ? <p className="s-ask">Take your words down? <button className="link" autoFocus disabled={busy} onClick={() => run(async () => { await store.dropReview(mine); setGone(true); })}>Yes, take them down</button> <button className="link" disabled={busy} onClick={() => setSure(false)}>Keep them</button></p> : <button className="link" onClick={() => setSure(true)}>Take it down</button>}</div>
+      : <><h2>How was your stay?</h2>{gone && <p role="status">Your words are down.</p>}<p>A few honest words help the next guest decide.</p><form onSubmit={save}>
+        <label>Your first name<input name="first" required maxLength={40} defaultValue={r.first} autoComplete="given-name" /></label>
+        <label>What would you tell a friend?<textarea name="words" rows={5} required minLength={10} maxLength={1500} /></label>
+        <p className="small">Everyone who visits the page for {home} can read your words, your first name and the month you stayed. Nothing else about you is shown.</p>
+        <button className="btn" disabled={busy}>{busy ? 'Sending…' : 'Share my words'}</button></form></>}
+    <p className="err" role="alert">{error}</p></div></section>;
 }
 
 /** An all-day calendar entry, made in the browser. */

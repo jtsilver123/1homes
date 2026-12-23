@@ -3,14 +3,14 @@ import { add, overlaps, quote, today, yearOf } from '../pricing.ts';
 import { fmt } from '../format.ts';
 import { ourFee } from '../money.ts';
 import { SAMPLE, homeOf } from '../site.ts';
-import type { Application, Gift, Guide, Helper, Letter, Invite, Booking, Channel, Credit, Done, HomeRow, Owner, Payout, SiteData, Status, Task } from '../types.ts';
+import type { Application, Check, Cost, Gift, Review, Guide, Helper, Letter, Invite, Booking, Channel, Credit, Done, HomeRow, Owner, Payout, SiteData, Status, Task } from '../types.ts';
 import { EMPTY_GUIDE, invited } from '../invite.ts';
 import type { Connected } from '../assistants.ts';
 import type { Store } from './index.ts';
 
 /** Writing to guests and booking the cleaner start as the owner's jobs, as in the database. */
 const OWNERS = /^(send|book|thank)/i, HELPER = 'cleaner@example.com';
-interface Data { helpers: Helper[]; letters: (Letter & { booking: string })[]; assistants?: Connected[]; homes: HomeRow[]; owners: Owner[]; payouts: Payout[]; applications: Application[]; guides: Record<string, Guide>; invites: Invite[]; channels: Channel[]; bookings: Booking[]; tasks: Task[]; done: Done[]; hushed: { home: string; key: string; until: string }[]; credits: Credit[]; terms: number | null }
+interface Data { checks: Check[]; reviews: Review[]; costs: Cost[]; helpers: Helper[]; letters: (Letter & { booking: string })[]; assistants?: Connected[]; homes: HomeRow[]; owners: Owner[]; payouts: Payout[]; applications: Application[]; guides: Record<string, Guide>; invites: Invite[]; channels: Channel[]; bookings: Booking[]; tasks: Task[]; done: Done[]; hushed: { home: string; key: string; until: string }[]; credits: Credit[]; terms: number | null }
 const KEY = 'homes-demo-8';
 let mem: Data | undefined;
 
@@ -23,6 +23,19 @@ export const looking = () => { if (!as) { try { as = localStorage.getItem(AS) ??
 export const look = (who: string) => { as = who; try { localStorage.setItem(AS, who); } catch {} if (typeof window !== 'undefined') dispatchEvent(new Event(AS)); };
 const uid = () => crypto.randomUUID?.() ?? 'x' + Math.random().toString(36).slice(2) + Date.now();
 const taken = (s: Status) => s === 'hold' || s === 'confirmed' || s === 'blocked';
+
+/** Made-up photos of a visit, reviews and costs. The words say so. */
+function extras(): Pick<Data, 'checks' | 'reviews' | 'costs'> {
+  const ago = (n: number) => add(today(), -n), at = (n: number) => `${ago(n)}T18:00:00.000Z`, year = today().slice(0, 4);
+  return {
+    checks: [{ id: 'ck1', home: 'h1', by: HELPER, me: false, note: 'Sample: all fine after the last guests. The terrace plants are watered.', wrong: false, at: at(4), settled: false, photos: ['/home/living.webp', '/home/terrace.webp', '/home/kitchen.webp'] }],
+    reviews: [
+      { id: 'rv1', booking: 'past1', home: 'h1', first: 'Sample guest', stayed: ago(70), words: 'This is a sample review. A real one is written by a guest who booked here and has stayed.', reply: 'And this is where the owner can answer.', created_at: at(60), reported_at: null, reported_why: '', removed_at: null, removed_why: '' },
+      { id: 'rv2', booking: 'past2', home: 'h1', first: 'Another sample', stayed: ago(130), words: 'Also a sample. We show the first name, the month and the guest’s own words, and nothing else about them.', reply: '', created_at: at(120), reported_at: null, reported_why: '', removed_at: null, removed_why: '' },
+    ],
+    costs: [{ id: 'co1', home: 'h1', paid_on: `${year}-01-01`, kind: 'Building fees', what: 'Sample: January', amount: 900 }, { id: 'co2', home: 'h1', paid_on: ago(4) < `${year}-01-01` ? `${year}-01-01` : ago(4), kind: 'Cleaning', what: 'Sample', amount: 180 }],
+  };
+}
 
 function seed(): Data {
   const S = { ...structuredClone(SAMPLE), payOnline: true, advisorPct: 10 }, day = (n: number) => add(today(), n);
@@ -55,7 +68,7 @@ function seed(): Data {
   const tasks = ['h1', 'h2'].flatMap(at => jobs.map(([name, anchor, days], i): Task => ({ id: (at === 'h1' ? 't' : 'u') + i, home: at, name, anchor, days, sort: i, helper: !OWNERS.test(name) })));
   const sent = (x: Booking, name: string, agency: string): Booking => ({ ...x, advisor: { name, agency }, advisor_fee: Math.round((x.total - S.cleaningFee) * 10) / 100 });
   const here = b('confirmed', -3, 5, 'Airbnb guest', 'c0', true);
-  return { homes, owners: [{ home: 'h1', email: 'you@example.com', main: true }, { home: 'h1', email: 'partner@example.com', main: false }, { home: 'h2', email: 'second@example.com', main: true }], helpers: [{ home: 'h1', email: HELPER }], letters: [], payouts: [], applications: [], invites: [], hushed: [], terms: 1000, credits: [{ id: 'cr1', home: 'h1', amount: 1000, name: 'Sample owner', booking: null, earned_at: new Date().toISOString(), created_at: new Date().toISOString() }],
+  return { homes, owners: [{ home: 'h1', email: 'you@example.com', main: true }, { home: 'h1', email: 'partner@example.com', main: false }, { home: 'h2', email: 'second@example.com', main: true }], helpers: [{ home: 'h1', email: HELPER }], ...extras(), letters: [], payouts: [], applications: [], invites: [], hushed: [], terms: 1000, credits: [{ id: 'cr1', home: 'h1', amount: 1000, name: 'Sample owner', booking: null, earned_at: new Date().toISOString(), created_at: new Date().toISOString() }],
     guides: { h1: { address: 'Sample address, Médano Beach, Cabo San Lucas', entry: 'Sample: ask for the owners’ guest at the front desk. They have your names and a key.', wifi: 'Network: sample. Password: sample.', help: 'Sample name, +52 000 000 0000, any hour', tips: 'Coffee is in the drawer under the machine.\nThe terrace is best just before sunset.\nWater taxis leave from the beach in front.' } }, channels, tasks, done: ['t0', 't1', 't2', 't3'].map(task => ({ booking: here.id, task })), bookings: [
     here, b('confirmed', -10, 6, 'Maya Lindqvist', null, true), b('confirmed', 4, 3, 'Airbnb guest', 'dc0', true, '', 'h2'), b('request', 20, 4, 'Jo Marsh', null, false, 'Is there parking?', 'h2'),
     b('confirmed', 2, 5, 'Vrbo guest', 'c1', true),
@@ -69,7 +82,7 @@ function seed(): Data {
 const load = (): Data => {
   if (!mem) { try { mem = JSON.parse(localStorage.getItem(KEY) ?? 'null') ?? undefined; } catch {} }
   if (!mem) { mem = seed(); save(); }
-  mem.credits ??= []; mem.terms ??= null; mem.helpers ??= [{ home: 'h1', email: HELPER }]; mem.letters ??= []; for (const t of mem.tasks) t.helper ??= !OWNERS.test(t.name); // a preview saved before these existed
+  mem.credits ??= []; mem.terms ??= null; mem.helpers ??= [{ home: 'h1', email: HELPER }]; mem.letters ??= []; if (!mem.checks) Object.assign(mem, extras()); for (const t of mem.tasks) t.helper ??= !OWNERS.test(t.name); // a preview saved before these existed
   return mem;
 };
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(mem)); } catch {} };
@@ -80,7 +93,10 @@ const clash = (b: Booking) => {
   if (taken(b.status) && overlaps(b.checkin, b.checkout, others)) throw new Error('Some of those nights are already taken. Please choose other dates.');
 };
 
-const open = (h: HomeRow): SiteData => structuredClone({ id: h.id, slug: h.slug, settings: h.data, blocks: load().bookings.filter(b => b.home === h.id && taken(b.status) && !over(b)).map(b => ({ start: b.checkin, end: b.checkout })) });
+const open = (h: HomeRow): SiteData => structuredClone({ id: h.id, slug: h.slug, settings: h.data, blocks: load().bookings.filter(b => b.home === h.id && taken(b.status) && !over(b)).map(b => ({ start: b.checkin, end: b.checkout })),
+  reviews: load().reviews.filter(r => r.home === h.id && !r.removed_at).sort((a, b) => a.stayed < b.stayed ? 1 : -1).slice(0, 30).map(r => ({ first: r.first, month: r.stayed.slice(0, 7), words: r.words, reply: r.reply })) });
+const small = async (file: File, size: number) => { const b = await shrink(file, size); return new Promise<string>(ok => { const r = new FileReader(); r.onload = () => ok(String(r.result)); r.readAsDataURL(b); }); };
+const review = (id: string) => { const r = load().reviews.find(r => r.id === id && !r.removed_at); if (!r) throw new Error('That review is no longer here.'); return r; };
 
 export const demoStore: Store = {
   demo: true,
@@ -175,10 +191,41 @@ export const demoStore: Store = {
       stays: d.bookings.filter(b => at.includes(b.home) && b.checkout >= add(now, -14) && b.checkin <= add(now, 90) && (b.status === 'confirmed' || (b.status === 'blocked' && b.name === 'Owner stay'))).map(b => ({ id: b.id, home: b.home, checkin: b.checkin, checkout: b.checkout, guests: b.status === 'confirmed' ? b.guests : null, owners: b.status === 'blocked' })).sort((a, b) => a.checkin < b.checkin ? -1 : 1) });
   },
   async helperTick(booking, task, on) { await this.tick(booking, task, on); },
+  async sendCheck(home, { files, note, wrong }, step) {
+    if (wrong && !note.trim()) throw new Error('Please say what is wrong.');
+    if (!files.length && !note.trim()) throw new Error('Please add a photo or a note first.');
+    const photos: string[] = []; for (const f of files) { photos.push(await small(f, 700)); step?.(photos.length); }
+    const who = looking() === 'helper' ? HELPER : YOU; load().checks.unshift({ id: uid(), home, by: who, me: false, note: note.trim(), wrong, at: new Date().toISOString(), settled: false, photos }); save();
+  },
+  async checks(home) { return structuredClone(load().checks.filter(c => c.home === home).map(c => ({ ...c, me: c.by === YOU })).sort((a, b) => a.at < b.at ? 1 : -1)); },
+  async myChecks() { return structuredClone(load().checks.filter(c => c.by === HELPER && c.at > add(today(), -30)).map(c => ({ ...c, me: true })).sort((a, b) => a.at < b.at ? 1 : -1)); },
+  async checkPhoto(id) { return id; }, // here a photo's id is the photo
+  async settleCheck(id, on) { load().checks.find(c => c.id === id)!.settled = on; save(); },
+  async dropCheck(id) { const d = load(); d.checks = d.checks.filter(c => c.id !== id); save(); },
+  async myReview(key) {
+    const d = load(), b = d.bookings.find(b => b.guest_key === key), r = b && d.reviews.find(r => r.booking === b.id);
+    if (r) return { first: r.first, words: r.words, reply: r.reply, removed: r.removed_why };
+    return b && b.status === 'confirmed' && !b.channel && !b.typed && !b.gift?.from && !b.advisor?.name && b.checkout <= today() && b.checkout >= add(today(), -365) ? { first: b.name.split(' ')[0], words: '', reply: '', removed: '' } : null;
+  },
+  async leaveReview(key, first, words) {
+    const mine = await this.myReview(key), b = load().bookings.find(b => b.guest_key === key);
+    if (!mine || !b || mine.words) throw new Error('You have already written about this stay, or it cannot be reviewed.');
+    if (!first.trim()) throw new Error('Please add your first name.');
+    if (words.trim().length < 10) throw new Error('Please write a sentence or two, up to 1,500 letters.');
+    load().reviews.unshift({ id: uid(), booking: b.id, home: b.home, first: first.trim(), stayed: b.checkin, words: words.trim(), reply: '', created_at: new Date().toISOString(), reported_at: null, reported_why: '', removed_at: null, removed_why: '' }); save();
+  },
+  async dropReview(key) { const d = load(), b = d.bookings.find(b => b.guest_key === key); d.reviews = d.reviews.filter(r => r.booking !== b?.id || r.removed_at); save(); },
+  async reviews(home) { return structuredClone(load().reviews.filter(r => !home || r.home === home).sort((a, b) => a.created_at < b.created_at ? 1 : -1)); },
+  async replyReview(id, reply) { review(id).reply = reply.trim(); save(); },
+  async reportReview(id, why) { if (!why.trim()) throw new Error('Please tell us what is wrong with it.'); Object.assign(review(id), { reported_at: new Date().toISOString(), reported_why: why.trim() }); save(); },
+  async judgeReview(id, remove, why = '') { if (remove && !why.trim()) throw new Error('Please say which rule it breaks. The owner and the guest can see this.'); Object.assign(load().reviews.find(r => r.id === id)!, { reported_at: null, reported_why: '', removed_at: remove ? new Date().toISOString() : null, removed_why: remove ? why.trim() : '' }); save(); },
+  async costs(home) { return structuredClone(load().costs.filter(c => c.home === home).sort((a, b) => a.paid_on < b.paid_on ? 1 : -1)); },
+  async addCost(c) { load().costs.unshift({ ...c, id: uid() }); save(); },
+  async removeCost(id) { const d = load(); d.costs = d.costs.filter(c => c.id !== id); save(); },
   async list(home) { const old = add(today(), -14), year = yearOf(today()); return structuredClone(load().bookings.filter(b => home ? b.home === home : b.checkin >= year || b.checkout >= old || b.card_paid > 0)); },
   async update(id, p, was) { const d = load(), i = d.bookings.findIndex(b => b.id === id); if (was && d.bookings[i].status !== was) throw new Error('This was already answered. Here is how it stands now.'); const n = { ...d.bookings[i], ...p }; clash(n); d.bookings[i] = n; save(); },
   async scheduleLink(home, fresh) { return `sample-${home}${fresh ? '-new' : ''}`; },
-  async insert(b) { const n: Booking = { id: uid(), message: '', card_paid: 0, sent: true, our_pct: 0, created_at: new Date().toISOString(), guest_key: uid(), trip: {}, ...b }; clash(n); load().bookings.push(n); save(); return n.id; },
+  async insert(b) { const n: Booking = { id: uid(), message: '', card_paid: 0, sent: true, typed: true, our_pct: 0, created_at: new Date().toISOString(), guest_key: uid(), trip: {}, ...b }; clash(n); load().bookings.push(n); save(); return n.id; },
   async channels(home) { return structuredClone(load().channels.filter(x => !home || x.home === home)); },
   async updateChannel(id, p) { Object.assign(load().channels.find(c => c.id === id)!, p); save(); },
   async addChannel(home, name) {
@@ -230,7 +277,6 @@ export const demoStore: Store = {
   async bankSession() { throw new Error('Bank setup starts once Stripe is connected.'); },
   async bankReady(home) { return load().homes.find(h => h.id === home)!.payouts_on; },
   async uploadPhoto(_, file) { // small, so a few fit in this browser's storage
-    const b = await shrink(file, 900);
-    return new Promise(ok => { const r = new FileReader(); r.onload = () => ok(String(r.result)); r.readAsDataURL(b); });
+    return small(file, 900);
   },
 };

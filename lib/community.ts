@@ -51,13 +51,21 @@ export interface Message { id: string; body: string; at: string; mine: boolean; 
 /** `starts` is Cabo time, e.g. 2027-01-05T18:00:00. */
 export interface EventInput { title: string; starts: string; place: string; details: string; most: number | null }
 export interface CaboEvent extends EventInput { id: string; cancelled: boolean; host: Who | null; by: string; me: boolean; mine: boolean; count: number; coming: number; going: (Who & { people: number })[] }
-export interface Report { id: string; message: string | null; event: string | null; reason: string; at: string; text: string; profile: string; name: string; by: string; held: boolean; reporter: string | null }
+export interface Report { id: string; message: string | null; event: string | null; local: string | null; reason: string; at: string; text: string; profile: string; name: string; by: string; held: boolean; reporter: string | null }
 /** What Superadmins see. A private profile shows its name, homes and state only, so the rest is null. Trips, friends and units never appear. */
 export interface Monitor {
   reports: Report[];
   members: { id: string; name: string; homes: string[]; state: 'public' | 'private' | 'paused'; joined: string | null; last: string | null; posts: number | null }[];
   log: { id: string; by: string; action: string; about: string; copy: string; at: string }[];
 }
+/** The kinds of local help, in the order the page shows them. Must match the check on `locals` in the database. */
+export const WORK = { clean: 'Cleaning', repair: 'Repairs', chef: 'Chef', driver: 'Driver', other: 'Something else' } as const;
+export type Work = keyof typeof WORK;
+export interface LocalInput { work: Work; name: string; phone: string; site: string; words: string }
+/** Someone an owner here recommends. `uses`: how many others say they use them too. `used`: this person does. */
+export interface LocalHelp extends LocalInput { id: string; who: Who | null; by: string; mine: boolean; uses: number; used: boolean }
+/** What a member can report. */
+export type Reported = { message: string } | { event: string } | { local: string };
 export interface FeedItem { id: string; kind: 'message' | 'event'; room: string | null; room_name: string; text: string; at: string; starts: string | null; profile: string; name: string; by: string; held: boolean }
 export interface FeedFilter { room?: string; profile?: string; words?: string; events?: boolean; before?: string }
 /** Everything but the messages. `reports` is how many are waiting, and 0 for anyone but a Superadmin. */

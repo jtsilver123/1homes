@@ -27,6 +27,6 @@ export const cancelled = (b: Stay, home: string, page = '') =>
 
 /** A thank-you after a stay booked direct, for the owner to send in their own words. */
 export const thanks = (b: Stay, home: string, page: string) =>
-  `Hi ${(b.name ?? '').split(' ')[0]},\n\nThank you for staying at ${home}. It was a pleasure to have you.\n\nYou can use your private page to book again or tell a friend about the home:\n${page}\n\nWe hope to see you again.`;
+  `Hi ${(b.name ?? '').split(' ')[0]},\n\nThank you for staying at ${home}. It was a pleasure to have you.\n\n${!b.typed && !b.channel && !b.gift?.from && !b.advisor?.name ? 'If you have a minute, a few words about your stay would help other guests. You can write them on your private page, and book again or tell a friend there too:' : 'You can use your private page to book again or tell a friend about the home:'}\n${page}\n\nWe hope to see you again.`;
 /** What a guest who stayed sends a friend. */
 export const inviteText = (i: { name: string; sender: string; home: string; link: string }) => `Hi ${i.name}, we stayed at ${i.home} in Cabo and thought of you. Have a look:\n\n${i.link}\n\n${i.sender}`;

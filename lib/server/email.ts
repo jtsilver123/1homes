@@ -67,6 +67,17 @@ export async function confirmed(id: string) {
   await mailer.send({ to: b.email, subject: confirmedSubject(home.name), text: confirmation(b, home.name, home.arrival, stayUrl(b.guest_key), !!settings.payOnline, settings.taxRate > 0), replyTo: settings.contactEmail });
 }
 
+/** Photos or a note about the home, for its owners. The photos stay in the admin. An owner who writes that all is well is not emailed their own words. */
+export async function checked(id: string) {
+  await quietly('Home check', async () => {
+    const [c] = await db<{ home: string; email: string; note: string; wrong: boolean; check_photos: { id: string }[] }[]>(`checks?id=eq.${id}&select=home,email,note,wrong,check_photos(id)&check_photos.ready=is.true`, 'GET') ?? [];
+    if (!c) return;
+    if (!c.wrong && (await db<string[]>('rpc/owner_emails', 'POST', { p_home: c.home }))?.some(e => e.toLowerCase() === c.email.toLowerCase())) return;
+    const n = c.check_photos.length, pics = n ? `${n} ${n === 1 ? 'photo' : 'photos'}` : '';
+    await owners(c.home, c.wrong ? 'something needs a look' : 'your home was checked', `${c.email} ${c.wrong ? 'says something is wrong at the home' : 'checked the home and did not flag a problem'}.${c.note ? `\n\n“${c.note}”` : ''}\n\n${pics ? `Sign in to see ${pics}:` : 'Sign in to see it:'}`);
+  });
+}
+
 const done = (table: string, id: string) => db(`${table}?id=eq.${id}`, 'PATCH', { alerted_at: new Date().toISOString() });
 
 /** Stripe can report one payment several times; alerted_at keeps it to one email. */
@@ -139,6 +150,17 @@ export async function applied(a: Partial<Application>) {
   await quietly('Owner application', async () => {
     const to = await db<string[]>('rpc/team_emails', 'POST', {});
     if (to?.length) await mailer.send({ to, replyTo: a.email, subject: `An owner would like to join: ${a.name}`, text: `${a.name} (${a.email}) would like to ${{ rent: 'list a home', community: 'join the community', both: 'list a home and join the community' }[a.wants!]}.\nWhere: ${a.place || 'not given'}${a.note ? `\n\n“${a.note}”` : ''}\n\n${admin()}` });
+  });
+}
+
+/** A guest wrote about their stay. The guest alone gets the link that takes it down, since owners can open the stay page too. */
+export async function reviewed(id: string, first: string, words: string, key: string) {
+  await quietly('Review', async () => {
+    const b = await booking(id);
+    if (!b) return;
+    await quietly('Owner', () => owners(b.home, `${first} wrote about their stay`, `“${words}”\n\n${first} stayed ${dates(b)}. This is on your page now. To answer it, sign in, choose Stays, then What guests said:`));
+    const { settings, home } = await site(b.home);
+    if (b.email) await mailer.send({ to: b.email, subject: `Thank you for writing about ${home.name}`, text: `Hello,\n\nYour words are on the home’s page now:\n\n“${words}”\n\nTo take them down, or if you did not write this, open this link. It is only for you, so please do not share it:\n${stayUrl(b.guest_key)}?mine=${key}`, ...(settings.contactEmail && { replyTo: settings.contactEmail }) });
   });
 }
 

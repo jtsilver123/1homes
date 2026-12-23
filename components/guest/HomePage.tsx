@@ -11,6 +11,7 @@ import { keepStay } from './Browse';
 import { FloorPlan } from './FloorPlan';
 import { Page, Photo, Title } from './Frame';
 import { bookFor, caboOf, linksFor, pageOf, placeOf, type PageId } from './pages';
+import { Reviews } from './Reviews';
 import { Rooms } from './Rooms';
 import { SiteDataProvider, fromRate } from './SiteData';
 
@@ -65,7 +66,8 @@ export function HomePage({ site, sites, page }: { site: SiteData; sites: SiteDat
           <Door to={to('rooms')} name="The rooms" text={own.length ? `${own.length} photos` : h.beds} shot={find(/king|bed/i)} />
           <Door to={to('building')} name="Pools and building" text="What you can use" shot={view} />
           <Door to={cabo} name="Cabo" text="What to do, and when to come" shot={{ id: 'arch', name: 'The arch', text: '', src: '/cabo/arch.webp' }} />
-        </section></>}
+        </section>
+        <Reviews list={site.reviews} /></>}
     </Page>
   </SiteDataProvider>;
 }

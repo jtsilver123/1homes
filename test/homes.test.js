@@ -90,7 +90,7 @@ test('guests see live homes only, and no fees or guests', async () => {
   await as('authenticated', us, `update homes set status = 'draft' where id = $1`, [second]);
   const sites = (await as('anon', null, 'select get_sites() s'))[0].s;
   assert.deepEqual(sites.map(s => s.id), [first]);
-  assert.deepEqual(Object.keys(sites[0]).sort(), ['blocks', 'id', 'settings', 'slug']);
+  assert.deepEqual(Object.keys(sites[0]).sort(), ['blocks', 'id', 'reviews', 'settings', 'slug']);
   assert.doesNotMatch(JSON.stringify(sites), /Guest"|pct|stripe/);
   assert.equal((await as('anon', null, `select get_site('second') s`))[0].s, null);
   await assert.rejects(as('service_role', null, `select request_stay($1, $2, $3, 2, 'G', 'g@x.com')`, [second, D(50), D(55)]), /not open for booking/);

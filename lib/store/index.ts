@@ -1,5 +1,5 @@
 // One data interface for the site and admin: Supabase when connected, this browser when not.
-import type { Application, Board, Booking, BookingInput, Channel, Credit, ChannelInput, Done, GuestStay, Guide, Helper, HomePatch, HomeRow, Invite, InviteInput, Letter, Me, OpenInvite, Owner, Payout, SiteData, StayRequest, Status, StayResult, SyncResult, Task, Trip } from '../types.ts';
+import type { Application, Board, Booking, BookingInput, Channel, Check, Cost, Credit, ChannelInput, Done, GuestStay, Guide, Helper, HomePatch, HomeRow, Invite, InviteInput, Letter, Me, MyReview, OpenInvite, Owner, Payout, Review, SiteData, StayRequest, Status, StayResult, SyncResult, Task, Trip } from '../types.ts';
 import type { Connected, Knock, Made, Said } from '../assistants.ts';
 import { demoStore } from './demo.ts';
 import { remoteStore } from './remote.ts';
@@ -60,6 +60,34 @@ export interface Store {
   /** The signed-in helper's own jobs and dates. */
   board(): Promise<Board>;
   helperTick(booking: string, task: string, on: boolean): Promise<void>;
+  /** Photos and a note for a home's owners. Asked by a helper or an owner; owners are emailed. `step` hears how many photos have gone. */
+  sendCheck(home: string, c: { files: File[]; note: string; wrong: boolean }, step?: (sent: number) => void): Promise<void>;
+  /** Newest first. For the people who run the home. */
+  checks(home: string): Promise<Check[]>;
+  /** What the signed-in helper sent in the last 30 days. */
+  myChecks(): Promise<Check[]>;
+  /** An address an <img> can show. Private, so it is fetched as the signed-in person. */
+  checkPhoto(id: string): Promise<string>;
+  /** An owner has dealt with what was wrong, or not after all. */
+  settleCheck(id: string, on: boolean): Promise<void>;
+  dropCheck(id: string): Promise<void>;
+  /** The guest's own, by their stay's key. null when there is nothing they can write. */
+  myReview(key: string): Promise<MyReview | null>;
+  leaveReview(key: string, first: string, words: string): Promise<void>;
+  /** The guest takes theirs down. */
+  dropReview(key: string): Promise<void>;
+  /** Newest first. */
+  reviews(home?: string): Promise<Review[]>;
+  /** An empty reply takes it away. */
+  replyReview(id: string, reply: string): Promise<void>;
+  /** Asks us to look at one that breaks the rules. */
+  reportReview(id: string, why: string): Promise<void>;
+  /** Us only. Takes one down with a reason, or keeps it and closes the report. */
+  judgeReview(id: string, remove: boolean, why?: string): Promise<void>;
+  /** Newest first. */
+  costs(home: string): Promise<Cost[]>;
+  addCost(c: Omit<Cost, 'id'>): Promise<void>;
+  removeCost(id: string): Promise<void>;
   list(home?: string): Promise<Booking[]>;
   /** `was`: only if it still stands this way, so two people cannot answer one request. */
   update(id: string, p: Partial<BookingInput>, was?: Status): Promise<void>;

@@ -1,12 +1,12 @@
 import { Applications } from './Applications';
 import { CreditTerms } from './Credit';
-import { useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import { fmt, usd } from '@/lib/format';
 import { ourFee } from '@/lib/money';
 import { today } from '@/lib/pricing';
 import { homeOf, slugOf } from '@/lib/site';
 import { store } from '@/lib/store';
-import type { HomeRow, Me, Owner } from '@/lib/types';
+import type { HomeRow, Me, Owner, Review } from '@/lib/types';
 import { missing, steps } from './Ready';
 import { PROPERTIES } from '@/lib/properties';
 import { Empty, HOME_STATUS, Pill, toRefund, clashesOf, dates, dueCount, payState, pickHome, saveData, requestsOf, sourceOf, sum, type Data, type Tab, type ViewProps } from './shared';
@@ -16,7 +16,8 @@ const s = (n: number, w: string) => `${n} ${w}${n === 1 ? '' : 's'}`;
 
 /** The team's first page: what needs doing anywhere, then every home. */
 export function Homes({ homes, owners, act, open, reports, monitor, answered, ...all }: Props) {
-  const now = today();
+  const now = today(), [flagged, setFlagged] = useState<Review[]>([]);
+  useEffect(() => { store.reviews().then(l => setFlagged(l.filter(r => r.reported_at && !r.removed_at)), () => {}); }, [all.bookings]);
   const rows = homes.map(h => {
     const d = pickHome(all, h.id), sold = d.bookings.filter(b => b.status === 'confirmed');
     const paid = d.bookings.filter(b => b.card_paid > 0).map(b => ({ b, state: payState(b, h, d.payouts) }));
@@ -28,6 +29,7 @@ export function Homes({ homes, owners, act, open, reports, monitor, answered, ..
     return [
       ...r.clashes.map(b => item(b.id, 'bad', 'Double booked', `${b.name || 'Guest'} from ${sourceOf(b, d.channels)}, ${dates(b)}`, 'Bookings')),
       ...r.back.map(b => item(b.id, 'bad', 'Refund', `${b.name || 'A guest'} paid ${usd(b.card_paid)} and the stay was cancelled`, 'Payouts')),
+      ...flagged.filter(x => x.home === h.id).map(x => item(x.id, 'warm', 'Review', `The owner reported what ${x.first} wrote`, 'Bookings')),
       ...r.requests.map(b => item(b.id, 'warm', 'Request', `${b.name}, ${dates(b)}, ${usd(b.total)}`, 'Bookings')),
       ...r.broken.map(c => item(c.id, 'bad', 'Calendar problem', `${c.name} could not be read`, 'Channels')),
       ...r.pay.length ? [item('pay', 'good', 'Pay owner', `${s(r.pay.length, 'stay')} ready to pay out`, 'Payouts')] : [],

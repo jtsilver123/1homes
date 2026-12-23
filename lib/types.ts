@@ -29,7 +29,9 @@ export interface Settings {
 }
 export interface Block { start: string; end: string }
 /** A home as any visitor may see it. */
-export interface SiteData { id: string; slug: string; settings: Settings; blocks: Block[] }
+export interface SiteData { id: string; slug: string; settings: Settings; blocks: Block[]; reviews: GuestWords[] }
+/** What a guest said, as everyone sees it. `month` is 2026-03. */
+export interface GuestWords { first: string; month: string; words: string; reply: string }
 
 export type Status = 'request' | 'hold' | 'confirmed' | 'blocked' | 'declined' | 'cancelled' | 'expired' | 'conflict';
 export interface Booking {
@@ -40,6 +42,8 @@ export interface Booking {
   guest_key: string; trip: Partial<Trip>; invite?: string | null; withdrawn?: boolean;
   /** The owner brought this guest, so we take no fee. Only the database sets it. */
   sent?: boolean;
+  /** Typed in by an owner or read from a booking site, so no guest here can review it. Only the database sets it. */
+  typed?: boolean;
   /** Dates kept for one invited guest until `hold_until`. */
   held?: boolean; hold_until?: string | null;
   /** Given by the owners, with nothing to pay. */
@@ -66,7 +70,7 @@ export interface InviteInput { kind: 'guest' | 'owner'; home: string; sender: st
 export interface Invite extends InviteInput { key: string; credit?: number | null; from_stay?: string | null; opened_at: string | null; used_at: string | null; created_at: string }
 /** An invitation as the person invited sees it. */
 export interface OpenInvite { kind: 'guest' | 'owner'; sender: string; name: string; note: string; checkin: string | null; checkout: string | null; rate?: number | null; slug: string; home: { name: string; photo?: string } | null; /** The last day these dates are kept for them. */ held: string | null }
-export type BookingInput = Omit<Booking, 'sent' | 'refunded_at' | 'guest_key' | 'trip' | 'invite' | 'id' | 'uid' | 'message' | 'our_pct' | 'card_paid' | 'created_at' | 'alerted_at'> & { refunded_at?: string | null };
+export type BookingInput = Omit<Booking, 'typed' | 'sent' | 'refunded_at' | 'guest_key' | 'trip' | 'invite' | 'id' | 'uid' | 'message' | 'our_pct' | 'card_paid' | 'created_at' | 'alerted_at'> & { refunded_at?: string | null };
 
 export type HomeStatus = 'draft' | 'live' | 'paused';
 /** A home as the people who run it see it. Owners cannot change the slug, status, fees or Stripe fields. */
@@ -99,6 +103,14 @@ export interface Done { booking: string; task: string }
 export interface Helper { home: string; email: string }
 /** A helper's own page. `owners`: the owners are staying, so there are no jobs. */
 export interface Board { today: string; homes: { id: string; name: string }[]; tasks: Task[]; done: Done[]; stays: { id: string; home: string; checkin: string; checkout: string; guests: number | null; owners: boolean }[] }
+/** Photos and a note that show how a home is. `photos` are ids for `checkPhoto`. `me`: sent by the person looking. */
+export interface Check { id: string; home: string; by: string; me: boolean; note: string; wrong: boolean; at: string; settled: boolean; photos: string[] }
+/** A guest's words, as the people who run the home see them. Removed ones stay here with our reason. */
+export interface Review { id: string; booking: string; home: string; first: string; stayed: string; words: string; reply: string; created_at: string; reported_at: string | null; reported_why: string; removed_at: string | null; removed_why: string }
+/** The guest's own review on their stay page. `words` is empty until they write one. `removed` is our reason, or empty. */
+export interface MyReview { first: string; words: string; reply: string; removed: string }
+/** Something the home cost, typed in by its owners. */
+export interface Cost { id: string; home: string; paid_on: string; kind: string; what: string; amount: number }
 /** A reply an owner sent a guest from here. */
 export interface Letter { id: string; body: string; sent_at: string }
 

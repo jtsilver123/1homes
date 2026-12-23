@@ -38,6 +38,11 @@ A private place in the admin for people who own a home here. Some rent, on this 
 - People can delete their own messages. A Superadmin can delete any message. Anyone can report one, and only Superadmins see reports.
 - No private messages in the first version. They need blocking and more moderation than a small team can give.
 
+## Local help
+
+- Cleaners, repairs, chefs and drivers that owners use themselves, with a phone number or website and a line on why. Others can say they use them too.
+- It is a list of owners' recommendations. We do not vet, hire or earn from anyone on it. People can edit or remove what they added, and anyone can report an entry; Superadmins can remove one, which is logged.
+
 ## Events
 
 - Anyone with a profile can add one: title, when, where, details, most guests. Others say they are going, and how many.

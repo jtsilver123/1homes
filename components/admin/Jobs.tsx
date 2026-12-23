@@ -7,6 +7,7 @@ import { BRAND } from '@/lib/site';
 import { store } from '@/lib/store';
 import { look } from '@/lib/store/demo';
 import type { Board, Booking } from '@/lib/types';
+import { HelperCheck } from './HomeCheck';
 import { SignInForm, signInProblem } from './SignIn';
 import { Empty, More } from './shared';
 
@@ -48,8 +49,9 @@ export function Jobs() {
       <p className="err" role="alert">{error}</p>
       <h2>To do now</h2>{due.length ? list(due) : <Empty>Nothing to do today.{soon[0] && ` Next: ${soon[0].task.name.toLowerCase()}, ${day(soon[0].due)}.`}</Empty>}
       <h2>Who is coming</h2>{ahead.length ? <div className="card">{ahead.map(s => <div className="line" key={s.id}><span><b>{day(s.checkin)} to {day(s.checkout)}</b><br /><span className="small">{place(s.home)}{s.owners ? 'The owners are staying' : s.guests ? people(s.guests) : 'Guests'}</span></span>{s.checkin <= now && <span className="pill good">{s.checkin === now ? 'Arrives today' : s.checkout === now ? 'Leaves today' : 'Here now'}</span>}</div>)}</div> : <Empty>Nobody is booked in the next three months.</Empty>}
+      <HelperCheck homes={board.homes} />
       {soon.length > 0 && <More title="Next two weeks" hint={`${soon.length} ${soon.length === 1 ? 'job' : 'jobs'} coming up`}>{list(soon)}</More>}
       {did.length > 0 && <More title="Done lately" hint={`${did.length} ${did.length === 1 ? 'job' : 'jobs'}`}>{list(did)}</More>}
-      <p className="small" style={{ marginTop: 24 }}>Dates can change, so look here before you go. For how to get in, or if something is wrong, contact the owner.</p>
+      <p className="small" style={{ marginTop: 24 }}>Dates can change, so look here before you go. For how to get in, or for anything urgent, contact the owner.</p>
     </main></>;
 }

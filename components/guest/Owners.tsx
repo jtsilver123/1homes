@@ -52,6 +52,12 @@ const TOOLS: [string, string, ReactNode][] = [
     <Slip key="8"><b>Welcome, Ana</b><p>4 days to go. Your guide is ready.</p></Slip>],
   ['Nothing forgotten', 'Every stay, wherever it was booked, gets the same checklist. Have a cleaner or a local manager? Give them their own simple page with the dates and their jobs, and never your guests’ names or prices.',
     <Slip key="6"><p className="o-tick">Cleaner booked</p><p className="o-tick">Welcome note sent</p><p className="o-tick o-next">Fridge stocked</p></Slip>],
+  ['See your home from far away', 'Your cleaner or manager can send a few photos after a stay, or any time. You see that everything is fine, or what needs fixing. It works for homes you never rent too. Only you, whoever sent them and our small team can open them.',
+    <Slip key="11"><b>Photos from the home</b><p>Everything is fine. The terrace plants are watered.</p><p className="small">Sent today, by your cleaner</p></Slip>],
+  ['Reviews from real guests', 'Only someone who booked here and stayed can write one. You can answer each one.',
+    <Slip key="12"><p className="o-note">We did not want to leave the terrace.</p><p>Ana, stayed in March</p></Slip>],
+  ['Ready for your accountant', 'One file for the year: what each stay brought in, every fee, and the costs you added. Download it and send it on.',
+    <Slip key="13"><p className="o-ln"><span>Income</span><span>{usd(48000)}</span></p><p className="o-ln"><span>Fees</span><span>{usd(5200)}</span></p><p className="o-ln"><span>Costs</span><span>{usd(9100)}</span></p><p className="o-ln o-tot"><span>Left for you</span><span>{usd(33700)}</span></p></Slip>],
 ];
 /** The two halves of what an owner gets, with the best of each. */
 const PARTS: { to: string; name: string; say: string; more: string; list: [string, string][] }[] = [
@@ -66,7 +72,7 @@ const PARTS: { to: string; name: string; say: string; more: string; list: [strin
     ['See who is in Cabo', 'Know which friends are here when you are.'],
     ['Plan something together', 'A dinner, a boat day, a morning walk.'],
     ['Find your neighbors', 'Make friends with owners in your building.'],
-    ['Ask someone who knows', 'Who to call for a chef, or to fix the terrace.'],
+    ['Find good local help', 'Cleaners, repairs, chefs and drivers other owners use.'],
     ['Stay as private as you like', 'You choose who sees your profile and your dates.'],
   ] },
 ];
@@ -74,7 +80,8 @@ const CLUB: [string, string][] = [
   ['Know your neighbors', 'A profile for one person or a couple. Owners who know your unit can find you, if you allow it.'],
   ['See who is in town', 'Share your dates with friends, with every owner, or with nobody.'],
   ['Plan something', 'A dinner, a boat day, a morning walk. Say who can come and see who will.'],
-  ['Ask people who know', 'Who fixed the terrace, who to call for a chef. Rooms for local tips, home care and renting.'],
+  ['Find good local help', 'A list of cleaners, repair people, chefs and drivers that owners here use themselves. You hire them directly.'],
+  ['Ask people who know', 'Rooms for local tips, home care and renting.'],
 ];
 const STEPS: [string, string][] = [
   ['Tell us about your home', 'A few minutes, and you can stop and come back.'],

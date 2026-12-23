@@ -58,3 +58,9 @@
 .hello .s-pay p, .hello .s-pay .small { color: #fff; } .stay .hello .btn { background: #fff; color: #21201c; }
 
 .s-more { display: inline-flex; align-items: center; min-height: 44px; } .hello h1:focus { outline: none; }
+
+/* A few words after the stay. */
+.s-said { padding: clamp(56px, 8vw, 120px) max(5vw, 20px) 0; } .s-said > .in { background: #fff; border-radius: calc(var(--r) + 6px); padding: clamp(24px, 4vw, 64px); }
+.s-said form { display: grid; gap: 16px; max-width: 640px; } .s-said p { max-width: 34em; margin-bottom: 16px; } .stay .s-said form p { margin: 0; }
+.s-said blockquote { margin: 0 0 20px; font-size: clamp(19px, 1.9vw, 26px); line-height: 1.5; max-width: 30em; white-space: pre-line; overflow-wrap: anywhere; }
+.s-said .back { border-left: 2px solid var(--sea); padding-left: 18px; margin: 4px 0 16px; white-space: pre-line; } .s-said .back b { font-weight: 500; }

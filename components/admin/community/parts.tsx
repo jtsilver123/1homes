@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { REACH, beside, firstOf, hrefOf, initials, words, type Card, type Club, type Visit, type Who } from '@/lib/community';
+import { REACH, beside, firstOf, hrefOf, initials, words, type Card, type Club, type Reported, type Visit, type Who } from '@/lib/community';
 import { fmt } from '@/lib/format';
 import { PROPERTIES, propertyOf } from '@/lib/properties';
 import { community } from '@/lib/store/community';
@@ -14,7 +14,7 @@ export interface ViewProps {
 }
 /** A post opened from Monitor. */
 export interface Target { id: string; room: string | null }
-export const VIEWS = ['Who’s here', 'Friends', 'Chat', 'Events', 'My profile', 'Monitor'] as const;
+export const VIEWS = ['Who’s here', 'Friends', 'Chat', 'Events', 'Local help', 'My profile', 'Monitor'] as const;
 export type View = typeof VIEWS[number];
 
 const TONES = ['var(--sea)', 'var(--clay)', 'var(--mute)', 'color-mix(in srgb, var(--sea) 55%, var(--clay))', 'color-mix(in srgb, var(--sea) 65%, var(--ink))', 'color-mix(in srgb, var(--clay) 65%, var(--ink))'];
@@ -56,7 +56,7 @@ export function MemberCard({ card: c, visits = [], badge, foot }: { card: Card; 
 }
 
 /** Tells Superadmins about a post. */
-export function ReportForm({ what, close, act }: { what: { message: string } | { event: string }; close(): void } & Pick<ViewProps, 'act'>) {
+export function ReportForm({ what, close, act }: { what: Reported; close(): void } & Pick<ViewProps, 'act'>) {
   const [why, setWhy] = useState(''), [busy, setBusy] = useState(false), form = useRef<HTMLFormElement>(null);
   useEffect(() => { form.current?.scrollIntoView({ block: 'nearest' }); }, []);
   return <form ref={form} className="c-report" onSubmit={async e => { e.preventDefault(); setBusy(true); if (await act(() => community.report(what, why), 'Sent. Only our team can see it.')) close(); else setBusy(false); }}>

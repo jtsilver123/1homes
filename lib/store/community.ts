@@ -1,5 +1,5 @@
 // The owners' community: Supabase when connected, this browser when not. Same split as ./index.ts.
-import { cardOf, firstOf, titleOf, type Audience, type CaboEvent, type Card, type Club, type EventInput, type FeedFilter, type FeedItem, type Found, type Message, type Named, type Monitor, type Profile, type ProfileInput, type Report, type Room, type Visit, type Who } from '../community.ts';
+import { cardOf, firstOf, titleOf, type Audience, type CaboEvent, type Card, type Club, type EventInput, type FeedFilter, type FeedItem, type Found, type LocalHelp, type LocalInput, type Message, type Named, type Monitor, type Profile, type ProfileInput, type Report, type Reported, type Room, type Visit, type Who } from '../community.ts';
 import { shrink } from '../image.ts';
 import { add, today } from '../pricing.ts';
 import { sb } from './remote.ts';
@@ -37,7 +37,13 @@ export interface CommunityStore {
   cancelEvent(id: string): Promise<void>;
   /** Zero people means not going. */
   rsvp(event: string, people: number): Promise<void>;
-  report(what: { message: string } | { event: string }, reason: string): Promise<void>;
+  report(what: Reported, reason: string): Promise<void>;
+  /** People owners here recommend, by name. null when no longer a member. */
+  locals(): Promise<LocalHelp[] | null>;
+  saveLocal(id: string | null, l: LocalInput): Promise<void>;
+  /** Their own, or anyone's for our team. */
+  removeLocal(id: string): Promise<void>;
+  useLocal(id: string, on: boolean): Promise<void>;
   // The rest is for Superadmins only. The database refuses anyone else.
   monitor(): Promise<Monitor>;
   /** Messages from every room and events, newest first, 30 at a time. */
@@ -90,7 +96,11 @@ const remoteCommunity: CommunityStore = {
   saveEvent: (p_id, p) => rpc('save_event', { p_id, p }),
   cancelEvent: p_id => rpc('cancel_event', { p_id }),
   rsvp: (p_event, p_people) => rpc('rsvp', { p_event, p_people }),
-  report: (what, p_reason) => rpc('report_post', { p_message: 'message' in what ? what.message : null, p_event: 'event' in what ? what.event : null, p_reason }),
+  locals: () => rpc<LocalHelp[] | null>('local_list'),
+  saveLocal: (p_id, p) => rpc('save_local', { p_id, p }),
+  removeLocal: p_id => rpc('remove_local', { p_id }),
+  useLocal: (p_id, p_on) => rpc('use_local', { p_id, p_on }),
+  report: (what, p_reason) => 'local' in what ? rpc('report_local', { p_local: what.local, p_reason }) : rpc('report_post', { p_message: 'message' in what ? what.message : null, p_event: 'event' in what ? what.event : null, p_reason }),
   monitor: () => rpc<Monitor>('community_monitor'),
   feed: f => rpc<FeedItem[]>('community_feed', { p_room: f.room ?? null, p_profile: f.profile ?? null, p_words: f.words ?? '', p_events: !!f.events, p_before: f.before ?? null }),
   removeEvent: p_id => rpc('remove_event', { p_id }),
@@ -103,12 +113,20 @@ const remoteCommunity: CommunityStore = {
 // The demo. Everyone in it is made up, and it is seen as a Superadmin, who is also listed on the first home.
 interface Post { id: string; room: string; from: string; by?: string; body: string; at: string }
 interface Plan extends Omit<CaboEvent, 'host' | 'by' | 'me' | 'mine' | 'count' | 'coming' | 'going'> { by?: string; from: string; at: string; rsvps: { profile: string; people: number }[] }
+interface Local extends LocalInput { id: string; from: string; by?: string; used: string[] }
 interface Person extends Card { open?: boolean; findable?: boolean }
 interface Trip { id: string; profile: string; arrive: string; leave: string; to: Audience }
-interface Data { me: Profile | null; home: { property: string; unit: string }; people: Person[]; held: string[]; friends: string[]; waiting: string[]; asked: string[]; blocked: string[]; log: Monitor['log']; visits: Trip[]; rooms: Omit<Room, 'last'>[]; posts: Post[]; events: Plan[]; reports: Report[] }
+interface Data { me: Profile | null; home: { property: string; unit: string }; people: Person[]; held: string[]; friends: string[]; waiting: string[]; asked: string[]; blocked: string[]; log: Monitor['log']; visits: Trip[]; rooms: Omit<Room, 'last'>[]; posts: Post[]; events: Plan[]; reports: Report[]; locals: Local[] }
 const KEY = 'community-demo-4', ME = 'me', HOMES = [{ id: 'h1', name: 'Médano Residence', own: true }];
 const uid = () => crypto.randomUUID?.() ?? 'x' + Math.random().toString(36).slice(2) + Date.now();
 let mem: Data | undefined;
+
+/** Made up, on numbers that ring nowhere. */
+const samples = (): Local[] => [
+  { id: 'lo1', from: 'p-nora', by: 'Nora', work: 'clean', name: 'Sample Cleaning', phone: '+52 000 000 0001', site: '', words: 'A made-up entry. They have looked after our home for years and send a photo when they finish.', used: ['p-ines', 'p-otto'] },
+  { id: 'lo2', from: 'p-rosa', work: 'repair', name: 'Example Repairs', phone: '+52 000 000 0002', site: 'repairs.example.com', words: 'Also made up. Fixed our terrace doors in one morning.', used: ['p-nora'] },
+  { id: 'lo3', from: 'p-ines', by: 'Paul', work: 'chef', name: 'Chef Pretend', phone: '+52 000 000 0003', site: '', words: 'Made up too. Cooked for eight on our first night.', used: [] },
+];
 
 function seed(): Data {
   const day = (n: number) => add(today(), n), ago = (h: number) => new Date(Date.now() - h * 36e5).toISOString();
@@ -116,7 +134,8 @@ function seed(): Data {
   const visit = (profile: string, a: number, b: number, to: Audience = 'owners'): Trip => ({ id: uid(), profile, arrive: day(a), leave: day(b), to });
   const post = (room: string, from: string, h: number, body: string, by = ''): Post => ({ id: uid(), room, from, by, body, at: ago(h) });
   return {
-    me: null, home: { property: 'one', unit: '' }, held: [], friends: ['p-nora', 'p-ines', 'p-team'], waiting: ['p-dario'], asked: [], blocked: [], log: [{ id: 'l1', by: 'Lia', action: 'Removed a message', about: 'Otto Sample in Welcome', copy: 'Anyone want to buy a jet ski?', at: ago(60) }, { id: 'l2', by: 'Lia', action: 'Added a room', about: 'Rentals', copy: '', at: ago(400) }], reports: [{ id: 'x1', message: 'p1', event: null, reason: 'Looks like an advert.', at: ago(3), text: 'Selling my old jet ski, great price, call today!!', profile: 'p-otto', name: 'Otto Sample', by: '', held: false, reporter: 'Rosa Example' }],
+    me: null, home: { property: 'one', unit: '' }, held: [], friends: ['p-nora', 'p-ines', 'p-team'], waiting: ['p-dario'], asked: [], blocked: [], log: [{ id: 'l1', by: 'Lia', action: 'Removed a message', about: 'Otto Sample in Welcome', copy: 'Anyone want to buy a jet ski?', at: ago(60) }, { id: 'l2', by: 'Lia', action: 'Added a room', about: 'Rentals', copy: '', at: ago(400) }], reports: [{ id: 'x1', message: 'p1', event: null, local: null, reason: 'Looks like an advert.', at: ago(3), text: 'Selling my old jet ski, great price, call today!!', profile: 'p-otto', name: 'Otto Sample', by: '', held: false, reporter: 'Rosa Example' }],
+    locals: samples(),
     people: [
       card('p-nora', 'Nora & Theo', { kind: 'couple', place: 'Portland, Oregon', about: 'Slow mornings, long swims. We come down every winter and always cook too much.', interests: 'snorkeling, Cooking, Sunrise walks', languages: 'English, Greek', since: 2019, homes: ['Casa Example'], units: [{ property: 'one', unit: '803' }], rents: true }),
       card('p-rosa', 'Rosa Example', { place: 'Guadalajara', about: 'Architect. Happy to share who fixed our terrace.', interests: 'Design, Tennis, Mezcal', languages: 'Spanish, English', since: 2015, contact: '', links: [{ kind: 'instagram', value: 'rosa.example' }, { kind: 'email', value: 'rosa@example.com' }], open: true, units: [{ property: 'hacienda', unit: '' }] }),
@@ -143,7 +162,8 @@ function seed(): Data {
 }
 const data = (): Data => {
   if (!mem) { try { mem = JSON.parse(localStorage.getItem(KEY) ?? 'null') ?? undefined; } catch {} }
-  return mem ??= seed();
+  mem ??= seed(); mem.locals ??= samples(); for (const r of mem.reports) r.local ??= null; // a preview saved before these existed
+  return mem;
 };
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(mem)); } catch {} };
 const mine = () => { const m = data().me; if (!m) throw new Error('Set up your profile first, so people know who you are.'); return m; };
@@ -180,9 +200,25 @@ const demoCommunity: CommunityStore = {
       reports: d.reports.length,
     });
   },
+  async locals() {
+    const d = data(), on = (id: string) => !d.held.includes(id);
+    return structuredClone(d.locals.filter(l => l.from === ME || (on(l.from) && !d.blocked.includes(l.from))).sort((a, b) => a.name.localeCompare(b.name))
+      .map(({ from, by, used, ...l }) => ({ ...l, who: whoOf(d, from, by), by: byFor(d, from, by), mine: from === ME, uses: used.filter(on).length, used: used.includes(ME) })));
+  },
+  async saveLocal(id, l) {
+    mine(); const d = data(), old = d.locals.find(x => x.id === id), last = (s: string) => s.replace(/\D/g, '').slice(-10), n: LocalInput = { work: l.work, name: l.name.trim(), phone: l.phone.trim(), site: l.site.trim(), words: l.words.trim() };
+    if (!n.name) throw new Error('Please add their name.');
+    if (!n.phone && !n.site) throw new Error('Please add a phone number or a website, so others can reach them.');
+    const twin = n.phone && d.locals.find(x => x.id !== id && last(x.phone) === last(n.phone) && !d.held.includes(x.from) && !d.blocked.includes(x.from));
+    if (twin) throw new Error(`${twin.name} is already on the list with that number. You can say you use them too.`);
+    if (old) Object.assign(old, n); else d.locals.push({ ...n, id: uid(), from: ME, used: [] });
+    save();
+  },
+  async removeLocal(id) { const d = data(), l = d.locals.find(l => l.id === id); if (l) note(d, 'Removed local help', nameOf(d, l.from), [l.name, l.words].filter(Boolean).join('\n'), l.from); d.locals = d.locals.filter(l => l.id !== id); d.reports = d.reports.filter(r => r.local !== id); save(); },
+  async useLocal(id, on) { mine(); const l = data().locals.find(l => l.id === id); if (!l) throw new Error('That is no longer on the list.'); l.used = l.used.filter(x => x !== ME); if (on) l.used.push(ME); save(); },
   async saveProfile({ units, ...p }) { const d = data(); if (units[0]) d.home = { property: units[0].property, unit: units[0].unit.trim() }; d.me = { ...structuredClone(p), name: p.name.trim(), first: p.kind === 'couple' ? p.first.trim() : '', id: ME, held: false, partner: null }; save(); },
   async join() {},
-  async leave() { const d = data(); d.me = null; d.visits = d.visits.filter(v => v.profile !== ME); d.posts = d.posts.filter(p => p.from !== ME); d.events = d.events.filter(e => e.from !== ME); d.events.forEach(e => { e.rsvps = e.rsvps.filter(r => r.profile !== ME); }); save(); },
+  async leave() { const d = data(); d.me = null; d.visits = d.visits.filter(v => v.profile !== ME); d.posts = d.posts.filter(p => p.from !== ME); d.events = d.events.filter(e => e.from !== ME); d.locals = d.locals.filter(l => l.from !== ME); d.locals.forEach(l => { l.used = l.used.filter(x => x !== ME); }); d.events.forEach(e => { e.rsvps = e.rsvps.filter(r => r.profile !== ME); }); save(); },
   async uploadPhoto(file) { const b = await shrink(file, 320); return new Promise(ok => { const r = new FileReader(); r.onload = () => ok(String(r.result)); r.readAsDataURL(b); }); },
   async addVisit(v) {
     if (v.leave <= v.arrive) throw new Error('Leaving must be after arriving.');
@@ -222,8 +258,8 @@ const demoCommunity: CommunityStore = {
     e.rsvps = people ? [...rest, { profile: ME, people }] : rest; save();
   },
   async report(what, reason) {
-    const d = data(), post = 'message' in what ? d.posts.find(p => p.id === what.message) : undefined, e = 'event' in what ? d.events.find(e => e.id === what.event) : undefined, from = (post ?? e)?.from ?? '', by = byOf(d, from, (post ?? e)?.by);
-    d.reports.push({ id: uid(), message: post?.id ?? null, event: e?.id ?? null, reason, at: new Date().toISOString(), text: post?.body ?? e?.title ?? '', profile: from, name: nameOf(d, from), by, held: false, reporter: d.me ? titleOf(d.me) : null }); save();
+    const d = data(), post = 'message' in what ? d.posts.find(p => p.id === what.message) : undefined, e = 'event' in what ? d.events.find(e => e.id === what.event) : undefined, l = 'local' in what ? d.locals.find(l => l.id === what.local) : undefined, from = (post ?? e ?? l)?.from ?? '', by = byOf(d, from, (post ?? e ?? l)?.by);
+    d.reports.push({ id: uid(), message: post?.id ?? null, event: e?.id ?? null, local: l?.id ?? null, reason, at: new Date().toISOString(), text: post?.body ?? e?.title ?? (l ? [l.name, l.words].filter(Boolean).join('\n') : ''), profile: from, name: nameOf(d, from), by, held: false, reporter: d.me ? titleOf(d.me) : null }); save();
   },
   async monitor() {
     const d = data(), all = [...d.me ? [{ id: ME, name: titleOf(d.me), homes: HOMES.map(h => h.name), on: d.me.open }] : [], ...d.people.map(p => ({ id: p.id, name: p.name, homes: p.homes, on: !!p.open }))];

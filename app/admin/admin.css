@@ -432,3 +432,22 @@ body:has(.savebar.on) #msg{bottom:96px}
 .job:has(.sure),.card .job:has(.sure){grid-template-columns:1fr}.job .sure{flex-wrap:wrap}
 .answer{margin-bottom:10px}.answer:has(.sure)>:not(.sure){display:none}
 @media(max-width:700px){#admin .ab a.wide{display:none}#admin .mh.two>button{padding-inline:10px;white-space:nowrap}}
+
+/* A year of money, for the owner's accountant. */
+.yearly{display:grid;gap:14px}.yearly>*{margin-block:0}.yearly>label{max-width:260px}.yearly h3{margin-top:18px}
+.yearly dl{display:grid}.yearly dl>div{display:flex;justify-content:space-between;gap:16px;padding:10px 0;border-top:1px solid var(--line)}.yearly dl>div:first-child{border-top:0}
+.yearly dd{margin:0;white-space:nowrap}.yearly .sub{border:0;padding:0 0 8px 18px;color:var(--mute)}.yearly .net{font-weight:500;font-size:20px}
+.yearly .notes{padding-left:20px;display:grid;gap:6px}.yearly .line .small{display:block}
+
+/* What guests said */
+.rv{padding:18px 0;border-top:1px solid var(--line)}.rv.card{padding:18px 20px;margin-bottom:12px;border:1px solid var(--line)}.rv .said{font-size:19px;line-height:1.5;white-space:pre-line;overflow-wrap:anywhere;margin-bottom:6px}
+.rv .mine{margin:12px 0;padding-left:14px;border-left:2px solid var(--sea);white-space:pre-line;overflow-wrap:anywhere}.rv .mine b{font-weight:500}.rv form,.rv .judge{margin-top:12px;display:grid;gap:10px}.rv .acts{margin-top:10px}
+
+/* Photos that show how the home is */
+.snaps{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(46%,150px),1fr));gap:10px}.snaps li{display:grid;gap:2px;min-width:0}
+.snaps img{display:block;width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:12px}
+#admin .snap,.snap{display:grid;place-items:center;padding:0;width:100%;min-height:0;aspect-ratio:4/3;border:0;border-radius:12px;background:var(--soft);color:var(--mute);overflow:hidden;opacity:1;cursor:zoom-in}.snap:disabled{cursor:default}
+.check>.btn.file{justify-self:start;padding:16px 26px}.check .err:empty{display:none}.sw.warn b{color:#96351f}
+.sentc{padding:14px 0;border-top:1px solid var(--line);display:grid;gap:8px;justify-items:start}.sentc:first-child{border:0;padding-top:0}.sentc>.stack{width:100%}
+dialog.big{width:auto;max-width:calc(100vw - 24px);background:#1d1c1a;overflow:hidden}.big img{display:block;max-width:100%;max-height:calc(100dvh - 24px);object-fit:contain}.big button{position:absolute;right:12px;bottom:12px}
+@media(max-width:700px){.check>.btn.file,.check .acts button{justify-self:stretch;width:100%;text-align:center;justify-content:center}}

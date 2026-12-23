@@ -8,6 +8,7 @@ import type { HomeRow, Me } from '@/lib/types';
 import { Chat } from './Chat';
 import { Events } from './Events';
 import { Friends } from './Friends';
+import { Locals } from './Locals';
 import { People } from './People';
 import { MyProfile, Setup } from './Profile';
 import { Monitor } from './Monitor';
@@ -36,14 +37,14 @@ export function Community({ homes, me, say, view, show }: { view: View; show(v: 
   // A co-owner whose partner is here already is offered that profile first. Everyone else goes straight in, and is asked for a profile when they need one.
   if (!club.profile && (!(skip ?? !club.offers.length) || view === 'My profile')) return <div className="cm"><Setup club={club} act={act} say={say} team={me.team} skip={() => { setSkip(true); go('Who’s here'); }} done={() => go('Who’s here')} />{sample}</div>;
 
-  const views: View[] = ['Who’s here', 'Friends', 'Chat', 'Events', 'My profile', ...me.team ? ['Monitor' as const] : []], props = { club, act, say, go, target, team: me.team }, now = today();
+  const views: View[] = ['Who’s here', 'Friends', 'Chat', 'Events', 'Local help', 'My profile', ...me.team ? ['Monitor' as const] : []], props = { club, act, say, go, target, team: me.team }, now = today();
   const here = club.visits.flatMap(v => v.who && v.shared && hereNow(v, now) && !(club.profile && v.profile === club.profile.id) ? [v.who] : []).filter((w, i, l) => !w.id || l.findIndex(x => x.id === w.id) === i), waiting = club.circle.waiting.length;
   return <div className={view === 'Who’s here' ? 'cm' : 'cm c-inner'}>
     <Hello name={club.profile ? firstOf(club.profile) : undefined} here={here} />
     <nav className="c-views" aria-label="Community">{views.map(v => <button key={v} aria-current={v === view} onClick={() => go(v)}>{v}{v === 'Friends' && !!waiting && <span className="count" aria-label={`${waiting} asking to be friends`}>{waiting}</span>}{v === 'Monitor' && !!club.reports && <span className="count" aria-label={`${club.reports} reported`}>{club.reports}</span>}</button>)}</nav>
     {/* Opened views stay in place while hidden, so half-written text is kept. */}
     {views.filter(v => opened.includes(v)).map(v => <section key={v} className="c-cv" hidden={v !== view} aria-label={v}>
-      {v === 'Who’s here' ? <People {...props} active={v === view} homes={homes} /> : v === 'Friends' ? <Friends {...props} active={v === view} /> : v === 'Chat' ? <Chat {...props} active={v === view} /> : v === 'Events' ? <Events {...props} active={v === view} /> : v === 'Monitor' ? <Monitor {...props} active={v === view} /> : club.profile && <MyProfile key={club.profile.id} {...props} active={v === view} />}
+      {v === 'Who’s here' ? <People {...props} active={v === view} homes={homes} /> : v === 'Friends' ? <Friends {...props} active={v === view} /> : v === 'Chat' ? <Chat {...props} active={v === view} /> : v === 'Events' ? <Events {...props} active={v === view} /> : v === 'Local help' ? <Locals {...props} active={v === view} /> : v === 'Monitor' ? <Monitor {...props} active={v === view} /> : club.profile && <MyProfile key={club.profile.id} {...props} active={v === view} />}
     </section>)}
     {sample}
   </div>;

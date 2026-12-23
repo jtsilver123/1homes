@@ -10,17 +10,17 @@ export interface Vault {
   delete(key: string): Promise<unknown>;
 }
 const RETRY = 'That did not go through. Please try again.';
-const signedOut = () => reply({ error: 'Please sign in first.' }, 401);
-const known = (req: Request) => /^Bearer .+/.test(req.headers.get('authorization') ?? '');
+export const signedOut = () => reply({ error: 'Please sign in first.' }, 401);
+export const known = (req: Request) => /^Bearer .+/.test(req.headers.get('authorization') ?? '');
 
 /** Asks as the signed-in person, so the database decides what they may do. */
-async function ask<T>(req: Request, fn: string, body: object = {}): Promise<T> {
+export async function ask<T>(req: Request, fn: string, body: object = {}): Promise<T> {
   const r = await fetch(`${supabase().url}/rest/v1/rpc/${fn}`, { method: 'POST', cache: 'no-store', body: JSON.stringify(body), headers: { apikey: supabase().key, authorization: req.headers.get('authorization') ?? '', 'content-type': 'application/json' } });
   const t = await r.text(), d = t ? JSON.parse(t) : null;
   if (!r.ok) throw d?.code === 'P0001' ? new GuestError(d.message) : new Error(d?.message ?? 'Database error');
   return d as T;
 }
-const idOf = (req: Request) => { const id = new URL(req.url).searchParams.get('id') ?? ''; return UUID.test(id) ? id : undefined; };
+export const idOf = (req: Request) => { const id = new URL(req.url).searchParams.get('id') ?? ''; return UUID.test(id) ? id : undefined; };
 
 /** Saves one document that shows a home is theirs. */
 export async function addProof(req: Request, vault: Vault) {

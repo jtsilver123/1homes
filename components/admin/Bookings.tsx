@@ -4,6 +4,7 @@ import { errorText, fmt, people, usd } from '@/lib/format';
 import { advisorFee, channelFee, kept, ourFee } from '@/lib/money';
 import { store } from '@/lib/store';
 import type { Booking, Channel, Status } from '@/lib/types';
+import { Reviews } from './Reviews';
 import { Badge, Empty, More, Row, Sure, active, clashesOf, dates, hasFee, keeps, requestsOf, sourceOf, sum, type ViewProps } from './shared';
 
 export function Bookings(p: ViewProps) {
@@ -25,6 +26,7 @@ export function Bookings(p: ViewProps) {
       <div><b>{usd(sum(sold, b => channelFee(b) + ourFee(b) + advisorFee(b)))}</b>{sum(sold, advisorFee) > 0 ? `fees: ${[`${usd(sum(sold, channelFee))} platforms`, ours && `${usd(sum(sold, ourFee))} ours`, `${usd(sum(sold, advisorFee))} advisors`].filter(Boolean).join(', ')}` : ours ? `fees: ${usd(sum(sold, channelFee))} platforms, ${usd(sum(sold, ourFee))} ours` : 'platform fees'}</div>
     </div>
     <Sources sold={sold} channels={channels} keeps={keeps(mine)} fee={ours} /></More>}
+    <Reviews {...p} />
     {rest.length > 0 && <details style={{ marginTop: 28 }}><summary>Past and cancelled ({rest.length})</summary><div className="rows">{rest.map(b => <Row key={b.id} b={b} channels={channels} edit={edit} />)}</div></details>}
   </>;
 }

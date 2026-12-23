@@ -29,7 +29,7 @@ export function Monitor({ club, act, say, go, active }: ViewProps) {
   const next = async () => { setBusy(true); open.current++; try { await load(); } catch (e) { say(errorText(e), true); } setBusy(false); };
   const pause = (id: string, name: string, held: boolean) => id === club.profile?.id ? null : held ? <button className="link" onClick={() => change(() => community.hold(id, false), `${name} is shown again`)}>Show {name} again</button>
     : <Sure label={`Pause ${name}`} say={`Pause ${name}`} ask="Nobody will see their profile, and they cannot post." yes="Pause" go={() => change(() => community.hold(id, true), `${name} is paused`)} />;
-  const remove = (x: { message: string | null; event: string | null }, by: string) => <Sure label="Remove" say={`Remove what ${by} posted`} ask="For everyone? A copy stays in the log for 90 days." yes="Remove it" go={() => change(() => x.message ? community.removeMessage(x.message) : community.removeEvent(x.event!), `Removed what ${by} posted. A copy is in the log`)} />;
+  const remove = (x: { message: string | null; event: string | null; local?: string | null }, by: string) => <Sure label="Remove" say={`Remove what ${by} posted`} ask="For everyone? A copy stays in the log for 90 days." yes="Remove it" go={() => change(() => x.message ? community.removeMessage(x.message) : x.local ? community.removeLocal(x.local) : community.removeEvent(x.event!), `Removed what ${by} posted. A copy is in the log`)} />;
 
   if (!all || !feed) return <p className="c-wait" role="status">Loading…</p>;
   const now = today();
@@ -37,7 +37,7 @@ export function Monitor({ club, act, say, go, active }: ViewProps) {
     <nav className="c-jump" aria-label="On this page">{[['reports', 'Reports'], ['activity', 'Activity'], ['members', 'Members'], ['log', 'Log']].map(([id, name]) => <button key={id} className="link" onClick={() => document.getElementById('mon-' + id)?.scrollIntoView({ behavior: 'smooth' })}>{name}</button>)}</nav>
     <h2 id="mon-reports">Reports</h2>
     {all.reports.length ? all.reports.map(r => <article className="c-panel c-rep" key={r.id}>
-      <p className="small">{r.message ? 'Message' : 'Event'} by {r.by && r.by !== r.name ? `${r.by}, of ${r.name}` : r.name}, reported by {r.reporter ?? 'an owner with no profile'} on {fmt(caboDay(r.at))}</p>
+      <p className="small">{r.message ? 'Message' : r.local ? 'Local help added' : 'Event'} by {r.by && r.by !== r.name ? `${r.by}, of ${r.name}` : r.name}, reported by {r.reporter ?? 'an owner with no profile'} on {fmt(caboDay(r.at))}</p>
       <blockquote>{r.text}</blockquote>{r.reason && <p>Their note: {r.reason}</p>}
       <div className="acts">{remove(r, r.name)}{pause(r.profile, r.name, r.held)}<Sure label="Nothing wrong, close it" say={`Close the report about ${r.name}`} ask="The post stays up, and the log notes that you closed this." yes="Close it" go={() => change(() => community.clearReport(r.id), 'Report closed')} /></div>
     </article>) : <p className="empty">Nothing reported.</p>}

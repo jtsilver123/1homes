@@ -277,3 +277,11 @@
 .c-reach a{display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border:1px solid var(--line);border-radius:999px;text-decoration:none;font-size:15px;transition:background .2s,border-color .2s}
 .c-reach a:hover{background:var(--soft);border-color:var(--sea)}
 .c-reaches h4{margin:22px 0 2px;font-size:17px;font-weight:500}
+
+/* Local help */
+.c-locals{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr));gap:20px;margin-top:20px}
+.c-locals>form{grid-column:1/-1;margin:0}
+.c-local .c-reach{margin:0}
+.c-also{display:block}
+.cm .c-kind{display:block;max-width:260px;margin:18px 0}
+#admin .c-local .ghost{color:var(--ink);font-size:16px}

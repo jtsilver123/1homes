@@ -12,6 +12,7 @@ import { community } from '@/lib/store/community';
 import type { Booking } from '@/lib/types';
 import { Moment } from './Advice';
 import { Asks } from './Bookings';
+import { LastCheck, Wrong, useChecks } from './HomeCheck';
 import { Stays } from './Checklist';
 import { Ready, missing } from './Ready';
 import { More, Sure, clashesOf, requestsOf, sourceOf, sum, thanked, type ViewProps } from './shared';
@@ -23,12 +24,12 @@ const soon = (d: string, now: string) => { const n = nights(now, d); return n <=
 /** The first thing an owner sees: is everything all right, and is there anything to do? */
 export function Today(p: ViewProps) {
   const { bookings, channels, tasks, done, act, edit, go, mine, club, social } = p, now = today();
-  const [how, setHow] = useState(() => !knows(false));
+  const [how, setHow] = useState(() => !knows(false)), checks = useChecks(p);
   const sold = bookings.filter(b => b.status === 'confirmed'), inside = sold.find(b => b.checkin <= now && b.checkout > now), next = sold.find(b => b.checkin > now);
   const us = bookings.find(b => b.status === 'blocked' && b.name === OWNER_STAY && b.checkin <= now && b.checkout > now);
   const due = dueNow(jobs(bookings, tasks, done), now).filter(j => !thanked(j)), asks = requestsOf(bookings).length, twice = clashesOf(bookings).length, owing = unpaid(bookings, now).length, wait = asks + twice;
   // One thing at a time, the most pressing first.
-  const need = twice ? 'Two bookings fall on the same nights.' : asks ? `${asks === 1 ? 'One guest is' : `${asks} guests are`} waiting for ${mine ? 'your' : 'a'} reply.` : owing ? `${owing === 1 ? 'One guest has' : `${owing} guests have`} not paid yet.` : due.length ? `${due.length === 1 ? 'One job' : `${due.length} jobs`} to do.` : '';
+  const need = twice ? 'Two bookings fall on the same nights.' : asks ? `${asks === 1 ? 'One guest is' : `${asks} guests are`} waiting for ${mine ? 'your' : 'a'} reply.` : checks.open.length ? 'Something at the home needs a look.' : owing ? `${owing === 1 ? 'One guest has' : `${owing} guests have`} not paid yet.` : due.length ? `${due.length === 1 ? 'One job' : `${due.length} jobs`} to do.` : '';
   const who = (b: Booking) => b.channel ? `${mine ? 'Your' : 'The'} ${sourceOf(b, channels)} guest` : b.name.split(' ')[0] || (mine ? 'Your guest' : 'The guest');
   const first = due.toSorted((a, b) => Number(b.booking.checkout > now) - Number(a.booking.checkout > now)), few = byStay(first).flat().slice(0, 3); // people still to come before tidying up after others
   const own = p.home.status === 'draft' && !!p.home.data.stayOnly, fresh = own || (p.home.status === 'draft' && !bookings.length);
@@ -43,6 +44,7 @@ export function Today(p: ViewProps) {
       {!fresh && <button className="fig" onClick={() => go('Bookings')}><b>{usd(earned)}</b><span>{mine ? 'you keep' : 'owner keeps'} from {fmt(now, { month: 'long' })} stays, all booking sites</span></button>}</section>
     {fresh && <Ready {...p} />}
     <Asks {...p} />
+    <Wrong {...p} checks={checks} />
     <Unpaid {...p} />
     {p.home.status === 'live' && p.home.data.sample && <article className="card nextup"><div><b>Guests cannot book yet</b><p className="small">Check {mine ? 'your' : 'the'} prices, then turn on booking at the bottom of that page.</p></div><button className="ghost" onClick={() => go('Rates')}>Check {mine ? 'my' : 'the'} prices</button></article>}
     {mine && !fresh && how && <How done={() => setHow(knows())} />}
@@ -52,6 +54,7 @@ export function Today(p: ViewProps) {
     {!fresh && <Ready {...p} />}
     <Moment {...p} />
     {mine && (own ? <><h2>Your next trip</h2><div className="card"><Coming {...p} /></div></> : <More title="Use it or rent it?" hint="Tell us when you are coming, and see good weeks"><Coming {...p} /></More>)}
+    <LastCheck {...p} checks={checks} />
     {club && <More title="The owners’ community" hint="Who is in Cabo, and what is coming up"><Circle open={() => social()} /></More>}
     {mine && !fresh && !how && <p className="small"><button className="link" onClick={() => { setHow(true); scrollTo(0, 0); }}>How this works</button></p>}
   </>;

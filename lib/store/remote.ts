@@ -1,5 +1,5 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
-import type { Application, Board, Booking, Channel, Credit, Done, GuestStay, Guide, Helper, HomeRow, Invite, Letter, OpenInvite, Owner, Payout, SiteData, StayResult, SyncResult, Task } from '../types.ts';
+import type { Application, Board, Booking, Channel, Check, Cost, Credit, Done, GuestStay, Guide, Helper, HomeRow, Invite, Letter, MyReview, OpenInvite, Owner, Payout, Review, SiteData, StayResult, SyncResult, Task } from '../types.ts';
 import type { Connected, Made, Said } from '../assistants.ts';
 import { shrink } from '../image.ts';
 import { add, today, yearOf } from '../pricing.ts';
@@ -102,6 +102,30 @@ export const remoteStore: Store = {
   removeHelper: h => one(c => c.from('helpers').delete().eq('home', h.home).eq('email', h.email).select('email')),
   board: () => run<Board>(c => c.rpc('helper_board')),
   helperTick: (booking, task, on) => run<void>(c => c.rpc('helper_tick', { p_booking: booking, p_task: task, p_on: on })),
+  async sendCheck(home, { files, note, wrong }, step) {
+    const id = await run<string>(c => c.rpc('start_check', { p_home: home }));
+    for (const [i, f] of files.entries()) { await asOwner('/api/check', await shrink(f, 1600), { 'x-check': id }); step?.(i + 1); }
+    await asOwner('/api/check', { id, note, wrong });
+  },
+  checks: home => run<Check[]>(c => c.rpc('home_checks', { p_home: home })),
+  myChecks: () => run<Check[]>(c => c.rpc('my_checks')),
+  async checkPhoto(id) {
+    const { data } = await (await sb()).auth.getSession(), r = await fetch(`/api/check?id=${id}`, { headers: { authorization: `Bearer ${data.session?.access_token ?? ''}` } }).catch(() => null);
+    if (!r?.ok) throw new Error('That photo did not open.');
+    return URL.createObjectURL(await r.blob());
+  },
+  settleCheck: (id, on) => run<void>(c => c.rpc('settle_check', { p_id: id, p_on: on })),
+  dropCheck: id => run<void>(c => c.rpc('drop_check', { p_id: id })),
+  myReview: k => open<MyReview>('my_review', k),
+  leaveReview: async (k, first, words) => { await call('/api/review', {}, { key: k, first, words }); },
+  dropReview: k => ask<void>('drop_review', { p_key: k }, true),
+  reviews: home => run<Review[]>(c => { const q = c.from('reviews').select('*').order('created_at', { ascending: false }).limit(200); return home ? q.eq('home', home) : q; }),
+  replyReview: (id, reply) => run<void>(c => c.rpc('reply_review', { p_id: id, p_reply: reply })),
+  reportReview: (id, why) => run<void>(c => c.rpc('report_review', { p_id: id, p_why: why })),
+  judgeReview: (id, remove, why = '') => run<void>(c => c.rpc('judge_review', { p_id: id, p_remove: remove, p_why: why })),
+  costs: async home => (await run<Cost[]>(c => c.from('costs').select('id,home,paid_on,kind,what,amount').eq('home', home).order('paid_on', { ascending: false }).order('created_at', { ascending: false }).limit(1000))).map(c => ({ ...c, amount: Number(c.amount) })),
+  addCost: x => one(c => c.from('costs').insert(x).select('id')),
+  removeCost: id => one(c => c.from('costs').delete().eq('id', id).select('id')),
   // For all homes: this year's stays and anything still ahead, and every stay paid here, since one of those may still be owed to its owner. A page at a time, so none is missed.
   async list(home) {
     const all: Booking[] = [];

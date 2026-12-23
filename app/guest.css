@@ -395,3 +395,10 @@ figcaption a { text-underline-offset: 3px; text-decoration-color: #9a9184; }
 .g-say { min-height: 3em; margin: 0 0 8px; } .g-check { padding-top: 6px; } .g-check b { font-weight: 500; }
 .g-title:has(+ #book) { padding: clamp(104px, 9vw, 128px) max(5vw, 20px) 24px; }
 .top:not(.solid) :focus-visible { outline-color: #fff; }
+
+/* What guests said. */
+.g-said-top { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 8px 32px; margin-bottom: clamp(28px, 4vw, 56px); } .g-said-top p, .g-said .by { color: var(--mute); }
+.g-said ul { list-style: none; margin: 0; padding: 0; display: grid; } .g-said li { border-top: 1px solid var(--line); padding: clamp(28px, 4vw, 56px) 0; } .g-said li:focus { outline: none; }
+.g-said blockquote { margin: 0 0 18px; font-size: clamp(21px, 2.3vw, 32px); font-weight: 300; line-height: 1.45; max-width: 32em; white-space: pre-line; overflow-wrap: anywhere; }
+.g-said .back { margin-top: 22px; border-left: 2px solid var(--sea); padding-left: 20px; max-width: 40em; white-space: pre-line; overflow-wrap: anywhere; } .g-said .back b { font-weight: 500; }
+@media (prefers-reduced-motion: no-preference) { @supports (animation-timeline: view()) { .g-said li { animation: g-rise linear backwards; animation-timeline: view(); animation-range: entry 0% entry 40%; } } }
