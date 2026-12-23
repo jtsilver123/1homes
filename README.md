@@ -1,27 +1,46 @@
-# Direct booking site for the Cabo home
+# Direct booking site for our Cabo home
 
-A guest site and an owner admin (`/#admin`) in plain HTML and JavaScript, with Supabase behind them. No build step.
+A guest site at `/` and an owner admin at `/admin`. Next.js on Cloudflare Workers, with Supabase for the database and owner sign-in.
 
-- `public/` is the whole website. `config.js` holds the name, Supabase keys, photos and logos.
-- `supabase/migrations/` holds the database: prices, bookings, channels and who may see what.
-- `supabase/functions/`: `checkout` and `stripe-webhook` (card payment), `sync` (read channel calendars), `calendar` (the link channels read).
-- `npm install && npm test` runs the booking rules against an in-memory Postgres.
+With no Supabase address set, the site runs as a **demo** and saves only in the visitor's browser. Do not share it with guests in that state: their requests would not reach you.
 
-With no Supabase keys in `config.js` the site runs as a demo and saves only in the visitor's browser. Do not share it with guests in that state: their requests would not reach you.
+## Run it
+
+```bash
+npm install
+```
+```bash
+npm run dev
+```
+
+`npm test` runs the booking rules against an in-memory Postgres. `npm run typecheck` checks the types. `npm run preview` runs the site in Cloudflare's own runtime.
+
+## Where things are
+
+- `app/`, `components/`: the pages. `lib/site.ts` holds the name, photos and demo settings.
+- `lib/pricing.ts`: the price a guest sees. It must match `quote()` in `supabase/migrations/0001_booking.sql`.
+- `lib/store/`: every data call the pages make, with a demo version and a Supabase version.
+- `lib/server/`: code that holds secret keys, behind these addresses:
+  - `/api/request` and `/api/checkout`: a guest's request or card payment, after the Turnstile check
+  - `/api/stripe-webhook`: Stripe reports a payment
+  - `/api/sync`: reads channel calendars
+  - `/calendar/<key>.ics`: the link channels read
+- `worker.ts`: the site plus the 15-minute calendar schedule.
+- `supabase/migrations/`: prices, bookings, channels and who may see what.
 
 ## Go live
 
-1. Create a Supabase project. Run `supabase link`, then `supabase db push`, then `supabase functions deploy`.
-2. In Supabase Authentication, turn off public sign-ups and add your own user. Then run in the SQL editor:
+1. **Supabase.** Create a project, then run `npx supabase link` and `npx supabase db push`. Turn off public sign-ups in Authentication, add your own user, then run in the SQL editor:
    `insert into admins select id from auth.users where email = 'you@example.com';`
-3. Put the project URL and publishable key in `public/config.js`.
-4. Host `public/` anywhere static (Vercel, Cloudflare Pages, Netlify). Set `public` as the output folder with no build command.
-5. Sign in at `/#admin`, open Rates, enter real rates, tax and terms, and tick the box saying they are real.
-6. Schedule the sync. Set a long random `SYNC_KEY` with `supabase secrets set`, then use a Supabase cron job to POST to `/functions/v1/sync` every 15 minutes with the header `x-sync-key`.
+2. **Turnstile.** Create a widget for your domain in the Cloudflare dashboard.
+3. **Settings.** Copy `.env.example` to `.env.production.local` and fill in only the three `NEXT_PUBLIC_` values; they are built into the page. Set the rest on Cloudflare, one at a time, with `npx wrangler secret put NAME`. Use a long random value for `SYNC_KEY`.
+4. **Photos.** Create the bucket with `npx wrangler r2 bucket create cabo-direct-photos`, upload photos, and name them in `lib/site.ts`.
+5. **Deploy.** `npm run deploy`, then add your domain to the Worker.
+6. Sign in at `/admin`, open Rates, enter real rates, tax and terms, and tick the box saying they are real.
 
 ### Card payment
 
-Set `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET` and `SITE_URL` as Supabase secrets. In Stripe, add a webhook to `/functions/v1/stripe-webhook` for `checkout.session.completed`. Test with Stripe test keys, then turn on online payment under Rates.
+Set `STRIPE_SECRET_KEY` and `STRIPE_WEBHOOK_SECRET`. In Stripe, add a webhook to `/api/stripe-webhook` for `checkout.session.completed`. Test with Stripe test keys, then turn on online payment under Rates.
 
 ### Channels
 

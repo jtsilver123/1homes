@@ -1,0 +1,53 @@
+import { useState, type FormEvent } from 'react';
+import { usd } from '@/lib/format';
+import { exportUrl, store } from '@/lib/store';
+import type { Channel, ChannelInput } from '@/lib/types';
+import { Badge, type ViewProps } from './shared';
+
+export function Channels({ channels, settings, act, say }: ViewProps) {
+  const [busy, setBusy] = useState(false);
+  const sync = async () => {
+    setBusy(true);
+    let r: Awaited<ReturnType<typeof store.sync>> = [];
+    if (await act(async () => { r = await store.sync(); })) {
+      const bad = r.filter(x => !x.ok);
+      say(!r.length ? 'Add a calendar link first.' : bad.length ? `Could not read ${bad.map(x => x.name).join(', ')}.` : 'All calendars are up to date.', bad.length > 0);
+    }
+    setBusy(false);
+  };
+  const addChannel = async (e: FormEvent<HTMLFormElement>) => {
+    e.preventDefault(); const f = e.currentTarget;
+    if (await act(() => store.addChannel(String(new FormData(f).get('name')).trim()), 'Added')) f.reset();
+  };
+  return <>
+    <div className="mh"><h2>Channels</h2><button onClick={sync} disabled={busy}>{busy ? 'Syncing…' : 'Sync now'}</button></div>
+    <p style={{ maxWidth: '44em', marginBottom: 20 }}>A stay booked on any linked channel blocks the dates everywhere. Switch a channel off and its calendar link shows every date as taken, so nobody can book there. Channels pick up changes on their own schedule, often a few hours later.</p>
+    {channels.map(c => <ChannelCard key={c.id} c={c} example={settings.baseRate * 5} act={act} say={say} />)}
+    <form className="card" onSubmit={addChannel}><h3>Add a channel</h3><div className="f" style={{ marginTop: 12 }}><label>Name<input name="name" maxLength={60} required placeholder="Booking.com" /></label></div><div className="acts" style={{ marginTop: 12 }}><button>Add</button></div></form>
+  </>;
+}
+
+function ChannelCard({ c, example, act, say }: { c: Channel; example: number } & Pick<ViewProps, 'act' | 'say'>) {
+  const link = exportUrl(c);
+  const save = (e: FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    const d = new FormData(e.currentTarget), fee = String(d.get('fee'));
+    const p: ChannelInput = { live: d.has('live'), fee: fee === '' ? null : +fee, listing_url: String(d.get('listing_url')) };
+    if (c.kind === 'calendar') p.import_url = String(d.get('import_url')).trim().replace(/^webcal:/, 'https:');
+    act(() => store.updateChannel(c.id, p), 'Saved');
+  };
+  const copy = async () => { try { await navigator.clipboard.writeText(link); say('Copied'); } catch { say('Copy was blocked. Select the text instead.', true); } };
+  return <form className="card" onSubmit={save}>
+    <div className="hd"><h3><Badge name={c.name} /></h3><label className="sw"><input type="checkbox" name="live" key={String(c.live)} defaultChecked={c.live} onChange={e => e.currentTarget.form!.requestSubmit()} />{c.kind === 'manual' ? 'Using it' : 'Open for booking'}</label></div>
+    {c.note && <p style={{ marginBottom: 12 }}>{c.note}</p>}
+    <p>{c.fee == null ? 'Add the fee to see what you keep.' : `On a 5-night ${usd(example)} stay, the platform takes ${usd(example * c.fee / 100)} and you keep ${usd(example * (1 - c.fee / 100))}.`}</p>
+    <details open={!!(c.import_url || c.last_error)}><summary style={{ cursor: 'pointer', padding: '12px 0' }}>Fee and links</summary>
+      <div className="f"><label>Fee, %<input name="fee" type="number" min="0" max="100" step="0.01" defaultValue={c.fee ?? ''} placeholder="Add the fee" /></label><label>Listing link<input name="listing_url" type="url" defaultValue={c.listing_url} /></label></div>
+      {c.kind === 'calendar' ? <>
+        <div className="f" style={{ marginTop: 14 }}><label>Their calendar link (iCal)<input name="import_url" type="url" defaultValue={c.import_url} placeholder="https://" /></label><label>Your calendar link, to paste there<input readOnly value={link} /></label></div>
+        <p className={c.last_error ? 'err' : 'small'} style={{ marginTop: 10 }}>{c.last_error ? 'Last sync failed: ' + c.last_error : c.last_sync ? 'Synced ' + new Date(c.last_sync).toLocaleString() : 'Not synced yet.'}</p>
+      </> : <p className="small">No calendar link, so this switch is only your own record.</p>}
+      <div className="acts" style={{ marginTop: 12 }}><button>Save</button>{c.kind === 'calendar' && <button type="button" className="ghost" onClick={copy}>Copy your link</button>}{c.listing_url.startsWith('https://') && <a className="btn ghost" href={c.listing_url} target="_blank" rel="noopener">Open listing</a>}</div>
+    </details>
+  </form>;
+}

@@ -3,9 +3,9 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { createHmac } from 'node:crypto';
 import { PGlite } from '@electric-sql/pglite';
-import '../public/config.js';
-import '../public/pricing.js';
-const P = PRICING, D = n => P.add(P.today(), n);
+import * as P from '../lib/pricing.ts';
+import { SITE } from '../lib/site.ts';
+const D = n => P.add(P.today(), n);
 
 const db = new PGlite();
 await db.exec(`create role anon; create role authenticated; create role service_role bypassrls; create schema auth;
@@ -64,12 +64,9 @@ test('bad requests and floods are refused', async () => {
   await assert.rejects(ask(D(130), D(140)), /Too many/);
 });
 
-const envs = { SUPABASE_URL: 'https://db', SUPABASE_SERVICE_ROLE_KEY: 'k', STRIPE_SECRET_KEY: 's', STRIPE_WEBHOOK_SECRET: 'wh', SITE_URL: 'https://site' };
-globalThis.Deno = { env: { get: k => envs[k] }, serve() {} };
-const load = async n => {
-  const { stripTypeScriptTypes } = await import('node:module');
-  return (await import('data:text/javascript,' + encodeURIComponent(stripTypeScriptTypes(fs.readFileSync(new URL(`../supabase/functions/${n}/index.ts`, import.meta.url), 'utf8')))));
-};
+const envs = { NEXT_PUBLIC_SUPABASE_URL: 'https://db', SUPABASE_SERVICE_ROLE_KEY: 'k', STRIPE_SECRET_KEY: 's', STRIPE_WEBHOOK_SECRET: 'wh', SITE_URL: 'https://site' };
+Object.assign(process.env, envs);
+const load = n => import(`../lib/server/${n}.ts`);
 test('pay online: hold, charge the database price, confirm on a signed webhook', async () => {
   const { handler: checkout } = await load('checkout'), { handler: hook } = await load('stripe-webhook');
   let charged;

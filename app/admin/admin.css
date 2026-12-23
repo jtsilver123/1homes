@@ -1,0 +1,61 @@
+#admin{min-height:100vh;background:#f6f4f0}
+#admin h2{font-size:24px;letter-spacing:.04em;margin:36px 0 14px}
+.ab{background:var(--ink);color:#fff;padding:10px max(3vw,16px);display:flex;flex-wrap:wrap;align-items:center;gap:4px 18px}
+.ab b{font-weight:500;letter-spacing:.12em;text-transform:uppercase;margin-right:auto}
+.ab a,.ab .q{color:#fff;background:none;border:0;padding:10px 0;min-height:44px}
+.tabs{display:flex;overflow-x:auto;border-bottom:1px solid var(--line);padding:0 max(3vw,16px);background:#fff}
+.tabs button{flex:none;background:none;border:0;border-bottom:3px solid transparent;color:var(--mute);padding:14px 16px}
+.tabs button[aria-current=true]{color:var(--ink);border-color:var(--sea)}
+.am{max-width:1160px;margin:auto;padding:8px max(3vw,16px) 80px}
+.st{display:grid;grid-template-columns:repeat(4,1fr);gap:1px;background:var(--line);border:1px solid var(--line);margin-top:24px}
+.st div{background:#fff;padding:16px}
+.st b{display:block;font-size:28px;font-weight:500;line-height:1.2}
+.rq{background:#fff;border:1px solid var(--line);padding:18px;margin-bottom:12px;display:flex;flex-wrap:wrap;gap:12px 24px;justify-content:space-between;align-items:center}
+.rq.bad{border:2px solid #9d2b16}
+.rq div:last-child,.acts{display:flex;gap:8px;flex-wrap:wrap}
+.bd{display:inline-flex;align-items:center;gap:8px}
+.bd i,.bd img{width:28px;height:28px;flex:none;border-radius:50%;color:#fff;font:500 13px/28px 'Jost Variable',sans-serif;text-align:center;object-fit:contain}
+.src{display:grid;gap:12px}
+.src div{display:grid;grid-template-columns:170px 1fr 190px;gap:14px;align-items:center}
+.bar{height:26px;background:var(--stone);display:flex}
+.bar s{background:var(--sea)}
+.bar u{background:var(--clay)}
+.row{display:grid;grid-template-columns:1.2fr 1.3fr 1fr .8fr 1.1fr;gap:10px;width:100%;background:#fff;color:var(--ink);border:0;border-bottom:1px solid var(--line);text-align:left;padding:14px 16px;align-items:center;font-weight:400}
+.row:hover{background:var(--stone)}
+.row span:last-child{text-align:right}
+.tag{color:var(--sea);font-weight:500}
+.blocked .tag,.closed .tag{color:var(--mute)}
+.conflict .tag{color:#9d2b16}
+.mo{display:grid;grid-template-columns:repeat(7,1fr);gap:1px;background:var(--line);border:1px solid var(--line)}
+.mo small{background:#fff;padding:6px;text-align:center}
+.mo div,.mo button{background:#fff;min-height:84px;padding:6px;border:0;color:var(--ink);display:block;text-align:left;font-size:14px;overflow:hidden}
+.mo button{font-weight:400}
+.mo em{display:block;font-style:normal;margin-top:6px;padding:3px 6px;background:var(--sea);color:#fff;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mo .blocked em{background:#8c8478}
+.mo .ch em{background:var(--clay)}
+.mh{display:flex;align-items:center;gap:12px;margin:28px 0 14px}
+.mh h2{margin:0!important;margin-right:auto!important}
+.f{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:14px}
+.card{background:#fff;border:1px solid var(--line);padding:20px;margin-bottom:14px}
+.card .hd{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;margin-bottom:14px}
+.card .hd h3{margin-right:auto}
+.sw{display:flex;gap:10px;align-items:center;color:var(--ink);font-size:16px}
+.sw input{width:22px;min-height:22px;margin:0;accent-color:var(--sea)}
+.sea{display:grid;grid-template-columns:1.4fr repeat(4,1fr) auto;gap:10px;align-items:end;padding:12px 0;border-top:1px solid var(--line)}
+dialog{border:0;padding:0;width:min(640px,calc(100vw - 24px));color:var(--ink)}
+dialog::backdrop{background:#1d1c1a99}
+dialog form{padding:24px;display:grid;gap:14px}
+.in1{max-width:380px;margin:12vh auto;padding:0 16px;display:grid;gap:14px}
+#msg{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:12px 20px;z-index:9;max-width:92vw}
+#msg.err{background:#9d2b16}
+@media(max-width:700px){.mh{flex-wrap:wrap}
+.mh h2{flex:1 1 100%}
+.st{grid-template-columns:1fr 1fr}
+.row{grid-template-columns:1fr auto}
+.row span:nth-child(3){color:var(--mute)}
+.row span:last-child{text-align:left}
+.src div{grid-template-columns:1fr auto}
+.src .bar{grid-column:1/-1;grid-row:2}
+.mo div,.mo button{min-height:62px;padding:4px}
+.mo em{padding:2px 3px;font-size:13px}
+.sea{grid-template-columns:1fr 1fr}}

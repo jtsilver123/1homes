@@ -1,0 +1,39 @@
+/* Linen, stone, oak, moss and clay. --s, --e, --r, --w and the rest colour the drawn rooms by time of day. */
+:root {
+  color-scheme: light;
+  --linen: #f1ede4; --ink: #22201c; --mute: #635d53; --line: #d2cabb; --wood: #372e25; --stone: #ddd5c6; --sea: #56613f; --clay: #a9623f;
+  --s1: #8fc3dc; --s2: #e4eef0; --e1: #3f8ea3; --e2: #8cc7cb; --r1: #d9b88f; --r2: #a9835f; --r3: #c7a57c; --sun: #fff8e2; --w1: #efe8dc; --w2: #dfd5c5;
+  --fl: #c9b698; --fab: #b3aa9c; --fab2: #968d80; --wd: #8a6547; --wd2: #5f4431; --lamp: 0; --dim: 0;
+}
+:root[data-time=morning] { --s1: #a9c6d8; --s2: #f7e3cf; --e1: #6ba3b0; --e2: #c4d9d4; --r1: #e2c3a4; --r2: #a08478; --r3: #c9ab95; --sun: #fff0cf; --w1: #f3eadd; --w2: #e4d7c6; }
+:root[data-time=sunset] { --s1: #7b6b96; --s2: #f6ab78; --e1: #54658a; --e2: #e0a07f; --r1: #a56b57; --r2: #573f4c; --r3: #7d5454; --sun: #ffe0a0; --w1: #e6cdb3; --w2: #cfae94; --fl: #b08e70; --fab: #a08d80; --fab2: #7f6c64; --lamp: .55; }
+:root[data-time=night] { --s1: #0e1830; --s2: #34466a; --e1: #101f33; --e2: #33506b; --r1: #3f485a; --r2: #1c2434; --r3: #2c3547; --sun: #f3f0e0; --w1: #8d7a64; --w2: #6a5947; --fl: #5d4a38; --fab: #6e655b; --fab2: #4f473f; --wd: #5d422e; --wd2: #38271b; --lamp: 1; --dim: .12; }
+
+* { box-sizing: border-box; min-width: 0; }
+html { scroll-padding-top: 84px; scroll-behavior: smooth; }
+body { margin: 0; background: var(--linen); color: var(--ink); font: 17px/1.65 'Jost Variable', Futura, 'Century Gothic', sans-serif; overflow-x: clip; }
+h1, h2, h3, p { margin: 0; }
+h1, h2 { font-weight: 400; text-transform: uppercase; letter-spacing: .09em; line-height: 1.14; text-wrap: balance; }
+h2 { font-size: clamp(28px, 3.6vw, 46px); }
+h3 { font-size: 21px; font-weight: 500; line-height: 1.3; }
+a { color: inherit; }
+[hidden] { display: none !important; }
+
+button, .btn { font: 500 16px/1.2 'Jost Variable', Futura, sans-serif; min-height: 46px; padding: 12px 24px; border: 1px solid var(--ink); background: var(--ink); color: #fff; cursor: pointer; text-decoration: none; display: inline-flex; align-items: center; justify-content: center; transition: background .2s, color .2s; }
+button:hover, .btn:hover { background: #4a443b; }
+.ghost { background: none; color: inherit; border-color: currentColor; }
+.ghost:hover { background: #0001; }
+button:disabled { opacity: .45; cursor: default; }
+input, select, textarea { font: 16px/1.4 'Jost Variable', Futura, sans-serif; width: 100%; min-height: 46px; padding: 10px 12px; border: 1px solid #a1978a; background: #fff; color: var(--ink); border-radius: 0; }
+label { display: block; font-size: 15px; color: var(--mute); }
+label > * { margin-top: 4px; }
+:focus-visible { outline: 3px solid var(--sea); outline-offset: 2px; }
+.err { color: #9d2b16; }
+.small { font-size: 15px; color: var(--mute); }
+svg.scene, .ph { display: block; width: 100%; height: 100%; object-fit: cover; }
+stop, svg [fill] { transition: fill .8s, stop-color .8s; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+  html { scroll-behavior: auto; }
+}

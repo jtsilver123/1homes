@@ -1,11 +1,5 @@
-# Guests are not signed in, and Stripe signs its own calls, so neither function takes a user token.
-[functions.checkout]
-verify_jwt = false
-[functions.stripe-webhook]
-verify_jwt = false
-# Checks for an owner or the schedule's key itself.
-[functions.sync]
-verify_jwt = false
-# Airbnb and Vrbo read this with the secret key in the link.
-[functions.calendar]
-verify_jwt = false
+project_id = "cabo-direct"
+
+# Owners are added by hand; nobody can sign themselves up.
+[auth]
+enable_signup = false

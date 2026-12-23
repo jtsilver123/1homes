@@ -1,0 +1,27 @@
+'use client';
+import { useEffect, useRef } from 'react';
+
+interface Api { render(el: HTMLElement, o: Record<string, unknown>): string; remove(id: string): void }
+declare global { interface Window { turnstile?: Api } }
+
+let script: Promise<Api> | undefined;
+const load = () => script ??= new Promise((ok, no) => {
+  const s = document.createElement('script');
+  s.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
+  s.onload = () => ok(window.turnstile!); s.onerror = () => { script = undefined; no(new Error('Turnstile did not load')); };
+  document.head.append(s);
+});
+
+/** Cloudflare's check that a visitor is a person. Each token works once, so remount it (new key) after every try. */
+export function Turnstile({ onToken, onFail }: { onToken(token: string): void; onFail(): void }) {
+  const box = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    let gone = false, id: string | undefined;
+    load().then(t => {
+      if (gone) return;
+      id = t.render(box.current!, { sitekey: process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY, theme: 'light', size: 'flexible', callback: onToken, 'expired-callback': () => onToken(''), 'error-callback': onFail });
+    }, () => { if (!gone) onFail(); });
+    return () => { gone = true; if (id) window.turnstile?.remove(id); };
+  }, [onToken, onFail]);
+  return <div ref={box} />;
+}
