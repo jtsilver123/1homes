@@ -1,4 +1,4 @@
-import { useRef, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { fmt, usd } from '@/lib/format';
 import type { Season } from '@/lib/types';
 import { RateHelp } from './Advice';
@@ -32,7 +32,7 @@ function Form({ me, home, settings: S, act, dirty, touch }: ViewProps & { dirty:
     const d = new FormData(e.currentTarget), text = (k: string) => String(d.get(k)), num = (k: string) => +text(k);
     // A slip of the finger, such as 150 for 1500, is asked about once.
     const pairs: [string, number, number][] = [['Your usual price', S.baseRate, num('baseRate')], ...seasons.flatMap(({ s }) => { const was = S.seasons.find(x => x.name === s.name.trim()); return was ? [[s.name, was.rate, s.rate] as [string, number, number]] : []; })];
-    const odd = S.sample ? undefined : pairs.find(([, a, b]) => b < a / 2 || b > a * 2), q = odd ? `${odd[0]} goes from ${usd(odd[1])} to ${usd(odd[2])} a night. Is that right?` : '';
+    const odd = S.sample ? undefined : pairs.find(([, a, b]) => b < a / 2 || b > a * 2), first = S.sample && d.has('real') ? `Guests will see ${usd(num('baseRate'))} a night, plus ${usd(num('cleaningFee'))} for cleaning. Is that right?` : '', q = first ? first : odd ? `${odd[0]} goes from ${usd(odd[1])} to ${usd(odd[2])} a night. Is that right?` : '';
     if (q && sure.current !== q) { setAsk(q); return; }
     setAsk(''); setOut(undefined);
     act(() => saveData(home.id, now => ({
@@ -43,6 +43,7 @@ function Form({ me, home, settings: S, act, dirty, touch }: ViewProps & { dirty:
       cancellation: text('cancellation'), contactEmail: text('contactEmail'), sample: !d.has('real'), advisorPct: num('advisorPct'), ...me.team && { instantBook: d.has('instantBook'), payOnline: d.has('payOnline') },
     })), !d.has('real') ? 'Rates saved. Guests cannot book until you switch on “Let guests book”.' : home.status === 'live' ? 'Rates saved. The site shows them now.' : 'Rates saved');
   };
+  useEffect(() => { if (!dirty) return; const stay = (e: BeforeUnloadEvent) => e.preventDefault(); addEventListener('beforeunload', stay); return () => removeEventListener('beforeunload', stay); }, [dirty]);
   const num = (name: string, label: string, value: number, step = 1, min = 0) => <label>{label}<input name={name} type="number" min={min} step={step} defaultValue={value} required /></label>;
   // A closed season with something missing is opened, so the browser can point at it.
   return <form ref={form} onSubmit={save} onChange={() => { touch(); setAsk(''); }} onInvalidCapture={e => { const d = (e.target as HTMLElement).closest('details'); if (d) d.open = true; }}>
@@ -73,7 +74,7 @@ function Form({ me, home, settings: S, act, dirty, touch }: ViewProps & { dirty:
       {me.team && <label className="sw"><input type="checkbox" name="payOnline" defaultChecked={!!S.payOnline} />Guests can pay by card on their own page once approved (needs Stripe)</label>}
       {me.team ? <label className="sw"><input type="checkbox" name="instantBook" defaultChecked={S.instantBook} />Take payment online without approval (needs Stripe)</label>
         : <p className="small">{S.instantBook ? 'Guests pay online when they book, without waiting for approval.' : 'Guests ask first, and you approve each stay.'} Ask our team to change this.</p>}
-      <label className="sw"><input type="checkbox" name="real" defaultChecked={!S.sample} />My prices are right. Let guests book</label>
+      <label className="sw tick"><input type="checkbox" name="real" defaultChecked={!S.sample} /><span>My prices are right. Let guests book<span className="hint">It starts when you press Save rates</span></span></label>
     </div>
     {ask && <div className="ask" role="alert"><p>{ask}</p><div className="acts"><button type="button" onClick={() => { sure.current = ask; form.current?.requestSubmit(); }}>Yes, save it</button><button type="button" className="ghost" onClick={() => setAsk('')}>Let me change it</button></div></div>}
     <div className="savebar on"><button>Save rates</button><span className="small" role="status">{dirty ? 'You have changes to save' : ''}</span></div>

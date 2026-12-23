@@ -49,7 +49,7 @@ export function EditStay({ b, act, edit, bookings, channels, home: at, mine, me,
     try { if (!id) await store.insert(n); else if (Object.keys(changed).length) await store.update(id, changed, 'status' in changed ? b.status : undefined); }
     catch (x) { setError(errorText(x)); setBusy(false); return; }
     let told = false; if (mail) try { told = await store.notify(id!); } catch {}
-    const note = shut ? `Closed ${fmt(n.checkin)} to ${fmt(n.checkout)}` : mail ? `${n.status === 'confirmed' ? 'Approved' : off && b.status === 'confirmed' ? 'Cancelled' : 'Declined'}. ${told ? `${first} has an email.` : 'No email was sent, so please tell them yourself.'}${card > 0 && off ? ' They have not been refunded yet.' : ''}` : card > 0 && off ? 'Cancelled. The guest has not been refunded yet.' : 'Saved';
+    const note = shut && /^owner stay/i.test(n.name) ? `Done. ${fmt(n.checkin)} to ${fmt(n.checkout)} is yours.` : shut ? `Closed ${fmt(n.checkin)} to ${fmt(n.checkout)}` : mail ? `${n.status === 'confirmed' ? 'Approved' : off && b.status === 'confirmed' ? 'Cancelled' : 'Declined'}. ${told ? `${first} has an email.` : 'No email was sent, so please tell them yourself.'}${card > 0 && off ? ' They have not been refunded yet.' : ''}` : card > 0 && off ? 'Cancelled. The guest has not been refunded yet.' : 'Saved';
     close();
     try { await reload(); say(note, (card > 0 && off) || (mail && !told)); } catch { say('Saved. Refresh the page to see it.'); }
   };

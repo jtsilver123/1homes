@@ -1,7 +1,7 @@
 /* The owners' page. Built on guest.css; every class starts with o-. */
 .o-hero { position: relative; min-height: min(100svh, 940px); display: grid; align-items: end; color: #fff; background: var(--ink); }
 .o-art { position: absolute; inset: 0; overflow: hidden; } .o-art .ph { width: 100%; height: 100%; object-fit: cover; } .o-bare .o-art .ph { background: linear-gradient(160deg, var(--sea), var(--wood)); }
-.o-art::after { content: ''; position: absolute; inset: 0; background: linear-gradient(#14110e73, #14110e00 26%, #14110e33 45%, #14110ed9); }
+.o-art::after { content: ''; position: absolute; inset: 0; background: linear-gradient(#14110ea6, #14110e59 24%, #14110e99 48%, #14110ed9); }
 .o-say { position: relative; padding: 160px max(5vw, 20px) clamp(40px, 6vw, 88px); display: grid; gap: 18px; justify-items: start; }
 .o-say h1 { font-size: clamp(34px, 6vw, 88px); max-width: 13em; } .o-say > p:not(.where) { font-size: clamp(19px, 1.6vw, 23px); max-width: 32em; line-height: 1.5; }
 .o-acts { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 10px; } .o-say .btn:not(.ghost) { background: #fff; color: #22201c; border-color: #fff; }
@@ -52,3 +52,4 @@
 .o-cost dl { margin-top: 28px; } .o-cost dl > div { display: grid; grid-template-columns: 1fr 1.4fr; gap: 6px 32px; align-items: baseline; padding: 20px 0; border-top: 1px solid var(--line); } .o-cost dt { font-size: 20px; } .o-cost dd { margin: 0; display: flex; flex-wrap: wrap; gap: 4px 28px; align-items: baseline; color: var(--mute); } .o-cost dd b { font-weight: 500; font-size: 28px; color: var(--ink); min-width: 2.6em; }
 .o-also { border-top: 1px solid #22201c33; padding: 26px 0; } .o-also summary { cursor: pointer; font-size: 22px; padding: 6px 0; } .o-also dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 28px clamp(28px, 4vw, 64px); margin-top: 26px; } .o-also dt { font-weight: 500; font-size: 19px; } .o-also dd { margin: 4px 0 0; }
 @media (max-width: 860px) { .o-cost dl > div { grid-template-columns: 1fr; } .o-cost dd b { flex-basis: 100%; } }
+@media (max-width: 700px) { .o-art::after { background: linear-gradient(#14110ea6, #14110ea6 40%, #14110ed9); } }

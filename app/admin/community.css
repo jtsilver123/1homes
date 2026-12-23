@@ -156,7 +156,7 @@
 .c-by time{font-size:14px;color:var(--mute)}
 .c-say .c-words{max-width:40em;line-height:1.55}
 .c-mine .c-words{background:var(--tint);border-radius:18px 18px 18px 6px;padding:8px 14px;width:fit-content;margin-top:3px}
-#admin .c-dots{background:none;border:0;border-radius:50%;color:var(--mute);width:44px;min-height:44px;padding:0;font-size:22px;margin-top:-8px;opacity:.55;transition:opacity .2s}
+#admin .c-dots{background:none;border:0;border-radius:50%;color:var(--mute);width:44px;min-height:44px;padding:0;font-size:22px;margin-top:-8px;opacity:1;transition:opacity .2s}
 #admin .c-dots:hover,#admin .c-dots:focus-visible,#admin .c-dots[aria-expanded=true]{opacity:1}
 #admin .c-pop .link{padding:0 12px 0 0}
 .c-report{display:grid;gap:12px;max-width:520px;padding:12px 0}

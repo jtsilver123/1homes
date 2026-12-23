@@ -20,7 +20,7 @@ button:hover, .btn:hover { background: #4a443b; }
 button:active:not(:disabled), .btn:active { transform: scale(.965); transition-duration: .08s; }
 .ghost { background: none; color: inherit; border-color: currentColor; }
 .ghost:hover { background: #0001; }
-button:disabled { opacity: .45; cursor: default; }
+button:is(:disabled, [aria-disabled=true]) { opacity: .45; cursor: default; }
 input, select, textarea { font: 16px/1.4 'Jost Variable', Futura, sans-serif; width: 100%; min-height: 46px; padding: 10px 12px; border: 1px solid #a1978a; background: #fff; color: var(--ink); border-radius: var(--r-s); transition: border-color .2s, box-shadow .25s; }
 input:hover, select:hover, textarea:hover { border-color: var(--mute); }
 label { display: block; font-size: 15px; color: var(--mute); }

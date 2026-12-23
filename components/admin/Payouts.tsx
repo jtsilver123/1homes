@@ -59,7 +59,7 @@ function Direct({ home, say, main, mine }: Pick<ViewProps, 'home' | 'say' | 'min
     try { await store.saveGuide(home.id, { pay: text.trim() }); setWas(text.trim()); say(text.trim() ? 'Saved. Your own guests see it once you say yes to their stay.' : 'Saved. Your own guests will be told to write to you.'); } catch (x) { say(errorText(x), true); }
     setBusy(false);
   };
-  return <More title={`How ${mine ? 'your' : 'the owner’s'} own guests pay`} hint={was ? `They pay ${whose} directly` : 'Not written yet'}>
+  return <More id="pay-words" title={`How ${mine ? 'your' : 'the owner’s'} own guests pay`} hint={was ? `They pay ${whose} directly` : 'Not written yet'}>
     <p>Guests {mine ? 'you send' : 'the owner sends'} pay {whose} directly, and we take nothing. Guests who find the home here pay by card.</p>
     {main ? <form className="stack" style={{ marginTop: 12 }} onSubmit={save}><label>Tell them how to pay you<span className="hint">Only your own guests see this, after you say yes to their stay</span><textarea rows={4} maxLength={600} placeholder="Bank transfer or Zelle, and the name to send it to" value={text} onChange={e => setText(e.target.value)} /></label>
       <p className="small">When the money arrives, open the stay and fill in Paid. Their page then shows how to get in.</p>

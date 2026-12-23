@@ -36,6 +36,17 @@ export function parse(text: string): CalendarEvent[] {
 
 const HOURS = 36e5, EMPTY = 'Its calendar came back empty, so we kept your bookings. We will check once more before we change anything.';
 
+/** A calendar is a few hundred KB at most. Anything far bigger must not hold up the others. */
+async function read(f: Response) {
+  if (!f.body) return f.text();
+  const r = f.body.getReader(), d = new TextDecoder(); let n = 0, s = '';
+  for (;;) {
+    const { done, value } = await r.read(); if (done) return s + d.decode();
+    if ((n += value.length) > 2e6) { await r.cancel().catch(() => {}); throw new Told('That link is too large to be a calendar. Copy it again from the booking site and save it here.'); }
+    s += d.decode(value, { stream: true });
+  }
+}
+
 /** Reads channels' iCal links into the bookings table. The schedule sends SYNC_KEY and covers every home; an owner's Sync button covers theirs. */
 export async function handler(req: Request) {
   const scheduled = !!env('SYNC_KEY') && req.headers.get('x-sync-key') === env('SYNC_KEY');
@@ -50,7 +61,7 @@ export async function handler(req: Request) {
       if (!c.import_url.startsWith('https://')) throw new Told('The calendar link must start with https.');
       const f = await fetch(c.import_url, { cache: 'no-store', signal: AbortSignal.timeout(15000) }).catch(() => { throw new Told('We could not reach that link. If this goes on, copy it again from the booking site and save it here.'); });
       if (!f.ok) throw new Told('That link did not work. Copy it again from the booking site and save it here.');
-      const events = parse(await f.text());
+      const events = parse(await read(f));
       // A calendar that suddenly comes back empty is more likely a fault than cancellations. Believe it the second time.
       if (!events.length && c.last_error !== EMPTY && (await db<{ id: string }[]>(`bookings?channel=eq.${c.id}&status=eq.confirmed&checkout=gt.${new Date().toISOString().slice(0, 10)}&select=id&limit=1`, 'GET')).length) throw new Told(EMPTY);
       await db('rpc/sync_channel', 'POST', { p_id: c.id, p_events: events });

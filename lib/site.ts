@@ -10,7 +10,7 @@ const BLANK: Home = {
   placeTitle: '', placeText: '', nearby: '', gettingHere: '', arrival: '', rules: '', photos: [],
 };
 /** A home's details: what its owners saved, with blanks for the rest. */
-export const homeOf = (s: Settings): Home => ({ ...BLANK, ...s.home });
+export const homeOf = (s: Settings): Home => ({ ...BLANK, ...Object.fromEntries(Object.entries(s.home ?? {}).filter(([, v]) => v != null)) });
 /** "3 bedrooms, 4 beds, 3.5 bathrooms, 7 guests", leaving out what is not known. */
 export const factsOf = (s: Settings): [string, string][] => {
   const h = homeOf(s), one = (n: number, w: string): [string, string][] => n ? [[n.toLocaleString('en-US'), n === 1 ? w : w + 's']] : [];

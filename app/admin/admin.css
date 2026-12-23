@@ -45,7 +45,7 @@ fieldset.card.stack>*{grid-column:1}
 .f.end{margin-top:18px;align-items:end}
 #admin textarea{resize:vertical;display:block}
 @supports(field-sizing:content){#admin textarea:not([readonly]){field-sizing:content;max-height:60vh}}
-.hint{display:block;margin:0;font-size:14px;opacity:.85}
+.hint{display:block;margin:0;font-size:14px}
 .line{display:flex;flex-wrap:wrap;gap:4px 16px;align-items:center;justify-content:space-between;border-top:1px solid var(--line);padding:6px 0;overflow-wrap:anywhere}
 .card>.line:first-child{border-top:0}
 .acts{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
@@ -114,7 +114,7 @@ summary{cursor:pointer;padding:12px 0}
 .n-guest{background:var(--sea);color:#fff}
 .key .k-open{background:#fff;box-shadow:inset 0 0 0 1px var(--line)}
 .key i{border-radius:4px}
-.mo .past em{opacity:.6}
+.mo .past em{filter:saturate(.35)}
 
 /* Checklist */
 .todo{background:#fff;border:1px solid var(--line);padding:0 20px}
@@ -139,7 +139,7 @@ summary{cursor:pointer;padding:12px 0}
 .cover .pill{position:absolute;left:12px;top:12px}
 .hm:hover{border-color:#a1978a;box-shadow:0 6px 24px #22201c14}
 .hm:hover img{scale:1.03}
-#admin .hm h3 button{all:unset;cursor:pointer;display:block;font-size:21px}
+#admin .hm h3 button{all:unset;cursor:pointer;display:flex;align-items:center;min-height:44px;font-size:21px}
 .hm h3 button::after{content:'';position:absolute;inset:0;z-index:1}
 #admin .hm h3 button:focus-visible::after{outline:3px solid var(--sea);outline-offset:2px}
 .nums{list-style:none;display:flex;flex-wrap:wrap;gap:2px 16px;margin:0;padding:0;color:var(--mute);font-size:15px}
@@ -395,7 +395,7 @@ details.ready{padding-block:8px}
 }
 .st>:last-child{grid-column-end:-1}
 .ab>b{min-width:0;overflow-wrap:anywhere}.ab a,.ab .q{flex:none}
-@media(max-width:700px){.ab{gap:12px;padding-inline:14px}#admin .ab a,#admin .ab .q{font-size:15px;min-width:0}.ab>b{font-size:15px;letter-spacing:.06em;line-height:1.3}.ab .pick select{font-size:16px;padding:0 8px 0 12px}}
+@media(max-width:700px){.ab{gap:12px;padding-inline:14px}#admin .ab a,#admin .ab .q{font-size:15px;min-width:44px;justify-content:center}.ab>b{font-size:15px;letter-spacing:.06em;line-height:1.3}.ab .pick select{font-size:16px;padding:0 8px 0 12px}}
 #admin .by .who{justify-content:flex-start}
 @media(max-width:700px){.ab:has(.pick){flex-wrap:wrap;row-gap:0;justify-content:space-between}.ab .pick{flex:1 0 100%}.ab .pick select{width:100%}}
 
@@ -452,3 +452,7 @@ body:has(.savebar.on) #msg{bottom:96px}
 dialog.big{width:auto;max-width:calc(100vw - 24px);background:#1d1c1a;overflow:hidden}.big img{display:block;max-width:100%;max-height:calc(100dvh - 24px);object-fit:contain}.big button{position:absolute;right:12px;bottom:12px}
 @media(max-width:700px){.check>.btn.file,.check .acts button{justify-self:stretch;width:100%;text-align:center;justify-content:center}}
 .more .opts,.opts.in-card{border:0;padding:0!important;margin:0;grid-template-columns:repeat(auto-fit,minmax(240px,1fr))}
+.fold>summary,.shots summary{min-height:44px;display:flex;align-items:center;gap:8px}.fold>summary::-webkit-details-marker{display:none}.fold>summary::before,.shots summary::before{content:'▸';flex:none;transition:transform .2s}.fold[open]>summary::before{transform:rotate(90deg)}
+.c-not{color:#96351f}
+body:has(dialog[open]) #msg{bottom:auto;top:12px}
+#admin .subs button{min-width:44px}

@@ -119,4 +119,6 @@ export function Row({ b, channels, edit }: { b: Booking } & Pick<ViewProps, 'cha
 }
 
 /** Something that can wait: one quiet line that says what is inside, opened only by those who want it. */
-export const More = ({ title, hint, children }: { title: string; hint?: string; children: ReactNode }) => <details className="card more"><summary><b>{title}</b>{hint && <span>{hint}</span>}</summary><div>{children}</div></details>;
+/** Opens a closed row on the page just chosen, once it is there. */
+export const reveal = (id: string, tries = 20) => { const e = document.getElementById(id) as HTMLDetailsElement | null; if (e) { e.open = true; e.scrollIntoView({ block: 'center' }); e.querySelector('summary')?.focus({ preventScroll: true }); } else if (tries) setTimeout(reveal, 100, id, tries - 1); };
+export const More = ({ id, title, hint, children }: { id?: string; title: string; hint?: string; children: ReactNode }) => <details className="card more" id={id}><summary><b>{title}</b>{hint && <span>{hint}</span>}</summary><div>{children}</div></details>;

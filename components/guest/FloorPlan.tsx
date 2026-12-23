@@ -6,8 +6,8 @@ import { Photo } from './Frame';
 
 /** A label sized to its words. SVG has no boxes that grow with their text. */
 const Label = ({ name, sub, tall }: { name: string; sub?: string; tall?: boolean }) => {
-  const w = Math.max(name.length * 11.4, (sub?.length ?? 0) * 8.4) + 36, h = sub ? 52 : 34;
-  return <g transform={tall ? 'rotate(-90)' : undefined}><rect x={-w / 2} y={-h / 2} width={w} height={h} rx={Math.min(h / 2, 20)} /><text y={sub ? -3 : 5.5}>{name}</text>{sub && <text className="sub" y="17">{sub}</text>}</g>;
+  const w = Math.max(name.length * 16.4, (sub?.length ?? 0) * 11) + 36, h = sub ? 70 : 46;
+  return <g transform={tall ? 'rotate(-90)' : undefined}><rect x={-w / 2} y={-h / 2} width={w} height={h} rx={Math.min(h / 2, 26)} /><text y={sub ? -4 : 8}>{name}</text>{sub && <text className="sub" y="22">{sub}</text>}</g>;
 };
 
 /** The home from above. Tapping a room opens its photo beside the plan, and Next walks from one to the other. */

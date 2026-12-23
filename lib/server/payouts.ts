@@ -49,11 +49,12 @@ export async function pay(req: Request) {
   if (!(await isTeam(req))) return reply({ error: 'Only our team can pay owners.' }, 403);
   const { booking } = await req.json().catch(() => ({})) as { booking?: string };
   try {
-    const b = await row<Booking & { stripe_session: string | null }>('bookings', booking), h = b && await row<HomeRow>('homes', b.home);
+    const b = await row<Booking & { stripe_session: string | null; real_in: string | null }>('bookings', booking), h = b && await row<HomeRow>('homes', b.home);
     const no = (error: string) => reply({ error }, 409);
     if (!b || !h) return no('That stay was not found.');
     if (b.status !== 'confirmed' || !(Number(b.card_paid) > 0) || !b.stripe_session) return no('Only a confirmed stay paid for here can be paid out.');
     if (b.checkin > today()) return no(`This can be paid once the guest arrives on ${fmt(b.checkin)}.`);
+    if (b.real_in && b.real_in > today()) return no(`The arrival date was moved to a day that had passed. This can be paid from ${fmt(b.real_in)}, the day first booked.`);
     if (!h.stripe_account || !(h.payouts_on || await bankReady(h))) return no('The owner has not finished connecting a bank.');
     if ((await db<Payout[]>(`payouts?booking=eq.${b.id}&select=booking`, 'GET')).length) return no('This stay has already been paid out.');
 
