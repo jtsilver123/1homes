@@ -32,41 +32,48 @@ function StayOrRent() {
 
 const Slip = ({ children, note }: { children: ReactNode; note?: string }) => <div className="o-slip"><small>Example</small><div>{children}</div>{note && <p className="small">{note}</p>}</div>;
 const TOOLS: [string, string, ReactNode][] = [
+  ['We write your page with you', 'Paste your Airbnb or Vrbo listing, or answer a few short questions. AI drafts your page, your house rules and tips for your guests. You read it and change what you like, and nothing is saved until you say so.',
+    <Slip key="14"><p className="small">You say</p><p>“You see the bay as soon as you walk in.”</p><p className="small">Your page says</p><p className="o-note">The bay is the first thing you see.</p><span className="o-chip">Save these words</span></Slip>],
   ['Know what to charge', 'Suggestions for the seasons and holidays, each with its reason, worked out from your own calendar. You choose. No price changes by itself. It also shows what to charge on Airbnb or Vrbo so you keep the same amount.',
     <Slip key="1"><b>Thanksgiving week</b><p>No rate of its own yet.</p><p className="o-big"><s>{usd(1450)}</s> {usd(1750)}</p><span className="o-chip">Use {usd(1750)}</span></Slip>],
-  ['Never miss an open week', 'We point out free dates while there is still time to do something: invite someone you know, look at the rate, or go yourselves.',
-    <Slip key="2"><b>February 8 to 14 is open</b><p>And it’s whale season.</p><span className="o-chip">Invite or gift</span><span className="o-chip o-plain">Go ourselves</span></Slip>],
-  ['Give a stay away', 'A birthday, a thank-you, an old friend. Choose the dates and write a note. They get their own page, with nothing to pay and no price in sight.',
-    <Slip key="3"><p className="o-note">Happy 40th. Bring your swimsuit and nothing else.</p><p>Ana and Alex</p></Slip>],
-  ['Your own guests are free', 'Send your link to friends, family or guests from past years. When they book, we take nothing, that time or the next. They pay you directly, so there is no card charge either.',
+  ['Your own guests are free', 'Send your link to friends, family or guests from past years. When they book, we take nothing, that time or the next. They pay you directly, the way you choose, so the money never waits with us and there is no card charge.',
     <Slip key="9"><p className="o-ln"><span>Booked through your link</span><span>{usd(7600)}</span></p><p className="o-ln"><span>Our fee</span><span>None</span></p></Slip>],
-  ['Replies written for you', 'A guest asks a question and a reply is ready in moments, from what you have told us about your home. Read it, change anything you like, and tap to send. Nothing goes out without you.',
-    <Slip key="10"><p>“Is there a crib?”</p><p className="o-note">Hi Ana, yes, there is one in the hall closet.</p><span className="o-chip">Send it</span></Slip>],
-  ['Guests who come back to you', 'Your guests book on your page, not in a list of thousands. After a direct stay they can ask for the same week next year, or pass your home on to a friend.',
-    <Slip key="4"><b>The same week, next year</b><p>It’s open. Ask for it now.</p><span className="o-chip">Ask for our week</span></Slip>],
   ['Paid to your bank', 'Guests who find your home here pay by card, and the money goes to your US or Canadian bank account after they arrive. Every stay shows what the guest paid, each fee and what you keep.',
     <Slip key="5"><p className="o-ln"><span>Guest paid</span><span>{usd(7600)}</span></p><p className="o-ln"><span>Our fee, at 10%</span><span>{usd(760)}</span></p><p className="o-ln"><span>Card charge</span><span>{usd(220)}</span></p><p className="o-ln o-tot"><span>To your bank</span><span>{usd(6620)}</span></p></Slip>],
-  ['See it in your own calendar', 'A private link puts your home’s schedule in Google, Apple or Outlook: when it is open, when guests are in, and when it is yours. It follows every change, and never shows a name or an amount.',
-    <Slip key="7"><p className="o-ln"><span>Feb 1 to 8</span><span>Guests</span></p><p className="o-ln"><span>Feb 8 to 14</span><span>Open</span></p><p className="o-ln"><span>Feb 14 to 21</span><span>You are here</span></p></Slip>],
-  ['Guests who feel expected', 'Each guest has a private page for their stay: the price, how to get in, the Wi-Fi and your favorite places. Door codes show only once they have paid, close to arrival.',
-    <Slip key="8"><b>Welcome, Ana</b><p>4 days to go. Your guide is ready.</p></Slip>],
-  ['Nothing forgotten', 'Every stay, wherever it was booked, gets the same checklist. Have a cleaner or a local manager? Give them their own simple page with the dates and their jobs, and never your guests’ names or prices.',
-    <Slip key="6"><p className="o-tick">Cleaner booked</p><p className="o-tick">Welcome note sent</p><p className="o-tick o-next">Fridge stocked</p></Slip>],
+  ['Replies written for you', 'A guest asks a question and a reply is ready in moments, from what you have told us about your home. Read it, change anything you like, and tap to send. Nothing goes out without you.',
+    <Slip key="10"><p>“Is there a crib?”</p><p className="o-note">Hi Ana, yes, there is one in the hall closet.</p><span className="o-chip">Send it</span></Slip>],
   ['See your home from far away', 'Your cleaner or manager can send a few photos after a stay, or any time. You see that everything is fine, or what needs fixing. It works for homes you never rent too. Only you, whoever sent them and our small team can open them.',
     <Slip key="11"><b>Photos from the home</b><p>Everything is fine. The terrace plants are watered.</p><p className="small">Sent today, by your cleaner</p></Slip>],
-  ['Reviews from real guests', 'Only someone who booked here and stayed can write one. You can answer each one.',
-    <Slip key="12"><p className="o-note">We did not want to leave the terrace.</p><p>Ana, stayed in March</p></Slip>],
-  ['Ready for your accountant', 'One file for the year: what each stay brought in, every fee, and the costs you added. Download it and send it on.',
-    <Slip key="13"><p className="o-ln"><span>Income</span><span>{usd(48000)}</span></p><p className="o-ln"><span>Fees</span><span>{usd(5200)}</span></p><p className="o-ln"><span>Costs</span><span>{usd(9100)}</span></p><p className="o-ln o-tot"><span>Left for you</span><span>{usd(33700)}</span></p></Slip>],
+];
+/** Also built, one line each, behind a closed row so the page stays short. */
+const ALSO: [string, string][] = [
+  ['Ask, and it is done', 'Type “Close the second week of May” and tap yes. AI answers questions about your stays too.'],
+  ['Open weeks', 'We point out free dates while there is still time to fill them, or to go yourselves.'],
+  ['Gifts', 'Give a stay to family or a friend. They get their own page, with nothing to pay and no price.'],
+  ['A page for each guest', 'The price, the Wi-Fi and your favorite places. Door codes show only once they have paid, close to arrival.'],
+  ['Guests who come back', 'After a direct stay they can ask for the same week next year, or pass your home on to a friend.'],
+  ['One checklist', 'Every stay gets the same jobs, wherever it was booked. Your cleaner or local manager gets a simple page with only their dates and jobs.'],
+  ['Your own calendar', 'See your home’s schedule in Google, Apple or Outlook. It never shows a name or an amount.'],
+  ['Real reviews', 'Only someone who booked here and stayed can write one. You can answer each one.'],
+  ['Travel advisors', 'They can book for their clients. You decide the commission, if any.'],
+  ['The year in one file', 'What each stay brought in, every fee and the costs you added, ready for your accountant.'],
+];
+/** Everything we charge. The 10% is the default in 0021_our_fee.sql. */
+const COST: [string, string, string][] = [
+  ['A guest finds your home here', '10%', 'They pay by card. The card company’s charge, about 3%, comes off too.'],
+  ['A guest you send', 'Free', 'They pay you directly.'],
+  ['Airbnb, Vrbo and other sites', 'Free', 'You pay only what those sites charge.'],
+  ['Joining, the tools and the community', 'Free', 'No monthly fee.'],
 ];
 /** The two halves of what an owner gets, with the best of each. */
 const PARTS: { to: string; name: string; say: string; more: string; list: [string, string][] }[] = [
   { to: '#renting', name: 'Your home', say: 'Use it, rent it, or both. We help you do each at the right time.', more: 'See how it works', list: [
     ['Use it or rent it?', 'See which weeks are best for you, and which are best to rent.'],
+    ['Set up without the work', 'Paste your listing and AI drafts your page. You check it.'],
     ['Know what to charge', 'Price ideas for busy and quiet weeks. You decide.'],
     ['One calendar', 'Direct, Airbnb and Vrbo stays, all together.'],
     ['Give a stay as a gift', 'Send friends or family a page with nothing to pay.'],
-    ['Money to your bank', 'See what each stay paid, and what you keep.'],
+    ['See what you keep', 'What each stay paid, every fee, and what is left for you.'],
   ] },
   { to: '#community', name: 'Your community', say: 'Meet the people who own here too. Guests never see it.', more: 'See the community', list: [
     ['See who is in Cabo', 'Know which friends are here when you are.'],
@@ -86,7 +93,7 @@ const CLUB: [string, string][] = [
 const STEPS: [string, string][] = [
   ['Tell us about your home', 'A few minutes, and you can stop and come back.'],
   ['Show us it is yours', 'One document. Only you and our small team can open it, and we delete it once we have decided.'],
-  ['Come in', 'We look at every home ourselves. Once you are approved, the community opens and you can set up your home.'],
+  ['Come in', 'We look at every home ourselves. Once you are approved, the community opens and AI helps you set up your home.'],
 ];
 
 /** For someone who would rather talk before they apply. */
@@ -113,7 +120,7 @@ function Ask() {
 export function Owners({ sites }: { sites?: SiteData[] | null }) {
   const site = useSites(sites)[0], shots = site ? homeOf(site.settings).photos : [], shot = (re: RegExp, n: number) => shots.find(p => re.test(p.name)) ?? shots[n];
   return <>
-    <Demo /><Header clear={shots.length > 0} links={[['/', 'Book a stay'], ['#renting', 'Your home'], ['#savings', 'What you keep'], ['#community', 'Community'], ['/join', 'Ask to join']]} signin />
+    <Demo /><Header clear={shots.length > 0} links={[['/', 'Homes'], ['#renting', 'Renting'], ['#cost', 'Cost'], ['#community', 'Community'], ['/join', 'Join']]} signin />
     <main className="owners">
       <section className={`o-hero ${shots.length ? '' : 'o-bare'}`}><div className="o-art"><Photo shot={shot(/terrace/i, 0)} alt="" eager /></div><div className="o-say"><p className="where">For owners at {PROPERTIES.map(p => p.name).join(' and ')}</p><h1>Your home and your community, in one place</h1>
         <p>Know when to use your home and when to rent it. Rent it here, on Airbnb, on Vrbo, or all three. And get to know the other owners.</p><div className="o-acts"><Link className="btn" href="/join">Ask to join</Link><a className="btn ghost" href="#renting">See how it works</a></div></div></section>
@@ -122,12 +129,15 @@ export function Owners({ sites }: { sites?: SiteData[] | null }) {
 
       <section className="band o-one" id="renting"><div className="in"><div><h2>Stay, or rent?</h2><p className="g-lead">Go when it is quiet and rent when it is busy. Pick any dates and see what guests would bring you, with a quieter week nearby if there is one. Then hold the dates for yourself, or leave them open.</p></div><StayOrRent /></div></section>
 
-      <section className="band o-one"><div className="in"><div><h2>Rent it here, there or both</h2><p className="g-lead">Guests can book with you directly on this site. Already on Airbnb or Vrbo? Keep them, and run those stays from here too, free. A stay booked in one place closes those nights in the others. We show you how to connect them, step by step.</p><p>You stay in charge of your home. We make the tools and bring guests, and the people you choose do the cleaning and repairs.</p></div><OneCalendar /></div></section>
+      <section className="band o-one"><div className="in"><div><h2>Rent it here, there or both</h2><p className="g-lead">Guests can book with you directly on this site. Already on Airbnb or Vrbo? Keep them, and run those stays from here too, free. A stay booked in one place closes those nights in the others. We show you how to connect them, step by step.</p><p>You stay in charge of your home. We make the tools. You, or the people you choose, do the cleaning and repairs.</p></div><OneCalendar /></div></section>
+
+      <section className="band o-cost" id="cost"><div className="in"><h2>What it costs</h2><dl>{COST.map(([t, n, d]) => <div key={t}><dt>{t}</dt><dd><b>{n}</b>{d}</dd></div>)}</dl></div></section>
 
       <Savings />
 
       <section className="band o-tools"><div className="in"><h2>Less to do, more to keep</h2>
         {TOOLS.map(([t, d, slip]) => <article key={t}><div><h3>{t}</h3><p>{d}</p></div>{slip}</article>)}
+        <details className="o-also"><summary>{ALSO.length} more things it does</summary><dl>{ALSO.map(([t, d]) => <div key={t}><dt>{t}</dt><dd>{d}</dd></div>)}</dl></details>
         <div className="o-end"><p className="small">Examples, with made-up numbers. Our 10% is real: it is all we charge, and only when a guest finds your home here.</p><Link className="btn" href="/join">Ask to join</Link></div></div></section>
 
       <section className="o-club" id="community"><div className="o-pic"><Photo shot={shot(/pool/i, 1)} alt="" /></div><div className="o-in"><p className="where">Owners only</p><h2>A private community</h2><p>Guests never see it. Every owner here has shown us their home is theirs. We run it, and can see and remove what is posted.</p>

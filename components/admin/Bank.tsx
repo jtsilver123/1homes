@@ -9,7 +9,7 @@ import type { ViewProps } from './shared';
 const KEY = process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY ?? '';
 // Stripe's forms take these and nothing else, so our type and colours are set here rather than in CSS.
 const LOOK = { overlays: 'dialog' as const, variables: {
-  fontFamily: 'Jost, Futura, sans-serif', fontSizeBase: '16px', borderRadius: '0px', spacingUnit: '10px', colorPrimary: '#22201c', colorBackground: '#ffffff', colorText: '#22201c', colorSecondaryText: '#635d53', colorDanger: '#9d2b16', colorBorder: '#a1978a',
+  fontFamily: 'Jost, Futura, sans-serif', fontSizeBase: '16px', borderRadius: '14px', buttonBorderRadius: '999px', spacingUnit: '10px', colorPrimary: '#22201c', colorBackground: '#ffffff', colorText: '#22201c', colorSecondaryText: '#635d53', colorDanger: '#9d2b16', colorBorder: '#a1978a',
   buttonPrimaryColorBackground: '#22201c', buttonPrimaryColorText: '#ffffff', formAccentColor: '#56613f', formHighlightColorBorder: '#56613f', actionPrimaryColorText: '#56613f',
 } };
 const font = [{ cssSrc: 'https://fonts.googleapis.com/css2?family=Jost:wght@400;500&display=swap' }];

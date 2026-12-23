@@ -65,6 +65,8 @@ Work down the list in this order: a domain on Cloudflare, Supabase, Turnstile, s
 
 In Stripe, add a webhook to `/api/stripe-webhook` for `checkout.session.completed` and copy its signing secret. Fill in `STRIPE_SECRET_KEY` and `STRIPE_WEBHOOK_SECRET`, turn on their two lines in `cloudflare.config.ts`, and deploy. Test with Stripe test keys, then choose under Rates: guests pay on their stay page once approved, or straight away without approval.
 
+Only guests who find the home on the site pay by card. Guests an owner sends pay that owner directly, in the way the main owner writes under Money, Payments. The owner marks those stays as paid.
+
 ### More homes and owners
 
 In the admin, choose All homes, then Add a home. It starts as a draft that guests cannot see, with its own rates, channels, checklist and calendar links. Under Home, choose its property (1 Homes or Hacienda) and add its owners under People; the first is the main owner. Make it live under Setup when it is ready. Guests see the toggle between the two properties once each has a live home. Owners sign in with Google or an emailed link, using that address. Only a Superadmin can change a home's web address, status, fees or online payment.

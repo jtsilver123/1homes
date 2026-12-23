@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { database, id } from '../testing/db.js';
 import { add, today } from '../lib/pricing.ts';
-import { confirmation } from '../lib/messages.ts';
+import { cancelled, confirmation } from '../lib/messages.ts';
 import { handler as checkout } from '../lib/server/checkout.ts';
 
 Object.assign(process.env, { NEXT_PUBLIC_SUPABASE_URL: 'https://db', NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: 'pub', SUPABASE_SERVICE_ROLE_KEY: 'svc', SITE_URL: 'https://site', STRIPE_SECRET_KEY: 'sk', RESEND_API_KEY: 're', EMAIL_FROM: 'a@site' });
@@ -61,4 +61,11 @@ test('with instant card payment on, an owner’s own guest asks instead, and is 
 test('the email says who to pay, and never where to send the money', () => {
   const b = { name: 'Bo', checkin: D(5), checkout: D(9), guests: 2, total: 500, paid: 0 }, say = (x, here) => confirmation({ ...b, ...x }, 'H', '', 'https://p', here);
   assert.match(say({ sent: true }, true), /You pay the owners directly\. How to pay is on your private page/); assert.match(say({ sent: true }, false), /Reply to this email to ask how to pay/); assert.match(say({}, true), /pay by card/);
+});
+
+test('a cancelled guest is told who has their money', () => {
+  const b = { name: 'Bo', checkin: add(today(), 5), checkout: add(today(), 9), guests: 2, total: 500, paid: 500 };
+  assert.match(cancelled({ ...b, sent: true }, 'H'), /paid the owners directly, so they will write/);
+  assert.match(cancelled(b, 'H'), /We will write to you about your payment/);
+  assert.doesNotMatch(cancelled({ ...b, sent: true, paid: 0 }, 'H'), /payment|directly/);
 });

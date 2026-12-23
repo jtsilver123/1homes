@@ -23,7 +23,7 @@ export const declined = (b: Stay, home: string, page = '') =>
 
 /** Sent when a confirmed stay is called off. */
 export const cancelled = (b: Stay, home: string, page = '') =>
-  `Hi ${(b.advisor?.name || b.name || '').split(' ')[0]},\n\nWe are sorry. Your stay at ${home}, ${long(b.checkin)} to ${long(b.checkout)}, has been cancelled.${Number(b.paid ?? 0) > 0 ? ` You paid ${usd(Number(b.paid))}. We will write to you about your payment.` : ''}\n\nReply to this email if you have a question${page ? `, or see your page:\n${page}` : '.'}`;
+  `Hi ${(b.advisor?.name || b.name || '').split(' ')[0]},\n\nWe are sorry. Your stay at ${home}, ${long(b.checkin)} to ${long(b.checkout)}, has been cancelled.${Number(b.paid ?? 0) > 0 ? ` You paid ${usd(Number(b.paid))}. ${b.sent ? 'You paid the owners directly, so they will write to you about it.' : 'We will write to you about your payment.'}` : ''}\n\nReply to this email if you have a question${page ? `, or see your page:\n${page}` : '.'}`;
 
 /** A thank-you after a stay booked direct, for the owner to send in their own words. */
 export const thanks = (b: Stay, home: string, page: string) =>

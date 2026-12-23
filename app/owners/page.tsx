@@ -5,5 +5,5 @@ import '../guest.css';
 import './owners.css';
 
 export const dynamic = 'force-dynamic';
-export const generateMetadata = () => meta('For owners of private homes in Cabo', 'Direct bookings, Airbnb and Vrbo in one calendar, help with rates, and a private community of owners. Homes join by approval.', '/owners');
+export const generateMetadata = () => meta('For owners of private homes in Cabo', 'Direct bookings, Airbnb and Vrbo in one calendar, AI that helps with the work, and a private community of owners. Homes join by approval.', '/owners');
 export default async function Page() { return <Owners sites={await loadSites()} />; }

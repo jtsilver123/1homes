@@ -36,7 +36,9 @@ export function EditStay({ b, act, edit, bookings, channels, home: at, mine, me,
     // Things that are easy to do by mistake are asked about once.
     const off = n.status === 'cancelled' || n.status === 'declined', first = (n.name || 'the guest').split(' ')[0];
     const mail = !!id && !n.channel && !!n.email && b.status !== n.status && (b.status === 'confirmed' ? off : b.status === 'request' && (n.status === 'confirmed' || n.status === 'declined'));
+    const back = !card && off && b.status === 'confirmed' && !b.channel ? Number(b.paid ?? 0) : 0; // paid to the owner, so only they can send it back
     const q = card > 0 && off && b.status !== n.status ? { text: `${b.name || 'The guest'} paid ${usd(card)} here. This does not send it back. ${team ? 'Refund them in Stripe.' : 'Ask us to refund them.'}${mail ? ' We will email them that the stay is cancelled.' : ''}`, yes: 'Cancel the stay', no: 'Keep the stay' }
+      : back ? { text: `${b.name || 'The guest'} paid ${usd(back)} directly, not through us. If any of it is owed back, ${mine ? 'please send it to them yourself' : 'the owner sends it'}.${mail ? ' We will email them that the stay is cancelled.' : ''}`, yes: 'Cancel the stay', no: 'Keep the stay' }
       : mail ? { text: b.status === 'confirmed' ? `Cancel ${first}’s stay? We will email them.` : `${n.status === 'confirmed' ? 'Approve' : 'Decline'} this request? We will email ${first}.`, yes: b.status === 'confirmed' ? 'Cancel the stay' : 'Yes, do it', no: 'Go back' }
       : !id && !shut && n.checkout <= today() ? { text: 'These dates have passed. Add the stay anyway?', yes: 'Add it', no: 'Change the dates' }
       : !shut && n.paid > n.total && n.total > 0 ? { text: `Paid is more than the total of ${usd(n.total)}. Save it anyway?`, yes: 'Save it', no: 'Change it' } : undefined;

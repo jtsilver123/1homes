@@ -98,7 +98,7 @@ export function Join() {
       <p className="j-lead">{guest ? `${guest.sender} would like you to join the owners here. ` : ''}Members own a home at {PROPERTIES.map(p => p.name).join(' or ')}. We check each owner before they join.</p>
       <ol className="j-what"><li>Tell us who you are, and which home is yours.</li><li>Show us one document with your name on it.</li><li>We read it ourselves, and write to you.</li></ol>
       <div className="j-foot"><button onClick={() => go(me ? viewOf(a) : 'signin')}>Begin</button></div>
-      <p className="small">Once you join, you can run your home here and meet the other owners. Guests can book your home if you want them to. Already a member? <Link href="/admin">Sign in</Link></p>
+      <p className="small">There is nothing to pay to join. Once you do, you can run your home here and meet the other owners. Guests can book your home if you want them to. Already a member? <Link href="/admin">Sign in</Link></p>
       <p className="small">{PROPERTIES.map(p => p.note).join(' ')}</p>
     </>,
     signin: () => <div className="j-in"><SignInForm problem={error} title="First, your email" hint="New here? This makes your account. No password needed. Your answers are saved to your account, so you can stop and come back." google={async () => { await joining.google(); if (joining.demo) await signedIn(); }} send={async e => { await joining.emailLink(e); if (joining.demo) await signedIn(); }} /></div>,
