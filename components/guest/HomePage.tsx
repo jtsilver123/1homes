@@ -24,8 +24,8 @@ export function HomePage({ site, sites, page }: { site: SiteData; sites: SiteDat
 
   useEffect(() => { if (page !== 'book') keepStay(site.id); }, [page, site.id]);
 
-  // Once the front has loaded, fetch the rooms' photos quietly, so they are there when the visitor walks in. Not on a data-saving connection.
-  const ahead = page ? '' : own.map(p => p.src).join('\n');
+  // Once the front has loaded, fetch the first rooms' photos quietly, so they are there when the visitor walks in. Not on a data-saving connection.
+  const ahead = page ? '' : own.slice(0, 5).map(p => p.src).join('\n');
   useEffect(() => {
     if (!ahead || (navigator as { connection?: { saveData?: boolean } }).connection?.saveData) return;
     let timer: ReturnType<typeof setTimeout> | undefined;

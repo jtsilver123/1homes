@@ -5,11 +5,15 @@ export default {
   fetch: site.fetch,
 
   // Runs on the schedule in cloudflare.config.ts and reads every channel's calendar.
-  async scheduled(_event: ScheduledController, env: Cloudflare.Env, ctx: ExecutionContext) {
+  async scheduled(event: ScheduledController, env: Cloudflare.Env, ctx: ExecutionContext) {
     if (!env.SYNC_KEY) throw new Error('SYNC_KEY is not set, so calendars were not synced.');
-    const r = await site.fetch(new Request('https://sync.internal/api/sync', { method: 'POST', headers: { 'x-sync-key': env.SYNC_KEY } }), env, ctx);
+    const run = (path: string) => site.fetch(new Request(`https://sync.internal/api/${path}`, { method: 'POST', headers: { 'x-sync-key': env.SYNC_KEY } }), env, ctx);
+    const r = await run('sync');
     const text = await r.text();
     if (!r.ok) throw new Error(`Calendar sync answered ${r.status}: ${text}`);
     console.log('Calendar sync', text);
+    // Once a day, at 3am in Cabo: photos nobody uses any more.
+    const at = new Date(event.scheduledTime);
+    if (at.getUTCHours() === 10 && at.getUTCMinutes() < 15) console.log('Photos', await (await run('tidy')).text());
   },
 };

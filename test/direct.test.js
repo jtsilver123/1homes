@@ -34,6 +34,7 @@ test('dates held for one guest are theirs alone, and free again when the time ru
   assert.ok((await w.as('anon', null, 'select open_invite($1) i', [key]))[0].i.held);
   await assert.rejects(ask(w, 100, 110), /just taken/); await assert.rejects(ask(w, 100, 110, other), /just taken/);
   const r = await ask(w, 100, 110, key); await w.as('service_role', null, 'select use_invite($1, $2, null)', [key, r.id]);
+  assert.match((await w.as('authenticated', ana, `select assistant_ask($1, 'approve', $2) a`, [w.home, JSON.stringify({ stay: r.id })]))[0].a.says, /^Approve Sam/); // the helper sees that too
   await w.as('authenticated', ana, `update bookings set status = 'confirmed' where id = $1`, [r.id]); // the hold gives way to the guest it was for
   assert.deepEqual((await w.db.query(`select status from bookings where held`)).rows, [{ status: 'expired' }]);
 

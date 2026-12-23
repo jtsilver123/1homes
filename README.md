@@ -33,6 +33,7 @@ npm run dev
   - `/api/sync`: reads channel calendars
   - `/api/notify`: emails a guest whose stay was approved or declined
   - `/api/assist`: AI help for owners
+  - `/api/tidy`: once a day, deletes photos no home or profile has used for a week
   - `/api/mcp`: the connector for an owner's own AI assistant
   - `/api/photos`: photo uploads from the admin
   - `/api/invite`: adds an owner to a home and emails them (Superadmins, or the main owner for one other person)

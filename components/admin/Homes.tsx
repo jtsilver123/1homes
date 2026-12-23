@@ -45,7 +45,7 @@ export function Homes({ homes, owners, act, open, reports, monitor, answered, ..
     <div className="st">
       <div><b>{usd(total)}</b>booked across all homes</div>
       <div><b>{usd(got)}</b>our fees collected</div>
-      <div><b>{usd(coming)}</b>our fees to come, before any credit</div>
+      <div><b>{usd(coming)}</b>our fees to come from stays paid for here, before any credit</div>
       <div><b>{stays.length}</b>{stays.length === 1 ? 'stay' : 'stays'} this year{total > 0 && `, ${Math.round(direct / total * 100)}% of it booked direct`}</div>
     </div>
     <p className="small">By arrival date. Platform stays count once their price is added.{sum(stays.filter(b => b.channel), ourFee) > 0 && ` Our fee on platform stays comes to ${usd(sum(stays.filter(b => b.channel), ourFee))}. It is not collected here, since platforms pay owners themselves.`}</p>
