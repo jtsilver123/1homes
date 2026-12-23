@@ -32,6 +32,6 @@ export function Savings() {
         <ul><Bar name={`All on ${site.name}, on your own`} {...c.site} note={`Their ${site.fee}% fee.`} /><Bar name="With us" {...mix} best note={`${direct < 10 ? `On ${site.name} stays, only their ${site.fee}% fee. ` : ''}${direct ? `${OURS.direct}% and card costs on direct stays.` : ''}`} /></ul>
         <p className="o-more" aria-live="polite">{gap > 0 ? <>You keep about <b>{round(gap)}</b> more a year, and get all that help.</> : gap < 0 ? <>You keep about <b>{round(-gap)}</b> less a year, because taking cards on direct stays costs a little more than {site.name}’s fee.</> : <>You keep the same, and get all that help <b>free</b>.</>}</p></div>
     </div>
-    <p className="small">An estimate, not a promise. Our share is an example until we agree it with you, and here every direct guest is counted as one we found, so your own guests would leave you more. Airbnb’s fee is for homes in Mexico, and Vrbo’s can be higher in some places. Both were checked in December 2026. Taxes, cleaning and upkeep are not included. Some building programs include cleaning or bring their own guests, so check yours.</p>
+    <p className="small">An estimate, not a promise. Here every direct guest is counted as one we found, so your own guests would leave you more. Airbnb’s fee is for homes in Mexico, and Vrbo’s can be higher in some places. Both were checked in December 2026. Taxes, cleaning and upkeep are not included. Some building programs include cleaning or bring their own guests, so check yours.</p>
   </div></section>;
 }

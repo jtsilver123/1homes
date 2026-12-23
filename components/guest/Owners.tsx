@@ -128,14 +128,14 @@ export function Owners({ sites }: { sites?: SiteData[] | null }) {
 
       <section className="band o-tools"><div className="in"><h2>Less to do, more to keep</h2>
         {TOOLS.map(([t, d, slip]) => <article key={t}><div><h3>{t}</h3><p>{d}</p></div>{slip}</article>)}
-        <div className="o-end"><p className="small">Examples, with made-up numbers. Fees are agreed with you first.</p><Link className="btn" href="/join">Ask to join</Link></div></div></section>
+        <div className="o-end"><p className="small">Examples, with made-up numbers. Our 10% is real: it is all we charge, and only when a guest finds your home here.</p><Link className="btn" href="/join">Ask to join</Link></div></div></section>
 
       <section className="o-club" id="community"><div className="o-pic"><Photo shot={shot(/pool/i, 1)} alt="" /></div><div className="o-in"><p className="where">Owners only</p><h2>A private community</h2><p>Guests never see it. Every owner here has shown us their home is theirs. We run it, and can see and remove what is posted.</p>
         <dl>{CLUB.map(([t, d]) => <div key={t}><dt>{t}</dt><dd>{d}</dd></div>)}</dl>
         <p>Never rent your home? You are just as welcome.</p><Link className="btn" href="/join?wants=community">Join the community only</Link></div></section>
 
       <section className="band o-steps"><div className="in"><h2>How to join</h2><ol>{STEPS.map(([t, d]) => <li key={t}><h3>{t}</h3><p>{d}</p></li>)}</ol>
-        <div className="o-end"><p>Fees are agreed with you before anything goes live. There is nothing to pay to ask.</p><Link className="btn" href="/join">Ask to join</Link></div></div></section>
+        <div className="o-end"><p>There is nothing to pay to join. We take 10% only when a guest finds your home here. Your own guests, and stays from Airbnb and Vrbo, are free of our fee.</p><Link className="btn" href="/join">Ask to join</Link></div></div></section>
       <Ask />
     </main>
     <Footer note={PROPERTIES.map(p => p.note).join(' ')} />

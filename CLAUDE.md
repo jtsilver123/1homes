@@ -47,7 +47,7 @@ This repo is public. Keep addresses, guest details, keys, real calendar links an
 - Owners are often older, busy and not good with tech. Use plain words, one clear next step and big buttons, for guests too.
 - Never show an owner everything at once. A page opens on the one thing that matters, and the rest waits in a closed row that says what is inside (`More` in `components/admin/shared.tsx`). Today names only the most pressing thing.
 - Stay or rent (`stayOrRent` and `bestWeeks` in `lib/advice.ts`) uses only the home's own rates and calendar, and says so. It never claims to know demand.
-- The savings calculator on `/owners` (`lib/compare.ts`) compares the building's rental program, a booking site and us. Its 10% is an example until our fee is agreed, and 40% for a building program is only a starting point owners change. It must show when we cost more, as we do for direct stays against Vrbo alone. Recheck Airbnb's (16% in Mexico) and Vrbo's (12%) fees now and then.
+- The savings calculator on `/owners` (`lib/compare.ts`) compares the building's rental program, a booking site and us. Its 10% is our real fee, and 40% for a building program is only a starting point owners change. It must show when we cost more, as we do for direct stays against Vrbo alone. Recheck Airbnb's (16% in Mexico) and Vrbo's (12%) fees now and then.
 - An owner who joins for the community only has `stayOnly` on their home, so nothing asks them to get it ready to rent. One button on Today changes that.
 - `/owners` sells the listing tools and the community. Only claim what is built, and mark made-up numbers as examples.
 - A sold stay on any channel blocks those dates everywhere. Channel calendars import sold stays only; owners block dates in the admin, not on a channel.
@@ -99,9 +99,8 @@ This repo is public. Keep addresses, guest details, keys, real calendar links an
 - Owners are typically one person or a couple, from the US or Canada. Some only stay in their home and do not rent.
 - Stays from Airbnb, Vrbo and other platforms are free for owners (decided). The database has no fee for them. We only earn on direct stays.
 - Owners type in what a platform paid them, because its calendar shows no prices.
-- A guest who finds the home on our site: about 10%, suggested and not agreed. Guests the owner sends: free (decided), less the card charge. No setup or monthly fee, and the community is free. We do not sell cleaning or management.
+- A guest who finds the home on our site: 10% of what the guest pays (decided; `0021_our_fee.sql` makes it the default for every home). Guests the owner sends: free (decided), less the card charge. No setup or monthly fee, and the community is free. We do not sell cleaning or management.
 - An owner who brings another in gets a set credit with us (agreed; the amount is ours to choose and starts empty, which means off). For owners who do not rent, something small in Cabo, such as a dinner, is only an idea.
-- Not decided: our fee on guests we find.
 - 1 Homes' own rules (an undated PDF on its site) say owners may rent only through an "approved rental company", that outside property managers are not allowed on the property, that every guest is registered with the concierge first, and that a 3-bedroom sleeps at most 8 with a charge for extra guests. Being software may not settle this, since we take bookings and payments. Ask the building and a lawyer before going live.
 - Ask a Mexican tax adviser whether we must withhold tax on owners' payouts.
 - Connecting platforms automatically (prices, messages, listings) needs a channel manager with an API, such as Channex; not chosen yet.

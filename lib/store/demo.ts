@@ -163,7 +163,7 @@ export const demoStore: Store = {
   async addHome(name, slug) {
     const d = load(), id = uid(), from = (x: { home: string }) => x.home === 'h2';
     if (d.homes.some(h => h.slug === slug)) throw new Error('Another home already uses that web address.');
-    d.homes.push({ id, slug, status: 'draft', direct_pct: 0, stripe_account: null, payouts_on: false, created_at: new Date().toISOString(),
+    d.homes.push({ id, slug, status: 'draft', direct_pct: 10, stripe_account: null, payouts_on: false, created_at: new Date().toISOString(),
       data: { ...SAMPLE, baseRate: 1000, cleaningFee: 300, minNights: 3, maxGuests: 6, seasons: [], cancellation: '', home: { name } } });
     d.channels.push(...d.channels.filter(from).map(c => ({ ...c, id: uid(), home: id, live: false, export_key: uid() })));
     d.tasks.push(...d.tasks.filter(from).map(t => ({ ...t, id: uid(), home: id }))); save();
