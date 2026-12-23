@@ -1,4 +1,4 @@
-import type { Home, SiteData } from './types.ts';
+import type { Home, Shot, SiteData } from './types.ts';
 
 /**
  * Every property our homes can be in. Adding one is one entry here: the switch at the top of the site, its pages, the sitemap,
@@ -11,6 +11,8 @@ interface Entry {
   name: string; full: string;
   /** What the owners say a guest staying there may use. */
   amenities: string;
+  /** Photos of exactly those shared places, used with permission. Only places every guest there may use: never a private pool, a logo or a sign. */
+  shared: Shot[];
   /** Its page. `/` for the first, then one word such as `/hacienda` that no other page uses. */
   path: string;
   /** Shown in the footer. Always says we are not part of the property. */
@@ -26,6 +28,12 @@ export const PROPERTIES = [
   {
     id: 'one', name: '1 Homes', full: '1 Homes', path: '/', shape: 'plain',
     amenities: 'The pools and beach at 1 Homes, and the spa and gym at Hacienda Beach Club & Residences.',
+    shared: [
+      { id: 'beachfront-pool', name: 'Beachfront pool', text: 'At 1 Homes, on Médano Beach.', src: '/shared/beachfront-pool.webp' },
+      { id: 'garden-pool', name: 'Garden pool', text: 'At 1 Homes.', src: '/shared/garden-pool.webp' },
+      { id: 'spa', name: 'Spa', text: 'At Hacienda Beach Club & Residences.', src: '/shared/spa.webp' },
+      { id: 'gym', name: 'Gym', text: 'At Hacienda Beach Club & Residences.', src: '/shared/gym.webp' },
+    ],
     note: 'Not operated by or affiliated with 1 Hotels.',
     guest: {},
     owner: { ground: '#f3f1ea', ink: '#20251d', sea: '#47583a', clay: '#8c5230', soft: '#e4e4d6', sand: '#ece3d3', line: '#cdcdbc', mute: '#575c4e', bar: '#26301f' },
@@ -33,6 +41,12 @@ export const PROPERTIES = [
   {
     id: 'hacienda', name: 'Hacienda', full: 'Hacienda Beach Club & Residences', path: '/hacienda', shape: 'arches',
     amenities: 'The pool, beach, spa and gym at Hacienda Beach Club & Residences.',
+    shared: [
+      { id: 'palm-pool', name: 'Pool', text: '', src: '/shared/palm-pool.webp' },
+      { id: 'beach', name: 'Beach', text: 'Médano Beach, in front.', src: '/shared/beach.webp' },
+      { id: 'spa', name: 'Spa', text: '', src: '/shared/spa.webp' },
+      { id: 'gym', name: 'Gym', text: '', src: '/shared/gym.webp' },
+    ],
     note: 'Not operated by or affiliated with Hacienda Beach Club & Residences.',
     guest: { linen: '#fbf4e9', ink: '#33201a', mute: '#6d574b', line: '#e2cdb6', wood: '#6f3120', stone: '#efdac2', sea: '#23566b', clay: '#a4472a' },
     owner: { ground: '#fbf4ea', ink: '#33201a', sea: '#23566b', clay: '#a4472a', soft: '#f1e2d0', sand: '#f7dfcf', line: '#e0ccb6', mute: '#6d574b', bar: '#6b2f1f' },

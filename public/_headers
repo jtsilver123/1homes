@@ -4,3 +4,5 @@
   Cache-Control: public,max-age=2592000
 /cabo/*
   Cache-Control: public,max-age=2592000
+/shared/*
+  Cache-Control: public,max-age=2592000

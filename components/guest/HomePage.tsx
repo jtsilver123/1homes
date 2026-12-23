@@ -20,7 +20,7 @@ export const Next = ({ to, name }: { to: string; name: string }) => <Link classN
 /** One home, a page at a time. Without `page`, its front. */
 export function HomePage({ site, sites, page }: { site: SiteData; sites: SiteData[]; page?: PageId }) {
   const { settings: S } = site, h = homeOf(S), place = placeOf(site), own = h.photos.filter(p => !isShared(p)), [cover, ...rest] = own.length ? own : h.photos, facts = factsOf(S), many = homesAt(sites, place).length > 1;
-  const find = (r: RegExp) => rest.find(p => r.test(p.name)) ?? rest[0], view = h.photos.find(isShared), may = amenitiesOf(h), cabo = caboOf(place, sites), to = (p: PageId) => pageOf(site, p);
+  const find = (r: RegExp) => rest.find(p => r.test(p.name)) ?? rest[0], shared: Shot[] = [...(place?.shared ?? []), ...h.photos.filter(isShared)], view = shared[0], may = amenitiesOf(h), cabo = caboOf(place, sites), to = (p: PageId) => pageOf(site, p);
 
   useEffect(() => { if (page !== 'book') keepStay(site.id); }, [page, site.id]);
 
@@ -40,7 +40,8 @@ export function HomePage({ site, sites, page }: { site: SiteData; sites: SiteDat
       {(h.inside || h.beds) && <section className="band with"><div className="in"><div><h2>Private to you</h2><dl><Rows rows={[['Beds', h.beds], ['In the home', h.inside]]} /></dl></div></div></section>}
       <Next to={to('building')} name="Pools and building" /></>,
     building: () => <><Title over={h.name}>Pools and building</Title>
-      <section className={`place ${view ? '' : 'alone'}`}>{view && <div className="side"><Photo shot={view} /></div>}
+      {view && <section className="g-shared" aria-label="What you can use">{shared.map((s, i) => <figure key={s.id}><div className="frame"><Photo shot={s} eager={!i} /></div><figcaption><b>{s.name}</b>{s.text && <span>{s.text}</span>}</figcaption></figure>)}</section>}
+      <section className="place alone">
         <div className="g-words"><h2>{h.placeTitle || h.area}</h2>{h.placeText && <p>{h.placeText}</p>}<dl><Rows rows={[['What you can use', may], ['The building', [place && `The home is at ${place.name}.`, h.building].filter(Boolean).join(' ')], ['Nearby', h.nearby], ['Getting here', h.gettingHere]]} /></dl>{may && <p className="small">Shared with others who live or stay there.</p>}</div></section>
       <Next to={cabo} name="Cabo" /></>,
     book: () => <><Title over={h.name}>Dates and prices</Title><Booking />

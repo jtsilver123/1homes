@@ -1,7 +1,7 @@
 # Direct booking for homes in Cabo
 
 Guests browse homes and book direct. Owners get one admin that brings Airbnb, Vrbo and other channels together, with AI helping to run it. We run it as a managed service and see every home.
-Feel: calm, natural and clean, with natural materials, large imagery and uppercase sans headings. Delightful to use. It may share the mood of nature-led hotels such as 1 Hotels, but it is its own brand: never copy their name, logo, photos, wording or layouts.
+Feel: calm, natural and clean, with natural materials, large imagery and uppercase sans headings. Delightful to use. It may share the mood of nature-led hotels such as 1 Hotels, but it is its own brand: never copy their name, logo, wording or layouts, and use only the photos listed under The story.
 
 Luxury homes only, by invitation: we approve each home before guests see it. Wording and design stay understated and high-end, with no bargain language. Say what is true rather than calling it luxurious. Guests must see at once that they can book here; owners get a quieter `/owners` page to list a home or join the private community.
 
@@ -15,11 +15,12 @@ This repo is public. Keep addresses, guest details, keys, real calendar links an
 
 ## The story
 
-- Homes at two properties: 1 Homes, and Hacienda Beach Club & Residences. Each side of the site, and each owner's admin, has its own look (all from its one entry in `lib/properties.ts`). The looks are ours: name the property in plain text, never use its logo, photos or branding, and keep the "not affiliated" line in the footer.
+- Homes at two properties: 1 Homes, and Hacienda Beach Club & Residences. Each side of the site, and each owner's admin, has its own look (all from its one entry in `lib/properties.ts`). The looks are ours: name the property in plain text, never use its logo or branding, and keep the "not affiliated" line in the footer.
 - Only these two properties for now, more later. To add one: add its entry to `PROPERTIES` in `lib/properties.ts` and nothing else. Never write a property's name or id anywhere else in the site's code; `test/direct.test.js` checks this.
 - Guests start on 1 Homes. The toggle to Hacienda appears by itself once a home on each side is live.
 - What a guest may use is set per property. 1 Homes guests: 1 Homes' pools and beach, and Hacienda's spa and gym. Hacienda guests: Hacienda's pool, beach, spa and gym.
 - A home's own plunge pool and terrace are private: show them with the rooms, never under Pools and building. Only photos named as shared (such as "Shared pool") go there.
+- Pools and building shows each property's shared places from `shared` in its entry in `lib/properties.ts`. The owner says we have permission to use photos of them from the two properties' own sites. Those sites mix in private pools ("Villa 5", "Personal pool") and other cities' hotels, so check each photo's caption and file name first, and leave out logos and signs.
 - Each part of a home is its own page (`/homes/<name>/rooms`, `/building`, `/book`) and Cabo has `/cabo`, not one long scroll. Every page leads on to the next and to booking.
 - Shapes are soft: pill buttons, rounded cards, arches on the Hacienda side. Small interactions should mean something, such as the calendar's ribbon of nights, and stop when the visitor asks for less motion.
 - Guests want to book fast, understand everything and feel expected. A confirmed or requested stay has a private page at `/stay/<key>`; door codes and similar show there only near arrival.
@@ -60,7 +61,7 @@ This repo is public. Keep addresses, guest details, keys, real calendar links an
 - Read public values as `process.env.NEXT_PUBLIC_X`, written out in full. They are filled in at build time, so a lookup by name is empty once deployed.
 - `request_stay` is only callable by our server, so nobody can skip the Turnstile check.
 - Use only accounts the owners connect for this project, never a work account.
-- Never use another company's name as ours, or its photos or logos without permission.
+- Never use another company's name as ours, or its photos or logos without permission. Permission covers this home's own photos and the shared places at the two properties (see above).
 
 ## Still open
 

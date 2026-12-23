@@ -7,14 +7,14 @@ import { EMPTY_GUIDE, invited } from '../invite.ts';
 import type { Store } from './index.ts';
 
 interface Data { homes: HomeRow[]; owners: Owner[]; payouts: Payout[]; applications: Application[]; guides: Record<string, Guide>; invites: Invite[]; channels: Channel[]; bookings: Booking[]; tasks: Task[]; done: Done[]; hushed: { home: string; key: string; until: string }[]; credits: Credit[]; terms: number | null }
-const KEY = 'homes-demo-5';
+const KEY = 'homes-demo-6';
 let mem: Data | undefined;
 
 /** Who is looking at the preview: us, an owner who is not a Superadmin, or nobody signed in. */
 const YOU = 'you@example.com', AS = 'homes-demo-as';
 let as: string | undefined;
-const looking = () => { if (!as) { try { as = localStorage.getItem(AS) ?? undefined; } catch {} } return as ?? 'team'; };
-const look = (who: string) => { as = who; try { localStorage.setItem(AS, who); } catch {} };
+export const looking = () => { if (!as) { try { as = localStorage.getItem(AS) ?? undefined; } catch {} } return as ?? 'team'; };
+export const look = (who: string) => { as = who; try { localStorage.setItem(AS, who); } catch {} if (typeof window !== 'undefined') dispatchEvent(new Event(AS)); };
 const uid = () => crypto.randomUUID?.() ?? 'x' + Math.random().toString(36).slice(2) + Date.now();
 const taken = (s: Status) => s === 'hold' || s === 'confirmed' || s === 'blocked';
 
@@ -40,7 +40,7 @@ function seed(): Data {
   const b = (status: Status, a: number, n: number, name: string, channel: string | null, paid: boolean, message = '', at = 'h1'): Booking => {
     const total = status === 'blocked' ? 0 : quote(free, day(a), day(a + n), 4, day(-30)).total ?? 0;
     const card = paid && !channel ? total : 0;
-    return { id: uid(), home: at, status, checkin: day(a), checkout: day(a + n), guests: 4, name, email: status === 'blocked' ? '' : name.split(' ')[0].toLowerCase() + '@example.com', phone: '', message, notes: '', total, paid: paid ? total : 0, channel, fee_pct: channels.find(c => c.id === channel)?.fee ?? 0, our_pct: status === 'blocked' ? 0 : 10, card_paid: card, created_at: new Date().toISOString(), guest_key: uid(), trip: name === 'Dana Whitlock' ? { arriving: 'AA 1385, lands 1:40 pm', occasion: 'Our tenth anniversary', wishes: 'A quiet table for two on the first night would be lovely.' } : {} };
+    return { id: uid(), home: at, status, checkin: day(a), checkout: day(a + n), guests: 4, name, email: status === 'blocked' ? '' : name.split(' ')[0].toLowerCase() + '@example.com', phone: '', message, notes: '', total, paid: paid ? total : 0, channel, fee_pct: channels.find(c => c.id === channel)?.fee ?? 0, our_pct: status === 'blocked' ? 0 : 10, card_paid: card, created_at: new Date().toISOString(), guest_key: channel || status === 'blocked' ? uid() : `sample-${name.split(' ')[0].toLowerCase()}`, trip: name === 'Dana Whitlock' ? { arriving: 'AA 1385, lands 1:40 pm', occasion: 'Our tenth anniversary', wishes: 'A quiet table for two on the first night would be lovely.' } : {} };
   };
   const jobs: [string, Task['anchor'], number][] = [
     ['Send arrival details to the guest', 'checkin', -7], ['Book the cleaner for departure day', 'checkin', -7], ['Check the home, pool and air conditioning', 'checkin', -1], ['Stock water, coffee and toiletries', 'checkin', -1],
@@ -56,6 +56,7 @@ function seed(): Data {
     sent(b('confirmed', -18, 5, 'Lena Hart', null, true), 'Ana Reyes', 'Sample Travel'),
     b('confirmed', 9, 6, 'Dana Whitlock', null, true), b('confirmed', 19, 7, 'Airbnb guest', 'c0', true), b('blocked', 31, 5, 'Owner stay', null, false),
     b('confirmed', 44, 8, 'Vrbo guest', 'c1', true), b('request', 58, 7, 'Priya Raman', null, false, 'Two couples and a toddler. Is there a crib?'), sent(b('request', 62, 6, 'Tom Okafor', null, false), 'Ana Reyes', 'Sample Travel'),
+    b('confirmed', 74, 5, 'Elena Cruz', null, false), { ...b('confirmed', 82, 4, 'Grace Lin', null, false), total: 0, gift: { from: 'Sam and Alex', note: 'Happy fortieth. Bring a swimsuit and nothing else.' } },
   ] };
 }
 

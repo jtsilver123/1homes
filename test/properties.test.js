@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { existsSync } from 'node:fs';
 import { PROPERTIES, homesAt, isShared, pathOf, placesOf } from '../lib/properties.ts';
 import { SAMPLE, homeOf } from '../lib/site.ts';
 
@@ -19,4 +20,12 @@ test('a private plunge pool and terrace stay with the rooms; only photos named a
   assert.ok(photos.some(p => p.name === 'Plunge pool'));
   assert.deepEqual(photos.filter(isShared), []);
   assert.ok(isShared({ name: 'Shared pool' }));
+});
+
+test('every shared place a property promises has its own photo, and nothing private is among them', () => {
+  for (const p of PROPERTIES) {
+    for (const s of p.shared) { assert.ok(existsSync(`public${s.src}`), s.src); assert.doesNotMatch(`${s.name} ${s.text}`, /plunge|private/i); }
+    const names = p.shared.map(s => s.name).join(' ').toLowerCase();
+    for (const word of ['pool', 'spa', 'gym']) assert.ok(names.includes(word), `${p.id} has no photo of its ${word}`);
+  }
 });
