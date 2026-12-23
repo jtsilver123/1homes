@@ -107,8 +107,13 @@ summary{cursor:pointer;padding:12px 0}
 .mo .now span{background:var(--ink);color:#fff}
 .mo .gone{color:#8a8274;background:#fbfaf7}
 .mo em{display:block;font-style:normal;z-index:1;padding:4px 6px;background:var(--sea);color:#fff;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;position:relative;line-height:1.3}
-.mo .blocked em{background:#8c8478}
-.mo .ch em{background:var(--clay)}
+.mo .is-us em,.n-us{background:var(--ink);color:#fff}
+.mo .is-ch em,.n-ch{background:var(--clay);color:#fff}
+.mo .is-shut em,.n-shut{background:#736b5f;color:#fff}
+.mo .is-held em,.n-held{color:var(--ink);background:repeating-linear-gradient(125deg,#d9cfbd 0 5px,#e8e0d2 5px 10px)}
+.n-guest{background:var(--sea);color:#fff}
+.key .k-open{background:#fff;box-shadow:inset 0 0 0 1px var(--line)}
+.key i{border-radius:4px}
 .mo .past em{opacity:.6}
 
 /* Checklist */
@@ -335,3 +340,12 @@ dialog{border-radius:calc(var(--r) + 6px)}
 .tick input{transition:background-size .3s cubic-bezier(.3,1.5,.5,1),background-color .2s,border-color .2s,transform .3s var(--ease)}
 .tick input:active{transform:scale(.86)}
 .skel i{border-radius:var(--r)}
+
+/* Four weeks at a glance on Today. */
+#admin button.four{display:grid;gap:12px;width:100%;text-align:left;font-weight:400;color:var(--ink);background:#fff;border-radius:var(--r);white-space:normal}
+#admin button.four:hover{border-color:var(--sea)}
+.nights{display:grid;grid-template-columns:repeat(28,1fr);row-gap:6px;width:100%}
+.nights i{font-style:normal;font-size:13px;text-align:center;line-height:36px;min-width:0}
+.nights .n-open{color:var(--mute);box-shadow:inset 0 -1px var(--line)}
+.nights i.a:not(.n-open){border-radius:999px 0 0 999px;margin-left:2px}
+@media(max-width:760px){.nights{grid-template-columns:repeat(14,1fr)}}

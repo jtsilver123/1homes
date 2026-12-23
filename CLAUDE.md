@@ -42,6 +42,7 @@ This repo is public. Keep addresses, guest details, keys, real calendar links an
 - Every booking, channel, job, payout and calendar link belongs to one home, and the database decides who may touch it. `admins` are us, called Superadmins in the admin. `owners` lists each home's owners by sign-in email; only a confirmed email counts. Keep `test/homes.test.js` passing.
 - Only we change a home's status, web address, fees, online payment and Stripe fields. New homes start as drafts, which guests cannot see.
 - We start as the only superadmins with the only home, so one live home is the whole site: `/` is that home and the admin opens straight into it. The browse page, home switcher and all-homes view appear by themselves at two homes.
+- Owners apply at `/join` with proof that the home is theirs, and a Superadmin approves each one. Approval adds a draft home with them as main owner in one database step; that is what opens the community. Proof lives in its own private bucket (`PROOFS`), never under `/photos`, opens only for the applicant and Superadmins, and is deleted once we decide. We keep only who looked and when. Keep `test/joining.test.js` passing.
 - Superadmins can see and remove anything posted in the owners' community, and members are told so. Trip dates an owner has not shared stay private from us too.
 - Sign-in is Google or an emailed link. No passwords.
 - Our fee is saved on each stay when it is booked. A payout is the card payment less refunds, Stripe's charge and our fee, sent by us after the guest arrives, once.

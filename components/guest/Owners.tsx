@@ -1,12 +1,15 @@
 'use client';
 import Link from 'next/link';
-import { useState, type ReactNode } from 'react';
-import { usd } from '@/lib/format';
+import { useCallback, useState, type FormEvent, type ReactNode } from 'react';
+import { errorText, usd } from '@/lib/format';
 import { PROPERTIES } from '@/lib/properties';
 import { homeOf } from '@/lib/site';
+import { store } from '@/lib/store';
 import type { SiteData } from '@/lib/types';
+import { Done } from './Done';
 import { Demo, Footer, Header, Photo } from './Frame';
 import { useSites } from './SiteData';
+import { Turnstile } from './Turnstile';
 
 const WHERE = ['Your own page', 'Airbnb', 'Vrbo'], NIGHTS = Array.from({ length: 14 }, (_, i) => i + 6);
 const STAYS: Record<number, [number, number]> = { 0: [1, 6], 1: [4, 10], 2: [7, 13] };
@@ -46,6 +49,27 @@ const STEPS: [string, string][] = [
   ['Come in', 'We look at every home ourselves. Once you are approved, the community opens and you can set up your home.'],
 ];
 
+/** For someone who would rather talk before they apply. */
+function Ask() {
+  const [error, setError] = useState(''), [busy, setBusy] = useState(false), [sent, setSent] = useState(''), [token, setToken] = useState(''), [attempt, setAttempt] = useState(0);
+  const failed = useCallback(() => setError('The check that you are a person did not load. Please refresh the page.'), []);
+  const submit = async (e: FormEvent<HTMLFormElement>) => {
+    e.preventDefault(); const d = new FormData(e.currentTarget), t = (k: string) => String(d.get(k) ?? '');
+    setBusy(true); setError('');
+    try { await store.apply({ name: t('name'), email: t('email'), place: t('place'), wants: 'both', note: t('note') }, token); setSent(t('email')); } catch (x) { setError(errorText(x)); setToken(''); setAttempt(n => n + 1); }
+    setBusy(false);
+  };
+  return <section className="band g-write" id="write"><div className="in"><div><h2>Rather ask first?</h2><p>Write to us about your home, fees or anything else. We read every note and reply by email.</p></div>
+    <div className="sum">{sent ? <Done><h3 role="status">Thank you</h3><p>{store.demo ? 'In this preview your note stays in this browser.' : `Your note is with us. We will reply to ${sent}.`}</p></Done> : <form onSubmit={submit}>
+      <label>Name<input name="name" autoComplete="name" maxLength={120} required /></label>
+      <label>Email<input name="email" type="email" autoComplete="email" maxLength={200} required /></label>
+      <label>Where is the home?<select name="place" required defaultValue=""><option value="" disabled>Choose one</option>{PROPERTIES.map(p => <option key={p.id}>{p.full}</option>)}<option>Somewhere else in Cabo</option></select></label>
+      <label>Your question<textarea name="note" rows={3} maxLength={2000} required /></label>
+      {!store.demo && <Turnstile key={attempt} onToken={setToken} onFail={failed} />}
+      <button disabled={busy || (!store.demo && !token)}>{busy ? 'Sending…' : 'Send'}</button><p className="err" role="alert">{error}</p>
+    </form>}</div></div></section>;
+}
+
 export function Owners({ sites }: { sites?: SiteData[] | null }) {
   const site = useSites(sites)[0], shots = site ? homeOf(site.settings).photos : [], shot = (re: RegExp, n: number) => shots.find(p => re.test(p.name)) ?? shots[n];
   return <>
@@ -54,7 +78,7 @@ export function Owners({ sites }: { sites?: SiteData[] | null }) {
       <section className={`o-hero ${shots.length ? '' : 'o-bare'}`}><div className="o-art"><Photo shot={shot(/terrace/i, 0)} alt="" eager /></div><div className="o-say"><p className="where">For owners at {PROPERTIES.map(p => p.name).join(' and ')}</p><h1>Your home in Cabo, in good company</h1>
         <p>One calm place to rent it, share it and look after it, and a private community of the people who own here too.</p><div className="o-acts"><Link className="btn" href="/join">Ask to join</Link><a className="btn ghost" href="#renting">See what is inside</a></div></div></section>
 
-      <section className="band o-one" id="renting"><div className="in"><div><h2>Every booking in one calendar</h2><p className="g-lead">Take bookings on your own page and keep your Airbnb and Vrbo listings. A stay sold in one place closes those nights in the others.</p></div><OneCalendar /></div></section>
+      <section className="band o-one" id="renting"><div className="in"><div><h2>Every booking in one calendar</h2><p className="g-lead">Take bookings on your own page and keep your Airbnb and Vrbo listings. A stay sold in one place closes those nights in the others, and we guide you through linking them.</p></div><OneCalendar /></div></section>
 
       <section className="band o-tools"><div className="in"><h2>Less to do, more to keep</h2>
         {TOOLS.map(([t, d, slip]) => <article key={t}><div><h3>{t}</h3><p>{d}</p></div>{slip}</article>)}
@@ -66,6 +90,7 @@ export function Owners({ sites }: { sites?: SiteData[] | null }) {
 
       <section className="band o-steps"><div className="in"><h2>By approval, one home at a time</h2><ol>{STEPS.map(([t, d]) => <li key={t}><h3>{t}</h3><p>{d}</p></li>)}</ol>
         <div className="o-end"><p>Fees are agreed with you before anything goes live. There is nothing to pay to ask.</p><Link className="btn" href="/join">Ask to join</Link></div></div></section>
+      <Ask />
     </main>
     <Footer />
   </>;

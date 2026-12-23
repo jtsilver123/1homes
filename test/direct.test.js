@@ -8,6 +8,7 @@ import { add, quote, season, today } from '../lib/pricing.ts';
 import { PROPERTIES } from '../lib/properties.ts';
 import { SAMPLE } from '../lib/site.ts';
 import { handler as pay } from '../lib/server/pay.ts';
+import { schedule } from '../lib/server/calendar.ts';
 
 Object.assign(process.env, { NEXT_PUBLIC_SUPABASE_URL: 'https://db', NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: 'pub', SUPABASE_SERVICE_ROLE_KEY: 'svc', STRIPE_SECRET_KEY: 'sk', SITE_URL: 'https://site' });
 const us = id(1), ana = id(2), ben = id(3), D = n => add(today(), n);
@@ -18,7 +19,7 @@ async function world() {
   const stay = async (a, b, o = {}) => (await db.query(`insert into bookings (home, status, checkin, checkout, name, email, total, channel, advisor, gift) values ($1, $2, $3, $4, $5, 'g@x.com', $6, $7, $8, $9) returning *`, [home, o.status ?? 'confirmed', D(a), D(b), 'Mia Guest', o.total ?? 1000, o.channel ?? null, o.advisor ?? {}, o.gift ?? {}])).rows[0];
   const page = async k => (await as('anon', null, 'select guest_stay($1) s', [k]))[0].s;
   const get = async i => (await db.query('select * from bookings where id = $1', [i])).rows[0];
-  return { db, as, home, stay, page, get, channel: (await db.query('select id from channels limit 1')).rows[0].id };
+  return { db, as, home, stay, page, get, channel: (await db.query(`select id from channels where name = 'Airbnb'`)).rows[0].id };
 }
 const invite = (w, who, a, b, name = 'Sam') => w.as('authenticated', who, `insert into invites (kind, home, sender, name, checkin, checkout) values ('guest', $1, 'Ana', $4, $2, $3) returning key`, [w.home, D(a), D(b), name]).then(r => r[0].key);
 const ask = (w, a, b, key = null) => w.as('service_role', null, `select request_stay($1, $2, $3, 2, 'Sam', 'sam@x.com', '', '', $4) r`, [w.home, D(a), D(b), key]).then(r => r[0].r);
@@ -168,4 +169,20 @@ test('every property has its own address and colours, and the switch, pages and 
   // Its name or id is written nowhere else in the site's code.
   const files = fs.readdirSync(new URL('..', import.meta.url), { recursive: true }).filter(f => /^(app|components|lib)\/.*\.(tsx?|css)$/.test(f) && !['lib/properties.ts', 'lib/store/demo.ts', 'lib/store/community.ts', 'lib/site.ts'].includes(f));
   for (const f of files) assert.doesNotMatch(fs.readFileSync(new URL('../' + f, import.meta.url), 'utf8'), /hacienda/i, f);
+});
+
+test('an owner’s calendar link says who is there without naming anyone, and ends when they leave', async t => {
+  const w = await world(), link = (who, fresh = false) => w.as('authenticated', who, 'select my_schedule_link($1, $2) k', [w.home, fresh]).then(r => r[0].k);
+  await assert.rejects(link(ben), /not found/); await assert.rejects(w.as('anon', null, 'select my_schedule_link($1)', [w.home]), /permission denied/);
+  await w.stay(5, 9); await w.stay(9, 12, { channel: w.channel }); await w.stay(12, 14, { total: 0, gift: { from: 'Ana', note: 'Secret note' } }); await w.stay(40, 45, { status: 'request' });
+  const block = name => (a, b) => w.db.query(`insert into bookings (home, status, checkin, checkout, name) values ($1, 'blocked', $2, $3, $4)`, [w.home, D(a), D(b), name]);
+  await block('Owner stay')(20, 25); await block('Paint')(25, 27);
+  const key = await link(ana); assert.equal(await link(ana), key); await assert.rejects(w.as('authenticated', ana, 'select export_schedule($1)', [key]), /permission denied/);
+  t.mock.method(globalThis, 'fetch', async (u, o) => Response.json((await w.as('service_role', null, 'select export_schedule($1) s', [JSON.parse(o.body).p_key]))[0]?.s ?? null));
+  const read = async (k = key) => { const r = await schedule(`${k}.ics`); return [r.status, await r.text()]; }, says = async () => [...(await read())[1].matchAll(/SUMMARY:(.*?) ·/g)].map(m => m[1].replaceAll('\\', ''));
+  assert.deepEqual(await says(), ['Guest, booked direct', 'Guest, from Airbnb', 'Guest, your gift', 'You are here', 'Closed']);
+  assert.doesNotMatch((await read())[1], /Mia|g@x|1000|Secret|Paint/);
+  await w.db.query(`update bookings set status = 'cancelled' where name = 'Paint'`); assert.equal((await says()).length, 4); // a change here shows on the next read
+  const next = await link(ana, true); assert.equal((await read())[0], 404); assert.equal((await read(next))[0], 200);
+  await w.db.query(`delete from owners where email = 'ana@x.com'`); assert.equal((await read(next))[0], 404); assert.equal((await schedule('nope'))?.status, 404);
 });

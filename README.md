@@ -28,6 +28,7 @@ npm run dev
   - `/api/request` and `/api/checkout`: a guest's request or card payment, after the Turnstile check
   - `/api/pay`: card payment for a stay the owners approved
   - `/api/apply`: an owner asking to join, after the Turnstile check
+  - `/api/join`: an owner's application, their documents (`/proof`) and our answer (`/decide`)
   - `/api/stripe-webhook`: Stripe reports a payment
   - `/api/sync`: reads channel calendars
   - `/api/notify`: emails a guest whose stay was approved
@@ -44,11 +45,11 @@ npm run dev
 
 ## Go live
 
-1. **Supabase.** Create a project, then run `npx supabase link` and `npx supabase db push`. Under Authentication, add your site's `/admin` address to the redirect URLs, keep email sign-in on, and turn on Google (it needs a client ID and secret from Google Cloud). Leave sign-ups on: a new owner's first sign-in creates their account, and an account that is not on a home sees nothing. Set up your own email sender there too, because Supabase's built-in one is only meant for testing. Sign in once at `/admin`, then make yourself a Superadmin in the SQL editor:
+1. **Supabase.** Create a project, then run `npx supabase link` and `npx supabase db push`. Under Authentication, add your site's `/admin` and `/join` addresses to the redirect URLs, keep email sign-in on, and turn on Google (it needs a client ID and secret from Google Cloud). Leave sign-ups on: a new owner's first sign-in creates their account, and an account that is not on a home sees nothing. Set up your own email sender there too, because Supabase's built-in one is only meant for testing. Sign in once at `/admin`, then make yourself a Superadmin in the SQL editor:
    `insert into admins select id from auth.users where email = 'you@example.com';`
 2. **Turnstile.** Create a widget for your domain in the Cloudflare dashboard.
 3. **Settings.** Copy `.env.example` to `.env.production.local` and fill it in with real values. Use a long random value for `SYNC_KEY`. Leave the Stripe lines empty for now.
-4. **Photos.** Create an R2 bucket named `cabo-direct-photos` in the dashboard. After you deploy, add photos under Home in the admin, for each home.
+4. **Photos.** Create an R2 bucket named `cabo-direct-photos` in the dashboard. Create a second one named `cabo-direct-proofs` for owners' documents, and never give that one a public address. After you deploy, add photos under Home in the admin, for each home.
 5. **Deploy.** Sign in with `npx cf auth login`, then run `npm run deploy`. Add your domain to the Worker. The calendar sync then runs every 15 minutes.
 6. Sign in at `/admin`, open the home, then Rates; enter real rates, tax and terms, and tick the box saying they are real.
 
@@ -59,6 +60,10 @@ Fill in `STRIPE_SECRET_KEY` and `STRIPE_WEBHOOK_SECRET`, turn on their two lines
 ### More homes and owners
 
 In the admin, choose All homes, then Add a home. It starts as a draft that guests cannot see, with its own rates, channels, checklist and calendar links. Under Home, choose its property (1 Homes or Hacienda) and add its owners under People; the first is the main owner. Make it live under Setup when it is ready. Guests see the toggle between the two properties once each has a live home. Owners sign in with Google or an emailed link, using that address. Only a Superadmin can change a home's web address, status, fees or online payment.
+
+### Owners who apply
+
+Owners join at `/join`: they sign in, say who they are and which home is theirs, and add a document that shows it. Superadmins get an email and answer under Owners who applied, in All homes (or under Home, Setup while there is one home). Open the document, then approve, ask for something more, or decline. Approving adds a private draft home with them as its main owner, which opens the admin and the community to them; guests see nothing until you make the home live. Documents are deleted when you decide, with the 15-minute schedule trying again if one could not be.
 
 ### Paying owners
 

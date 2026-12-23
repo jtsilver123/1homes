@@ -84,8 +84,8 @@ export const remoteStore: Store = {
     const { data } = await (await sb()).auth.getSession();
     return data.session && { email: data.session.user.email ?? '', team: await run<boolean>(c => c.rpc('is_admin')) };
   },
-  async signInWithGoogle() { await run(c => c.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: `${location.origin}/admin` } })); },
-  async emailLink(email) { await run(c => c.auth.signInWithOtp({ email, options: { emailRedirectTo: `${location.origin}/admin` } })); },
+  async signInWithGoogle(back = '/admin') { await run(c => c.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: location.origin + back } })); },
+  async emailLink(email, back = '/admin') { await run(c => c.auth.signInWithOtp({ email, options: { emailRedirectTo: location.origin + back } })); },
   async signOut() { await (await sb()).auth.signOut(); },
   homes: () => run<HomeRow[]>(c => c.from('homes').select('*').order('created_at')),
   saveHome: (id, p) => one(c => c.from('homes').update(p).eq('id', id).select('id')),
@@ -99,6 +99,7 @@ export const remoteStore: Store = {
     return home ? q.eq('home', home) : q.gte('checkout', add(today(), -14));
   }),
   update: (id, p) => one(c => c.from('bookings').update(p).eq('id', id).select('id')),
+  scheduleLink: (home, fresh = false) => run<string>(c => c.rpc('my_schedule_link', { p_home: home, p_fresh: fresh })),
   insert: async b => (await run<{ id: string }[]>(c => c.from('bookings').insert(b).select('id')))[0].id,
   channels: home => run<Channel[]>(c => { const q = c.from('channels').select('*').order('sort').order('name'); return home ? q.eq('home', home) : q; }),
   updateChannel: (id, p) => one(c => c.from('channels').update(p).eq('id', id).select('id')),

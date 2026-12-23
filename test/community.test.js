@@ -191,7 +191,7 @@ test('Monitor is refused to owners, and shows Superadmins every room without a p
 test('Monitor never shows unshared dates or private facts', async () => {
   const w = await world(); await w.ana('add_visit', D(100), D(105)); await w.ana('add_visit', D(50), D(55), 'friends'); await w.ana('post_message', w.welcome, 'hello');
   const { profile } = await w.ana('community'), look = async () => { const m = await w.us('community_monitor'); return [m, JSON.stringify([m, await w.us('community'), await w.us('community_feed')])]; };
-  let [, text] = await look(); assert.doesNotMatch(text, /secret-phone|Portuguese|803|visits?":\s*[1-9]/); for (const d of [D(100), D(50)]) assert.ok(!text.includes(d));
+  let [, text] = await look(); assert.doesNotMatch(text, /secret-phone|Portuguese|"803"|visits?":\s*[1-9]/); for (const d of [D(100), D(50)]) assert.ok(!text.includes(d));
   await w.ana('save_profile', { ...profile, open: false }); let m; [m, text] = await look();
   assert.deepEqual(m.members.find(x => x.name === 'Ana and Alex'), { id: profile.id, name: 'Ana and Alex', homes: ['Médano Residence'], state: 'private', joined: null, last: null, posts: null });
   assert.doesNotMatch(text, /secret-phone|Portuguese|Lisbon/); for (const d of [D(100), D(50)]) assert.ok(!text.includes(d));

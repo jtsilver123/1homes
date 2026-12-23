@@ -37,6 +37,7 @@ export function Homes({ homes, owners, act, open, ...all }: Props) {
     <h2>Needs attention</h2>
     {todo.length ? <div className="todo">{todo.map(t => <button key={t.key} className="need" onClick={() => open(t.home.id, t.tab)}><Pill kind={t.kind}>{t.label}</Pill><span>{t.text}</span><span className="small">{t.name}</span></button>)}</div>
       : <Empty>All caught up. Requests, double bookings and jobs due at any home appear here.</Empty>}
+    <Applications act={act} />
     <h2>The business in {year}</h2>
     <div className="st">
       <div><b>{usd(total)}</b>booked across all homes</div>
@@ -56,7 +57,6 @@ export function Homes({ homes, owners, act, open, ...all }: Props) {
         <p className="small">{mine.length ? mine.map(o => o.email).join(', ') : 'No owner added'}<br />{h.payouts_on ? 'Bank connected' : 'Bank not connected'}{r.left > 0 && `. ${s(r.left, 'setup step')} left`}</p>
       </article>;
     })}</div> : <Empty>No homes yet. Add the first one below.</Empty>}
-    <Applications act={act} />
     <AddHome act={act} open={open} start={!homes.length} />
   </>;
 }

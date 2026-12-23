@@ -3,6 +3,7 @@ import { db, env, row, siteUrl } from './db.ts';
 import { homeOf } from '../site.ts';
 import { confirmation, confirmedSubject, received } from '../messages.ts';
 import { fmt, usd } from '../format.ts';
+import { firstNames, fullNames, type Asked } from '../joining.ts';
 import type { Advisor, Application, Booking, Channel, HomeRow } from '../types.ts';
 
 export interface Mail { to: string | string[]; subject: string; text: string; replyTo?: string }
@@ -103,4 +104,24 @@ export async function applied(a: Partial<Application>) {
     const to = await db<string[]>('rpc/team_emails', 'POST', {});
     if (to?.length) await mailer.send({ to, replyTo: a.email, subject: `An owner would like to join: ${a.name}`, text: `${a.name} (${a.email}) would like to ${{ rent: 'list a home', community: 'join the community', both: 'list a home and join the community' }[a.wants!]}.\nWhere: ${a.place || 'not given'}${a.note ? `\n\n“${a.note}”` : ''}\n\n${admin()}` });
   });
+}
+
+const askedFor = async (id: string) => (await db<Asked[]>(`applications?id=eq.${id}&select=*`, 'GET'))[0];
+/** An owner finished their application. The unit and the documents stay in the admin. */
+export async function askedToJoin(id: string) {
+  await quietly('Application', async () => {
+    const [to, a] = await Promise.all([db<string[]>('rpc/team_emails', 'POST', {}), askedFor(id)]);
+    if (to?.length && a) await mailer.send({ to, replyTo: a.email, subject: `An owner has applied: ${fullNames(a)}`, text: `${fullNames(a)} would like to ${{ rent: 'list a home', community: 'join the community', both: 'list a home and join the community', '': 'join' }[a.wants]}.${a.invited_by ? `\nInvited by ${a.invited_by}` : ''}\n\nTheir details and documents are in the admin:\n${admin()}` });
+  });
+}
+/** Tells an owner what we decided. False when it could not be sent; their page shows it either way. */
+export async function answered(id: string) {
+  try {
+    const a = await askedFor(id), at = `${siteUrl()}/join`, said = a.reply ? `\n\n“${a.reply}”` : '';
+    const [subject, text] = a.status === 'approved' ? [`Welcome, ${firstNames(a)}`, `You are now a member.${said}\n\nSign in with this email address to come in:\n${at}\n\nGuests do not see your home unless you choose to list it and we have looked at it together. We have finished with your documents and they are being deleted.`]
+      : a.status === 'more' ? ['One more thing for your application', `Thank you for your application. We need a little more from you:${said}\n\nEverything you have told us is saved:\n${at}`]
+      : ['Your application', `Thank you for telling us about your home. We are not able to welcome it at the moment.${said}\n\nYour documents are being deleted. You can read this again here:\n${at}`];
+    await mailer.send({ to: a.email, subject, text: `Hello ${firstNames(a)},\n\n${text}` });
+    return true;
+  } catch (e) { console.error('Answer not sent:', (e as Error).message); return false; }
 }

@@ -72,7 +72,7 @@ export interface Owner { home: string; email: string; main: boolean }
 /** One stay's payout. net = gross - card_fee - our_fee. */
 export interface Payout { booking: string; home: string; gross: number; card_fee: number; our_fee: number; net: number; transfer: string; created_at: string }
 /** An owner asking to list a home or join the community. */
-export interface Application { id: string; name: string; email: string; place: string; wants: 'rent' | 'community' | 'both'; note: string; created_at: string; invited_by: string }
+export interface Application { id: string; name: string; email: string; place: string; wants: 'rent' | 'community' | 'both'; note: string; created_at: string; invited_by: string; /** 'note': a short note from /owners. Anything else is a full application, in lib/joining.ts. */ status?: string }
 /** Who is signed in. `team` is us, the superadmins. */
 export interface Me { email: string; team: boolean }
 

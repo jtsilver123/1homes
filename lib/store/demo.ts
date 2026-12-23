@@ -147,6 +147,7 @@ export const demoStore: Store = {
   async removeOwner(o) { const d = load(); d.owners = d.owners.filter(x => x.home !== o.home || x.email !== o.email); save(); },
   async list(home) { const old = add(today(), -14); return structuredClone(load().bookings.filter(b => home ? b.home === home : b.checkout >= old)); },
   async update(id, p) { const d = load(), i = d.bookings.findIndex(b => b.id === id), n = { ...d.bookings[i], ...p }; clash(n); d.bookings[i] = n; save(); },
+  async scheduleLink(home, fresh) { return `sample-${home}${fresh ? '-new' : ''}`; },
   async insert(b) { const h = load().homes.find(h => h.id === b.home)!, n: Booking = { id: uid(), message: '', card_paid: 0, our_pct: b.channel ? h.channel_pct : h.direct_pct, created_at: new Date().toISOString(), guest_key: uid(), trip: {}, ...b }; clash(n); load().bookings.push(n); save(); return n.id; },
   async channels(home) { return structuredClone(load().channels.filter(x => !home || x.home === home)); },
   async updateChannel(id, p) { Object.assign(load().channels.find(c => c.id === id)!, p); save(); },

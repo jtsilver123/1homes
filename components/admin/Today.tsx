@@ -1,3 +1,4 @@
+import { Coming4 } from './Calendar';
 import { useEffect, useState, type FormEvent } from 'react';
 import { dueNow, jobs } from '@/lib/checklist';
 import { hereNow, type Club } from '@/lib/community';
@@ -36,6 +37,7 @@ export function Today(p: ViewProps) {
       <button className="fig" onClick={() => go('Bookings')}><b>{usd(earned)}</b><span>{mine ? 'you keep' : 'owner keeps'} from {fmt(now, { month: 'long' })} arrivals</span></button></section>
     <Asks {...p} />
     {due.length > 0 && <><h2>To do now</h2><div className="todo">{first.map(j => <Item key={j.booking.id + j.task.id} j={j} now={now} act={act} channels={channels} open={() => edit(j.booking)} />)}</div>{due.length > first.length && <button className="link" onClick={() => go('Checklist')}>See all {due.length} jobs</button>}</>}
+    <Coming4 {...p} />
     <Ready {...p} />
     <Afterwards {...p} />
     {next && <><h2>Next arrival</h2><NextGuest b={next} p={p} who={who(next)} now={now} /></>}
