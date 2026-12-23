@@ -34,7 +34,8 @@ test('one owner cannot see or change anything of another’s', async () => {
   for (const t of ['bookings', 'channels', 'tasks']) {
     const col = t === 'bookings' ? 'notes' : 'name';
     assert.equal((await A(`update ${t} set ${col} = 'x' where home = $1 returning id`, [second])).length, 0, t);
-    assert.equal((await A(`delete from ${t} where home = $1 returning id`, [second])).length, 0, t);
+    if (t === 'bookings') await assert.rejects(A(`delete from bookings`), /permission denied/); // cancelled, never deleted
+    else assert.equal((await A(`delete from ${t} where home = $1 returning id`, [second])).length, 0, t);
   }
   assert.equal((await A(`update homes set data = '{}' where id = $1 returning id`, [second])).length, 0);
   await assert.rejects(A(`insert into bookings (home, status, checkin, checkout) values ($1, 'blocked', $2, $3)`, [second, D(30), D(32)]), /row-level security/);
@@ -54,7 +55,7 @@ test('an unconfirmed email, or none, opens nothing', async () => {
   for (const who of [faker, id(9)]) assert.equal((await as('authenticated', who, 'select * from homes')).length, 0);
   for (const t of ['homes', 'owners', 'payouts']) await assert.rejects(as('anon', null, `select * from ${t}`), /permission denied/);
   await assert.rejects(as('anon', null, 'select export_key from channels'), /permission denied/);
-  assert.equal((await as('anon', null, 'select * from bookings')).length, 0);
+  await assert.rejects(as('anon', null, 'select * from bookings'), /permission denied/);
   for (const f of [`owner_emails('${first}')`, `quote('${first}', current_date, current_date + 5, 2)`, `add_home('a', 'a')`, 'my_homes()']) await assert.rejects(as('anon', null, `select ${f}`), /permission denied/, f);
 });
 
@@ -154,7 +155,7 @@ test('a payout is the card payment less refunds, the card charge and our fee, an
 });
 
 test('nothing is paid early, twice, during a dispute, or without a bank', async t => {
-  for (const [why, o] of Object.entries({ 'before arrival': { booking: { checkin: D(1) } }, cancelled: { booking: { status: 'cancelled' } }, 'not paid by card': { booking: { card_paid: 0 } }, 'no bank': { home: { payouts_on: false } }, 'paid already': { payouts: [{ booking: STAY }] }, disputed: { charge: { disputed: true } }, refunded: { charge: { amount_refunded: 100000 } }, 'other currency': { charge: { balance_transaction: { fee: 1, currency: 'cad' } } } })) {
+  for (const [why, o] of Object.entries({ 'before arrival': { booking: { checkin: D(1) } }, cancelled: { booking: { status: 'cancelled' } }, 'not paid by card': { booking: { card_paid: 0 } }, 'no bank': { home: { payouts_on: false, stripe_account: null } }, 'paid already': { payouts: [{ booking: STAY }] }, disputed: { charge: { disputed: true } }, refunded: { charge: { amount_refunded: 100000 } }, 'other currency': { charge: { balance_transaction: { fee: 1, currency: 'cad' } } } })) {
     const w = server(t, o);
     assert.equal((await pay(post('us', { booking: STAY }))).status, 409, why);
     assert.equal(w.moved().length, 0, why); t.mock.restoreAll();

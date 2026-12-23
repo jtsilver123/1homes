@@ -41,7 +41,7 @@ export function records(settings: Settings, bookings: Booking[], channels: Chann
 export async function handler(req: Request) {
   const b = await req.json().catch(() => ({})) as { home?: string; turns?: Turn[]; id?: string; note?: string };
   if (!(await runs(req, b.home))) return refused();
-  if (!env('ANTHROPIC_API_KEY')) return reply({ error: 'AI help is off. Add an Anthropic API key to turn it on.' }, 503);
+  if (!env('ANTHROPIC_API_KEY')) return reply({ error: 'This is not turned on yet. Please ask us to turn it on.' }, 503);
   try {
     const turns = (Array.isArray(b.turns) ? b.turns : []).slice(-11).map(t => ({ role: t.role === 'assistant' ? 'assistant' as const : 'user' as const, content: String(t.content).slice(0, 4000) }));
     while (turns[0]?.role === 'assistant') turns.shift();
@@ -66,7 +66,7 @@ export async function handler(req: Request) {
     return reply({ text });
   } catch (e) {
     console.error('AI help failed:', (e as Error).message);
-    if (e instanceof Anthropic.AuthenticationError) return reply({ error: 'The Anthropic API key was not accepted.' }, 502);
+    if (e instanceof Anthropic.AuthenticationError) return reply({ error: 'This is not working right now. Please let us know.' }, 502);
     if (e instanceof Anthropic.RateLimitError) return reply({ error: 'AI help is busy. Try again in a minute.' }, 429);
     return reply({ error: 'AI help did not answer. Please try again.' }, 502);
   }

@@ -1,7 +1,7 @@
 import 'server-only';
 import { db, env, row, siteUrl } from './db.ts';
 import { homeOf } from '../site.ts';
-import { confirmation, confirmedSubject, declined, received } from '../messages.ts';
+import { confirmation, confirmedSubject, cancelled, declined, received } from '../messages.ts';
 import { fmt, usd } from '../format.ts';
 import { firstNames, fullNames, type Asked } from '../joining.ts';
 import type { Advisor, Application, Booking, Channel, HomeRow } from '../types.ts';
@@ -50,18 +50,19 @@ export async function requested(id: string) {
     if (!b) return;
     await quietly('Owner', () => owners(b.home, `New request: ${dates(b)}`, `${b.name} would like ${dates(b)}, ${b.guests} guests, ${usd(Number(b.total))}.\nEmail: ${b.email}${b.phone ? `\nPhone: ${b.phone}` : ''}${b.advisor?.name ? `\nBooked by a travel advisor: ${b.advisor.name}, ${b.advisor.agency}` : ''}${b.message ? `\n\n“${b.message}”` : ''}\n\nApprove or decline:`, b.email));
     const { settings, home } = await site(b.home);
-    if (settings.contactEmail) await mailer.send({ to: b.email, subject: `We have your request for ${home.name}`, text: received(b, home.name, stayUrl(b.guest_key)), replyTo: settings.contactEmail });
+    if (settings.contactEmail) await mailer.send({ to: b.email, subject: `We have your request for ${home.name}`, text: received(b, home.name, stayUrl(b.guest_key), settings.taxRate > 0), replyTo: settings.contactEmail });
   });
 }
 
 /** Emails a guest that their stay is confirmed, or that the owners cannot take it. Throws a message the owner can act on. */
 export async function confirmed(id: string) {
   const b = await booking(id);
-  if (!b || !['confirmed', 'declined'].includes(b.status) || !b.email) throw new Error('Only a stay that was answered, with an email address, can be emailed.');
+  if (!b || !['confirmed', 'declined', 'cancelled'].includes(b.status) || !b.email) throw new Error('Only a stay that was answered, with an email address, can be emailed.');
   const { settings, home } = await site(b.home);
   if (!settings.contactEmail) throw new Error('Add a contact email under Rates first, so guests can reply.');
   if (b.status === 'declined') { await mailer.send({ to: b.email, subject: `Your request for ${home.name}`, text: declined(b, home.name, stayUrl(b.guest_key)), replyTo: settings.contactEmail }); return; }
-  await mailer.send({ to: b.email, subject: confirmedSubject(home.name), text: confirmation(b, home.name, home.arrival, stayUrl(b.guest_key), !!settings.payOnline), replyTo: settings.contactEmail });
+  if (b.status === 'cancelled') { await mailer.send({ to: b.email, subject: `Your stay at ${home.name} is cancelled`, text: cancelled(b, home.name, stayUrl(b.guest_key)), replyTo: settings.contactEmail }); return; }
+  await mailer.send({ to: b.email, subject: confirmedSubject(home.name), text: confirmation(b, home.name, home.arrival, stayUrl(b.guest_key), !!settings.payOnline, settings.taxRate > 0), replyTo: settings.contactEmail });
 }
 
 const done = (table: string, id: string) => db(`${table}?id=eq.${id}`, 'PATCH', { alerted_at: new Date().toISOString() });
@@ -71,9 +72,17 @@ export async function paid(id: string) {
   await quietly('Payment', async () => {
     const b = await booking(id);
     if (!b || b.alerted_at || b.status !== 'confirmed') return;
-    await owners(b.home, `Booked and paid: ${dates(b)}`, `${b.name} paid ${usd(Number(b.paid))} for ${dates(b)}, ${b.guests} guests. The dates are blocked.`, b.email);
+    await quietly('Owner', () => owners(b.home, `Booked and paid: ${dates(b)}`, `${b.name} paid ${usd(Number(b.paid))} for ${dates(b)}, ${b.guests} guests. The dates are closed to everyone else.`, b.email));
     await done('bookings', id);
     await confirmed(id);
+  });
+}
+
+/** Money we did not expect: a second payment for one stay, or one for a stay we no longer have. Someone has to send it back. */
+export async function stray(id: string, amount: number, twice: boolean) {
+  await quietly('Unexpected payment', async () => {
+    const b = twice ? await booking(id) : null, to = await db<string[]>('rpc/team_emails', 'POST', {});
+    if (to?.length) await mailer.send({ to, subject: `Please refund ${usd(amount)}`, text: `${b ? `${b.name} paid twice for ${dates(b)}. The second payment was ${usd(amount)}.` : `A guest paid ${usd(amount)} for a stay that is no longer here.`}\n\nRefund it in Stripe. The reference there is ${id}.\n\n${admin()}` });
   });
 }
 
@@ -81,7 +90,9 @@ export async function paid(id: string) {
 export async function clashes() {
   await quietly('Double booking', async () => {
     for (const b of await db<Booking[]>('bookings?status=eq.conflict&alerted_at=is.null&select=*', 'GET') ?? []) {
-      await owners(b.home, `Double booked: ${dates(b)}`, `${b.name || 'A guest'} has ${dates(b)}, which overlaps another stay.${Number(b.paid) > 0 ? ` They paid ${usd(Number(b.paid))}.` : ''} Move or cancel one of them.`);
+      const met = await db<Booking[]>(`bookings?home=eq.${b.home}&status=in.(confirmed,blocked)&checkin=lt.${b.checkout}&checkout=gt.${b.checkin}&select=id`, 'GET');
+      if (!met?.length && Number(b.card_paid) > 0) await owners(b.home, `Paid after it was cancelled: ${dates(b)}`, `${b.name || 'A guest'} paid ${usd(Number(b.card_paid))} for ${dates(b)}, but that stay had already been cancelled. Please refund them, or sign in to let them stay:`);
+      else await owners(b.home, `Double booked: ${dates(b)}`, `${b.name || 'A guest'} has ${dates(b)}, which overlaps another stay.${Number(b.paid) > 0 ? ` They paid ${usd(Number(b.paid))}.` : ''} Only one can stay. Sign in to sort it out:`);
       await done('bookings', b.id);
     }
   });
@@ -90,7 +101,7 @@ export async function clashes() {
 /** A calendar that has been unreadable for hours, so new bookings there are not reaching us. */
 export async function calendarDown(c: Pick<Channel, 'id' | 'home' | 'name'>, error: string) {
   await quietly('Calendar', async () => {
-    await owners(c.home, `${c.name} calendar is not syncing`, `We have not been able to read the ${c.name} calendar for over 3 hours, so a booking there may not block your other channels.\n\nReason: ${error}\n\nCheck the link under Channels:`);
+    await owners(c.home, `${c.name} calendar needs a look`, `We have not been able to read the ${c.name} calendar for over 3 hours, so two guests could book the same nights.\n\nReason: ${error}\n\nSign in, choose Home, then Booking sites, and check the link:`);
     await done('channels', c.id);
   });
 }

@@ -73,7 +73,7 @@ const over = (b: Booking) => !!b.hold_until && b.hold_until < new Date().toISOSt
 const clash = (b: Booking) => {
   if (taken(b.status)) for (const x of load().bookings) if (x.id !== b.id && x.held && x.status === 'hold' && (over(x) || x.invite === b.invite)) x.status = 'expired';
   const others = load().bookings.filter(x => x.id !== b.id && x.home === b.home && taken(x.status)).map(x => ({ start: x.checkin, end: x.checkout }));
-  if (taken(b.status) && overlaps(b.checkin, b.checkout, others)) throw new Error('Those dates overlap another stay.');
+  if (taken(b.status) && overlaps(b.checkin, b.checkout, others)) throw new Error('Some of those nights are already taken. Please choose other dates.');
 };
 
 const open = (h: HomeRow): SiteData => structuredClone({ id: h.id, slug: h.slug, settings: h.data, blocks: load().bookings.filter(b => b.home === h.id && taken(b.status) && !over(b)).map(b => ({ start: b.checkin, end: b.checkout })) });

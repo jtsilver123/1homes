@@ -61,7 +61,9 @@ function Ask({ a, act, load, answered }: Act & { a: Asked; load(): Promise<void>
 /** What just happened to an application, kept on screen until it is closed. */
 export function Next({ x, open, close }: { x: Answered; close(): void } & Pick<ViewProps, 'open'>) {
   const say = { approve: ['are in', 'Next, set our fee, look over their photos and rates with them, and make the home live when it is ready.'], more: ['have your question', 'They can add to their application now. It comes back here when they send it.'], decline: ['have your answer', 'Their documents are deleted.'] }[x.what];
-  return <article className="card open" role="status"><div><h3>{x.names} {/ (and|&) /.test(x.names) ? say[0] : say[0].replace('are', 'is').replace('have', 'has')}</h3><p>{say[1]}</p>{!x.told && <p><b>No email was sent.</b> Their page shows your answer, but they will not know to look, so write to them yourself.</p>}</div>
+  const top = useRef<HTMLElement>(null);
+  useEffect(() => { top.current?.focus({ preventScroll: true }); top.current?.scrollIntoView({ block: 'center' }); }, []);
+  return <article className="card open" role="status" ref={top} tabIndex={-1}><div><h3>{x.names} {/ (and|&) /.test(x.names) ? say[0] : say[0].replace('are', 'is').replace('have', 'has')}</h3><p>{say[1]}</p>{!x.told && <p><b>No email was sent.</b> Their page shows your answer, but they will not know to look, so write to them yourself.</p>}</div>
     <div className="acts">{x.home && <button onClick={() => { close(); open(x.home!, 'Setup'); }}>Open their home</button>}{!x.told && <a className="btn ghost" href={mailto(x.email, 'Your application', `Hi ${x.names},\n\n${{ approve: 'Welcome. Your home is confirmed, and you can come in here:', more: 'Thank you for your application. We need one more thing from you:', decline: 'Thank you for telling us about your home. There is an answer for you here:' }[x.what]}\n${location.origin}/join\n\n`)}>Email them</a>}<button className="link" onClick={close}>Close</button></div></article>;
 }
 

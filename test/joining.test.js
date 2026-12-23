@@ -132,7 +132,7 @@ test('only another Superadmin decides, after opening the document', async t => {
 test('approval opens the admin and the community, in one step, and guests still see nothing', async t => {
   const w = await world(t), { aid, pid } = await w.applied(), club = uid => w.as('authenticated', uid, 'select community_open() o').then(r => r[0].o);
   const load = async uid => (await w.as('authenticated', uid, 'select id, status, slug, data from homes'));
-  assert.deepEqual([(await load(ana)).length, await club(ana), (await w.as('service_role', null, 'select homes_of($1)', [ana])).length], [0, false, 0]);
+  assert.deepEqual([(await load(ana)).length, await club(ana), (await w.db.query('select homes_of($1)', [ana])).rows.length], [0, false, 0]);
   await w.open(us, pid);
   await w.db.query(`update homes set slug = 'ana-home'`); // a taken address gets a number
   const r = await w.decide(us, { id: aid, what: 'approve', name: 'Ana’s home', slug: 'ana-home', note: 'See you soon.' }); assert.equal(r.status, 200);

@@ -13,7 +13,7 @@ import type { Booking } from '@/lib/types';
 import { Moment } from './Advice';
 import { Asks } from './Bookings';
 import { Stays } from './Checklist';
-import { Ready } from './Ready';
+import { Ready, missing } from './Ready';
 import { clashesOf, requestsOf, sourceOf, sum, type ViewProps } from './shared';
 
 export const OWNER_STAY = 'Owner stay';
@@ -30,11 +30,11 @@ export function Today(p: ViewProps) {
   const first = due.toSorted((a, b) => Number(b.booking.checkout > now) - Number(a.booking.checkout > now)), stays = byStay(first).length; // people still to come before tidying up after others
   const { photos } = homeOf(p.home.data), cover = photos.find(x => /terrace/i.test(x.name)) ?? photos[0];
   const state = us ? mine ? 'You are at home in Cabo' : 'The owners are at home' : inside ? `${who(inside)} is at the home until ${soon(inside.checkout, now).replace(/^on /, '')}` : `${mine ? 'Your' : 'The'} home is empty`;
-  const month = now.slice(0, 7), earned = sum(sold.filter(b => b.checkin.startsWith(month)), kept);
+  const gaps = missing(p.home, channels, p.owners).length, month = now.slice(0, 7), earned = sum(sold.filter(b => b.checkin.startsWith(month)), kept);
   return <>
     {cover && <div className={`vista ${wait ? 'busy' : ''}`}><img src={cover.src} alt="" /></div>}
     <section className="now"><div><h2>{state}</h2>
-      <p>{next ? `${inside || us ? `Next, ${who(next).replace(/^(Your|The) /, s => s.toLowerCase())}` : who(next)} arrives ${soon(next.checkin, now)}${next.guests ? `, ${next.guests} guests` : ''}.` : 'No arrivals booked yet.'} {n ? `${n === 1 ? 'One thing needs' : `${n} things need`} you.` : 'Nothing needs you.'}</p></div>
+      <p>{p.home.status !== 'live' ? p.home.status === 'paused' ? 'It is hidden from guests for now. ' : `It is not open to guests yet. ${gaps ? `${gaps} ${gaps === 1 ? 'step' : 'steps'} to go. ` : ''}` : ''}{next ? `${inside || us ? `Next, ${who(next).replace(/^(Your|The) /, s => s.toLowerCase())}` : who(next)} arrives ${soon(next.checkin, now)}${next.guests ? `, ${next.guests} guests` : ''}.` : p.home.status === 'live' ? 'No arrivals booked yet.' : ''} {n ? `${n === 1 ? 'One thing needs' : `${n} things need`} you.` : 'Nothing needs you.'}</p></div>
       <button className="fig" onClick={() => go('Bookings')}><b>{usd(earned)}</b><span>{mine ? 'you keep' : 'owner keeps'} from {fmt(now, { month: 'long' })} arrivals</span></button></section>
     <Asks {...p} />
     {due.length > 0 && <><h2>To do now</h2><Stays list={first} most={2} {...{ now, act, channels, edit }} />{stays > 2 && <button className="link" onClick={() => go('Checklist')}>See all {due.length} jobs</button>}</>}
@@ -42,7 +42,7 @@ export function Today(p: ViewProps) {
     {next && <NextGuest b={next} p={p} who={who(next)} now={now} />}
     <Ready {...p} />
     <Moment {...p} />
-    {mine && <><h2>Stay or rent?</h2><div className="card"><Coming {...p} /></div></>}
+    {mine && <><h2>Use it or rent it?</h2><div className="card"><Coming {...p} /></div></>}
     {club && <><h2>The owners’ community</h2><div className="card yours"><Circle open={() => social()} /></div></>}
     <p className="small"><button className="link" onClick={() => go('Assistant')}>Ask about your home</button></p>
   </>;
@@ -72,7 +72,7 @@ function Coming({ home, settings: S, bookings, act, say, club, invite }: ViewPro
   const now = today(), mine = bookings.filter(b => b.status === 'blocked' && b.name === OWNER_STAY && b.checkout >= now), [open, setOpen] = useState(false), [from, setFrom] = useState(''), [to, setTo] = useState('');
   const save = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault(); const d = new FormData(e.currentTarget), checkin = String(d.get('in')), checkout = String(d.get('out')), tell = String(d.get('to') ?? 'me') as 'me' | 'friends' | 'owners';
-    const ok = await act(() => store.insert({ home: home.id, status: 'blocked', checkin, checkout, guests: null, name: OWNER_STAY, email: '', phone: '', notes: '', total: 0, paid: 0, channel: null, fee_pct: 0 }), 'Your dates are held for you, here and on every linked channel');
+    const ok = await act(() => store.insert({ home: home.id, status: 'blocked', checkin, checkout, guests: null, name: OWNER_STAY, email: '', phone: '', notes: '', total: 0, paid: 0, channel: null, fee_pct: 0 }), 'Done. These dates are yours. Other booking sites can take a few hours to show it.');
     if (!ok) return;
     setOpen(false); setFrom(''); setTo('');
     if (tell !== 'me') try { await community.addVisit({ arrive: checkin, leave: checkout, to: tell }); say(`Your dates are held, and ${tell === 'friends' ? 'your friends' : 'other owners'} can see you are coming.`); } catch (x) { say(`Your dates are held, but other owners were not told. ${errorText(x)}`, true); }
@@ -90,8 +90,8 @@ function Coming({ home, settings: S, bookings, act, say, club, invite }: ViewPro
           <p>If guests booked these nights instead, you would keep about <b>{usd(pick.worth)}</b>.{pick.why && ` They fall in a busy time: ${pick.why}.`}</p>
           {pick.quieter ? <p>{range(pick.quieter.from, pick.quieter.to)} would give up only about <b>{usd(pick.quieter.worth)}</b>. <button type="button" className="link" onClick={() => plan(pick.quieter)}>Use those dates</button></p> : <p>That is as quiet as it gets around then, so it’s a good time to go.</p>}</>}</div>
         {club && <label>Who can see you’ll be in Cabo<select name="to" defaultValue="me"><option value="me">Nobody</option><option value="friends">My friends</option><option value="owners">Every owner here</option></select></label>}
-        <div className="acts"><button disabled={!!pick && !pick.free}>Hold my dates</button><button type="button" className="ghost" onClick={() => setOpen(false)}>Not now</button></div></form>}
-    {(open ? pick?.free : best) && <p className="small">Worked out from your own rates, if a guest books every night here, after our fee and before card charges.</p>}
+        <div className="acts"><button disabled={!!pick && !pick.free}>Keep these dates for me</button><button type="button" className="ghost" onClick={() => setOpen(false)}>Not now</button></div></form>}
+    {(open ? pick?.free : best) && <p className="small">This uses your own rates, less our fee. It assumes a guest books every night on this site. Card charges are not included.</p>}
   </div>;
 }
 

@@ -25,7 +25,7 @@ test('page and database agree on every price', async () => {
 });
 test('visitors cannot read guests, change settings, or call private functions', async () => {
   await ask(D(100), D(110));
-  assert.equal((await as('anon', null, 'select * from bookings')).length, 0);
+  await assert.rejects(as('anon', null, 'select * from bookings'), /permission denied/);
   assert.equal((await as('authenticated', stranger, 'select * from bookings')).length, 0);
   assert.equal((await as('authenticated', stranger, `update homes set data='{}' returning id`)).length, 0);
   await assert.rejects(as('authenticated', stranger, `insert into admins values ('${stranger}')`));
@@ -45,9 +45,11 @@ test('approving a request takes the dates, once', async () => {
 });
 test('bad requests and floods are refused', async () => {
   await assert.rejects(ask(D(130), D(140), 'nope'), /valid email/);
-  await assert.rejects(ask(D(-3), D(8)), /past/);
-  for (let i = 0; i < 5; i++) await ask(D(130), D(140));
-  await assert.rejects(ask(D(130), D(140)), /Too many/);
+  await assert.rejects(ask(D(-3), D(8)), /has passed/);
+  for (let i = 0; i < 5; i++) await ask(D(130 + i), D(140));
+  await assert.rejects(ask(D(136), D(143)), /Too many/);
+  const n = async () => (await as('service_role', null, 'select 1 from bookings')).length, was = await n();
+  await ask(D(130), D(140)); assert.equal(await n(), was); // pressing twice is one request
 });
 
 const envs = { NEXT_PUBLIC_SUPABASE_URL: 'https://db', SUPABASE_SERVICE_ROLE_KEY: 'k', STRIPE_SECRET_KEY: 's', STRIPE_WEBHOOK_SECRET: 'wh', SITE_URL: 'https://site' };

@@ -13,16 +13,16 @@ export function Bookings(p: ViewProps) {
   const rest = bookings.filter(b => !up.includes(b) && !requests.includes(b) && !clashes.includes(b)).reverse();
   return <>
     <Asks {...p} />
-    <div className="mh two"><h2>Upcoming</h2><button className="ghost" onClick={() => edit({ status: 'blocked', checkin: '', checkout: '' })}>Block dates</button><button onClick={() => edit({ status: 'confirmed', checkin: '', checkout: '' })}>Add booking</button></div>
+    <div className="mh two"><h2>Upcoming</h2><button className="ghost" onClick={() => edit({ status: 'blocked', checkin: '', checkout: '' })}>Close dates</button><button onClick={() => edit({ status: 'confirmed', checkin: '', checkout: '' })}>Add a stay</button></div>
     <div className="st">
       <div><b>{next ? fmt(next.checkin) : 'None'}</b>next arrival</div>
       <div><b>{booked} of 90</b>nights booked ahead</div>
       <div><b>{usd(sum(sold, kept))}</b>{keeps(mine)}</div>
       <div><b>{usd(sum(sold, b => channelFee(b) + ourFee(b) + advisorFee(b)))}</b>{sum(sold, advisorFee) > 0 ? `fees: ${[`${usd(sum(sold, channelFee))} platforms`, ours && `${usd(sum(sold, ourFee))} ours`, `${usd(sum(sold, advisorFee))} advisors`].filter(Boolean).join(', ')}` : ours ? `fees: ${usd(sum(sold, channelFee))} platforms, ${usd(sum(sold, ourFee))} ours` : 'platform fees'}</div>
     </div>
-    {up.length ? <div className="rows">{up.map(b => <Row key={b.id} b={b} channels={channels} edit={edit} />)}</div> : <Empty>Nothing booked yet. Stays from here and every linked channel show up in this list.</Empty>}
+    {up.length ? <div className="rows">{up.map(b => <Row key={b.id} b={b} channels={channels} edit={edit} />)}</div> : <Empty>Nothing booked yet. Every stay will show here, wherever it was booked.</Empty>}
     <Sources sold={sold} channels={channels} keeps={keeps(mine)} fee={ours} />
-    {rest.length > 0 && <details style={{ marginTop: 28 }}><summary>Past and closed ({rest.length})</summary><div className="rows">{rest.map(b => <Row key={b.id} b={b} channels={channels} edit={edit} />)}</div></details>}
+    {rest.length > 0 && <details style={{ marginTop: 28 }}><summary>Past and cancelled ({rest.length})</summary><div className="rows">{rest.map(b => <Row key={b.id} b={b} channels={channels} edit={edit} />)}</div></details>}
   </>;
 }
 
@@ -34,7 +34,7 @@ export function Asks({ bookings, channels, home, mine, edit, act, say }: ViewPro
   const others = (b: Booking) => requests.filter(x => x !== b && meet(x, b));
   const gone = (b: Booking) => bookings.find(x => active(x) && meet(x, b));
   const set = async (b: Booking, status: Status) => {
-    const ok = await act(() => store.update(b.id, { status }), status === 'confirmed' ? 'Approved. The dates are blocked.' : b.status === 'request' ? `Declined ${b.name}.` : 'Dismissed',
+    const ok = await act(() => store.update(b.id, { status }), status === 'confirmed' ? 'Approved. The dates are theirs.' : b.status === 'request' ? `Declined ${b.name}.` : 'Done. This stay is off your calendar.',
       b.status === 'conflict' ? () => store.update(b.id, { status: b.status }) : undefined);
     if (!ok || b.status === 'conflict') return;
     let problem = '';
@@ -42,15 +42,15 @@ export function Asks({ bookings, channels, home, mine, edit, act, say }: ViewPro
     if (status === 'declined') { say(`Declined, but no email was sent${problem ? `. ${problem}` : ', so let them know yourself'}`, !!problem); return; }
     // Not sent: open the stay, where the owner can email the guest themselves.
     edit({ ...b, status });
-    say(problem ? `Approved, but the guest was not emailed. ${problem}` : 'Approved. The dates are blocked; now email the guest.', !!problem);
+    say(problem ? `Approved, but the guest was not emailed. ${problem}` : 'Approved, but no email was sent. Press “Email the guest” to tell them.', !!problem);
   };
   return <>
     {clashes.length > 0 && <><h2>Double booked</h2>{clashes.map(b => <div className="rq bad" key={b.id}>
-      <div><h3>{b.name || 'Guest'}, {dates(b)}</h3>From {sourceOf(b, channels)}. These dates overlap another stay. Cancel one with the guest, then dismiss this.</div>
-      <div><button className="ghost" onClick={() => edit(b)}>Open</button><button onClick={() => set(b, 'declined')}>Dismiss</button></div>
+      <div><h3>{b.name || 'Guest'}, {dates(b)}</h3>From {sourceOf(b, channels)}. These nights were already taken, so only one can stay. Cancelled this one? Press the button. Keeping this one? Cancel the other first. Then press Open, Edit details, and set Status to Confirmed.</div>
+      <div><button className="ghost" onClick={() => edit(b)}>Open</button><button onClick={() => set(b, 'declined')}>I cancelled this one</button></div>
     </div>)}</>}
     {requests.length > 0 && <><h2>Waiting for your reply</h2>{requests.map(b => <div className="rq" key={b.id}>
-      <div><h3>{b.name}, {dates(b)}</h3>{b.guests} guests, {usd(b.total)}{kept(b) !== Number(b.total) && `. ${mine ? 'You keep' : 'Owner keeps'} ${usd(kept(b))}`}{b.message && <><br /><span className="small">“{b.message}”</span></>}{b.advisor?.name && <><br /><span className="small">Through {b.advisor.name}, {b.advisor.agency}{advisorFee(b) > 0 && `. Commission ${usd(advisorFee(b))}`}</span></>}{gone(b) ? <><br /><b className="small err">These dates are now taken, so it can only be declined.</b></> : others(b).length > 0 && <><br /><b className="small">Overlaps with {others(b).map(x => `${first(x)}’s request`).join(' and ')}. You can accept one.</b></>}</div>
+      <div><h3>{b.name}, {dates(b)}</h3>{b.guests} guests, {usd(b.total)}{kept(b) !== Number(b.total) && `. ${mine ? 'You keep' : 'Owner keeps'} ${usd(kept(b))}`}{b.message && <><br /><span className="small">“{b.message}”</span></>}{b.advisor?.name && <><br /><span className="small">Through {b.advisor.name}, {b.advisor.agency}{advisorFee(b) > 0 && `. Commission ${usd(advisorFee(b))}`}</span></>}{gone(b) ? <><br /><b className="small err">These dates are now taken, so it can only be declined.</b></> : others(b).length > 0 && <><br /><b className="small">Overlaps with {others(b).map(x => `${first(x)}’s request`).join(' and ')}. You can approve only one.</b></>}</div>
       <div><button className="ghost" onClick={() => edit(b)}>Open</button><Sure label="Decline" look="ghost" say={`Decline ${b.name}`} ask={`Decline and email ${first(b)}?`} yes="Decline" no="Not yet" go={() => set(b, 'declined')} />{!gone(b) && <Sure label="Approve" look="" say={`Approve ${b.name}`} ask={`Approve and email ${first(b)}?`} yes="Approve" no="Not yet" go={() => set(b, 'confirmed')} />}</div>
     </div>)}</>}
   </>;

@@ -1,5 +1,5 @@
 // The estimate a guest sees. The database recalculates it with the same rules:
-// quote() in supabase/migrations/0001_booking.sql. Change the two together.
+// quote() in supabase/migrations/0012_direct.sql. Change the two together.
 import type { Block, Settings, Season } from './types.ts';
 
 export interface RateGroup { name: string; rate: number; nights: number }
@@ -23,20 +23,20 @@ export function season(S: Settings, d: string): Season | undefined {
 export function quote(S: Settings, checkin: string, checkout: string, guests: number, now = today(), deal?: { rate?: number | null }): Quote | QuoteError {
   if (!ok(checkin) || !ok(checkout)) return { error: 'Choose an arrival and a departure date.' };
   const n = nights(checkin, checkout);
-  if (n < 1) return { error: 'Departure must be after arrival.' };
-  if (checkin < now) return { error: 'Arrival is in the past.' };
-  if (nights(now, checkout) > S.maxAdvanceDays) return { error: 'Those dates are too far ahead to book online.' };
-  if (!(guests >= 1 && guests <= S.maxGuests)) return { error: `The home sleeps up to ${S.maxGuests}.` };
+  if (n < 1) return { error: 'Choose a day to leave that is after you arrive.' };
+  if (checkin < now) return { error: 'That day has passed. Choose a later day to arrive.' };
+  if (nights(now, checkout) > S.maxAdvanceDays) return { error: 'Those dates are too far ahead to book yet. Please choose earlier dates.' };
+  if (!(guests >= 1 && guests <= S.maxGuests)) return { error: `This home has room for up to ${S.maxGuests} guests.` };
   const groups: RateGroup[] = [];
   let min = S.minNights, room = 0;
   for (let i = 0; i < n; i++) {
     const s = season(S, add(checkin, i)), rate = deal?.rate ?? s?.rate ?? S.baseRate, name = deal?.rate ? 'Your rate' : s?.name ?? 'Standard';
     min = Math.max(min, s?.minNights ?? 0);
     room += rate;
-    const g = groups.find(g => g.name === name);
+    const g = groups.find(g => g.name === name && g.rate === rate);
     if (g) g.nights++; else groups.push({ name, rate, nights: 1 });
   }
-  if (n < min && !deal) return { error: `These dates have a ${min}-night minimum.` };
+  if (n < min && !deal) return { error: `For these dates, please stay ${min} nights or more.` };
   const cents = Math.round((room + S.cleaningFee) * (1 + S.taxRate) * 100 + 1e-6);
   return { nights: n, groups, room, cleaning: S.cleaningFee, tax: cents / 100 - room - S.cleaningFee, total: cents / 100 };
 }

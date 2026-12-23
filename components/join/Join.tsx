@@ -90,10 +90,10 @@ export function Join() {
       <p className="where">{guest ? 'By invitation' : 'For owners in Cabo'}</p>
       <H1>{guest ? `${guest.name}, you are invited` : 'A private place for owners'}</H1>
       {guest?.note && <blockquote>{guest.note}</blockquote>}
-      <p className="j-lead">{guest ? `${guest.sender} would like you to join the owners here. ` : ''}Members own a home at {PROPERTIES.map(p => p.name).join(' or ')}. We confirm each one before the door opens.</p>
+      <p className="j-lead">{guest ? `${guest.sender} would like you to join the owners here. ` : ''}Members own a home at {PROPERTIES.map(p => p.name).join(' or ')}. We check each owner before they join.</p>
       <ol className="j-what"><li>Tell us who you are, and which home is yours.</li><li>Show us one document with your name on it.</li><li>We read it ourselves, and write to you.</li></ol>
       <div className="j-foot"><button onClick={() => go(me ? viewOf(a) : 'signin')}>Begin</button></div>
-      <p className="small">Members have their own private admin, a community of owners, and a home here that guests can book if they wish. Already a member? <Link href="/admin">Sign in</Link></p>
+      <p className="small">Once you join, you can run your home here and meet the other owners. Guests can book your home if you want them to. Already a member? <Link href="/admin">Sign in</Link></p>
       <p className="small">{PROPERTIES.map(p => p.note).join(' ')}</p>
     </>,
     signin: () => <div className="j-in"><SignInForm problem={error} title="First, sign in" hint="No password needed. Your answers are saved to your account, so you can stop and come back." google={async () => { await joining.google(); if (joining.demo) await signedIn(); }} send={async e => { await joining.emailLink(e); if (joining.demo) await signedIn(); }} /></div>,
@@ -191,5 +191,5 @@ const Send = ({ busy, ready, go }: { busy: string; ready: boolean; go(): void })
 
 function Withdraw({ busy, go }: { busy: boolean; go(): void }) {
   const [sure, setSure] = useState(false);
-  return <p className="j-undo small">{sure ? <>This deletes your application and your documents. <button className="g-link" autoFocus disabled={busy} onClick={go}>Withdraw it</button> <button className="g-link" onClick={() => setSure(false)}>Keep it</button></> : <button className="g-link" onClick={() => setSure(true)}>Withdraw my application</button>}</p>;
+  return <p className="j-undo small">{sure ? <>This deletes your application and your documents. <button className="g-link" autoFocus disabled={busy} onClick={go}>Delete it</button> <button className="g-link" onClick={() => setSure(false)}>Keep it</button></> : <button className="g-link" onClick={() => setSure(true)}>Delete my application</button>}</p>;
 }

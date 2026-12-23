@@ -26,7 +26,7 @@ let was: PropertyId | undefined;
 export function Switch({ places, at }: { places: Property[]; at: PropertyId }) {
   const [from, setFrom] = useState('');
   useEffect(() => { if (was && was !== at) setFrom(places.findIndex(p => p.id === was) < places.findIndex(p => p.id === at) ? 'left' : 'right'); was = at; }, [at, places]);
-  return <nav className="g-switch" aria-label="Homes at"><div>{places.map((p, i) => <Link key={p.id} href={i ? p.path : '/'} aria-current={p.id === at ? 'true' : undefined} className={p.id === at ? from : ''}>{p.name}</Link>)}</div></nav>;
+  return <nav className="g-switch" aria-label="Choose a property"><div>{places.map((p, i) => <Link key={p.id} href={i ? p.path : '/'} aria-current={p.id === at ? 'true' : undefined} className={p.id === at ? from : ''}>{p.name}</Link>)}</div></nav>;
 }
 
 /** Everything around a guest page: the look, the switch, the header and the footer. */
@@ -43,7 +43,9 @@ export function Header({ mark = BRAND, home = '/', clear, links = [], book, sign
   useEffect(() => {
     const f = () => setDown(scrollY > 80);
     f(); addEventListener('scroll', f, { passive: true });
-    return () => removeEventListener('scroll', f);
+    const away = (e: PointerEvent) => { if (menu.current?.open && !menu.current.contains(e.target as Node)) menu.current.open = false; };
+    addEventListener('pointerdown', away);
+    return () => { removeEventListener('scroll', f); removeEventListener('pointerdown', away); };
   }, []);
   return <header className={`top ${clear && !down ? '' : 'solid'}`}>
     <nav aria-label="Main">{links.map(([href, name]) => <Link key={href} href={href} aria-current={here === href ? 'page' : undefined}>{name}</Link>)}</nav>
@@ -57,7 +59,7 @@ export const Demo = () => store.demo ? <div className="g-demo">Preview: rates an
 
 export function Footer({ mark = BRAND, place, note, email }: { mark?: string; place?: string; note?: string; email?: string }) {
   return <footer className="g-foot"><div className="in"><div className="mark">{mark}</div><div className="row2">
-    <p>{place && `${place}. `}Privately owned and rented by its owners.{note && ` ${note}`}</p>
+    <p>{place && `${place}. `}Rented to you by the people who own it.{note && ` ${note}`}</p>
     <nav aria-label="Footer">{email && <a href={`mailto:${email}`}>{email}</a>}<Link href="/owners">For owners</Link><Link href="/advisors">For travel advisors</Link><Link href="/admin">Owner sign-in</Link></nav>
   </div></div></footer>;
 }

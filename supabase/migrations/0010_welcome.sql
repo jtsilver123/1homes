@@ -131,6 +131,12 @@ language plpgsql security definer set search_path = public as $$
 begin
   if p_home not in (select main_homes()) then raise exception 'Only the main owner or a Superadmin can change that.'; end if;
   if not exists (select 1 from owners where home = p_home and email = p_email) then raise exception 'That person is not an owner of this home.'; end if;
+  if not exists (select 1 from owners where home = p_home and email = p_email and main) then
+    -- Payouts must never keep going to the last main owner's bank.
+    perform set_config('app.new_main', 'on', true);
+    update homes set stripe_account = null, payouts_on = false where id = p_home;
+    perform set_config('app.new_main', '', true);
+  end if;
   update owners set main = false where home = p_home and main;
   update owners set main = true where home = p_home and email = p_email;
 end $$;

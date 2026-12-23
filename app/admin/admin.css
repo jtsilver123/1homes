@@ -400,3 +400,8 @@ details.ready{padding-block:8px}
 @media(max-width:700px){.ab:has(.pick){flex-wrap:wrap;row-gap:0;justify-content:space-between}.ab .pick{flex:1 0 100%}.ab .pick select{width:100%}}
 
 .stay{display:grid;gap:14px}.pickweek{display:flex;flex-wrap:wrap;gap:12px 32px;align-items:center;justify-content:space-between;padding:14px 0;border-top:1px solid var(--line)}.pickweek p{flex:1 1 240px}.pickweek b,.pickweek .small{display:block}.pickweek b,.verdict b{font-weight:500}.verdict{background:var(--stone,#f1ece4);border-radius:14px;padding:16px 18px;display:grid;gap:10px}
+
+.crumb{margin:18px 0 0;font-size:16px;color:var(--mute)}
+.ask{background:var(--tint);border-radius:16px;padding:16px 18px;margin:14px 0}.ask .acts{margin-top:12px}
+.ready h4{font-size:17px;font-weight:500;margin:22px 0 4px}
+@media(max-width:700px){.subs,.c-views{flex-wrap:wrap;overflow:visible;mask-image:none}.subs::after,.c-views::after{content:none}.subs{gap:0 22px}}

@@ -17,7 +17,7 @@ export function Front({ sites, at }: { sites: SiteData[]; at?: PropertyId }) {
   return here.length > 1 ? <Browse key={place.id} sites={here} all={sites} place={place} /> : <HomePage key={here[0].id} site={here[0]} sites={sites} />;
 }
 
-export const NoHome = () => <Note title="This page is not here"><p>The address may be wrong, or the home is not taking guests right now.</p><Link className="btn" href="/">Go to the front page</Link></Note>;
+export const NoHome = () => <Note title="We cannot find this page"><p>The link may be wrong, or this home is not taking guests right now.</p><Link className="btn" href="/">Go to the front page</Link></Note>;
 
 /** Loads in the browser: in demo mode the homes live there, and otherwise our server could not reach the database. */
 export function Later({ slug, at, page }: { slug?: string; at?: PropertyId; page?: PageId }) {

@@ -1,6 +1,6 @@
 import 'server-only';
 import { db, env } from './db.ts';
-import { clashes, paid } from './email.ts';
+import { clashes, paid, stray } from './email.ts';
 
 async function signed(raw: string, header: string) {
   const parts = header.split(',').map(p => p.split('=') as [string, string]);
@@ -22,12 +22,14 @@ export async function handler(req: Request) {
   if (!(await signed(raw, req.headers.get('stripe-signature') ?? ''))) return new Response('Bad signature', { status: 400 });
   const { type, data } = JSON.parse(raw), s = data.object;
   if (type === 'checkout.session.completed' && s.payment_status === 'paid' && s.client_reference_id) {
+    let r: string | null = null;
     try {
-      await db('rpc/confirm_payment', 'POST', { p_id: s.client_reference_id, p_session: s.id, p_amount: s.amount_total / 100 });
+      r = await db<string | null>('rpc/confirm_payment', 'POST', { p_id: s.client_reference_id, p_session: s.id, p_amount: s.amount_total / 100 });
     } catch (e) {
       console.error(e);
       return new Response('Database error', { status: 500 }); // Stripe retries
     }
+    if (r === null || r === 'twice') await stray(s.client_reference_id, s.amount_total / 100, r === 'twice');
     await paid(s.client_reference_id);
     await clashes();
   }

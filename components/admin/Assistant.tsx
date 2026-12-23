@@ -18,7 +18,7 @@ export function Assistant({ home }: Pick<ViewProps, 'home'>) {
   };
   return <>
     <h2>Ask about this home</h2>
-    <p className="lead">It can read your stays, rates and channels. It cannot change or send anything. Guest names and messages are sent to Anthropic to answer; emails and phone numbers are not.</p>
+    <p className="lead">A computer (AI) answers from your stays, rates and booking sites. It cannot change or send anything. To answer, we share guest names, messages and your private notes with Anthropic, the AI company. We do not share the email or phone boxes.</p>
     <div className="talk" aria-live="polite">{turns.map((t, i) => <p key={i} className={t.role}>{t.content}</p>)}{busy && <p className="assistant wait">Looking…</p>}</div>
     {!turns.length && <div className="acts" style={{ marginBottom: 14 }}>{IDEAS.map(i => <button key={i} className="ghost" onClick={() => ask(i)}>{i}</button>)}</div>}
     <form className="card" onSubmit={(e: FormEvent) => { e.preventDefault(); ask(q); }}><label>Your question<textarea rows={2} maxLength={2000} value={q} onChange={e => setQ(e.target.value)} /></label>

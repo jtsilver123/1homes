@@ -14,7 +14,7 @@ const MEANS: Record<HomeStatus, string> = { draft: 'Only Superadmins and the own
 export function Setup(p: ViewProps) {
   const { home, homes, act, open } = p, solo = homes.length === 1;
   const [slug, setSlug] = useState(home.slug), [to, setTo] = useState<HomeStatus>(), [fees, setFees] = useState<{ direct_pct: number; channel_pct: number }>();
-  const pick = to ?? home.status, left = steps(home, p.channels, p.owners).filter(s => !s.done), stops = missing(home);
+  const pick = to ?? home.status, left = steps(home, p.channels, p.owners).filter(s => !s.done), stops = missing(home, p.channels, p.owners);
   const put = (status: HomeStatus) => () => store.saveHome(home.id, { status });
   const saveStatus = async () => { if (await act(put(pick), pick === 'live' ? 'Live. Guests can see it now.' : 'Saved. Guests cannot see it.', put(home.status))) setTo(undefined); };
   const ask = (e: FormEvent<HTMLFormElement>) => { e.preventDefault(); const d = new FormData(e.currentTarget); setFees({ direct_pct: +String(d.get('direct')), channel_pct: +String(d.get('channel')) }); };
@@ -26,7 +26,7 @@ export function Setup(p: ViewProps) {
     {pick !== home.status && <div className="card go-live" role="group" aria-label="Before you change it">
       {pick === 'live' ? <>
         <h3>{stops.length ? 'Not ready for guests yet' : 'Ready to go live'}</h3>
-        {stops.length ? <p>Guests cannot see it until it has {stops.join(' and ').replace(/ and (?=.* and )/g, ', ')}.</p> : <p>Our fee is {pct(home.direct_pct)} on direct stays and {pct(home.channel_pct)} on platform stays. Each stay keeps the fee it is booked at.</p>}
+        {stops.length ? <p>{stops.length === 1 ? 'One thing is' : `${stops.length} things are`} needed first: {stops.map(s => s.name.toLowerCase()).join(', ')}.</p> : <p>Our fee is {pct(home.direct_pct)} on direct stays and {pct(home.channel_pct)} on platform stays. Each stay keeps the fee it is booked at.{!+home.direct_pct && <b> At 0% we keep nothing from its direct stays.</b>}</p>}
         {left.length > 0 && <ul className="left">{left.map(s => <li key={s.name}><button type="button" className="link" onClick={() => s.tab === 'Setup' ? document.getElementById('fees')?.scrollIntoView({ behavior: 'smooth' }) : p.go(s.tab)}>{s.name}</button> <span className="small">{s.why}</span></li>)}</ul>}
       </> : <p>{home.status === 'live' ? 'Guests stop seeing it at once. Stays already booked are kept, and guests can still open their own pages.' : MEANS[pick]}</p>}
       <div className="acts"><button disabled={pick === 'live' && stops.length > 0} onClick={saveStatus}>{pick === 'live' ? 'Make it live' : pick === 'paused' ? 'Pause it' : 'Make it a draft'}</button><button className="ghost" onClick={() => setTo(undefined)}>Keep it {HOME_STATUS[home.status].toLowerCase()}</button></div>

@@ -145,6 +145,9 @@ begin
   if a.property = '' or a.unit = '' then raise exception 'Please tell us which home is yours.'; end if;
   if a.wants = '' then raise exception 'Please choose what you would like.'; end if;
   if not exists (select 1 from proofs where application = a.id and ready and not gone) then raise exception 'Please add a document that shows the home is yours.'; end if;
+  -- Counted apart from the application, so starting again does not reset it.
+  if (select count(*) from application_sends where person = auth.uid() and at > now() - interval '1 day') >= 5 then raise exception 'That is enough for today. Please try again tomorrow.'; end if;
+  insert into application_sends (person) values (auth.uid());
   update applications set status = 'sent', sent_at = now(), updated_at = now() where id = a.id;
   return a.id;
 end $$;

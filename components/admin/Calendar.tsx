@@ -44,7 +44,7 @@ export function Calendar(p: ViewProps) {
       {Array.from({ length: (7 - new Date(addMonths(month, 1)).getUTCDay()) % 7 }, (_, i) => <div key={'y' + i} />)}
     </div>
     <p className="small key"><span><i className="n-us" />{mine ? 'You are here' : 'Owners are here'}</span><span><i className="n-guest" />Guest, booked direct</span><span><i className="n-ch" />Guest, from another site</span><span><i className="n-held" />Held</span><span><i className="n-shut" />Closed</span><span><i className="k-open" />Open</span></p>
-    <p className="small">Tap an open day to close it, or a stay to see it. Every booking, approval and change shows here at once.</p>
+    <p className="small">Tap an open day to close it, or a stay to see it. </p>
     <OpenWeeks {...p} />
     <Subscribe {...p} />
   </>;

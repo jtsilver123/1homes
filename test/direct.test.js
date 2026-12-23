@@ -192,10 +192,10 @@ test('an owner’s own rate comes with their link, for exactly its dates, and on
   const key = await send(100, 107, 1234.5), priced = (a, b, deal) => quote(S, D(a), D(b), 2, today(), deal).total;
   assert.equal(+(await w.as('anon', null, 'select open_invite($1) i', [key]))[0].i.rate, 1234.5);
   assert.equal(+(await ask(w, 100, 107, key)).total, priced(100, 107, { rate: 1234.5 }));
-  for (const [a, b, k] of [[100, 107, null], [101, 108, key]]) assert.equal(+(await ask(w, a, b, k)).total, priced(a, b)); // no link, or other dates
+  for (const [a, b, k] of [[100, 107, null], [101, 108, key]]) { await w.db.query('delete from bookings'); assert.equal(+(await ask(w, a, b, k)).total, priced(a, b)); } // no link, or other dates
   // Dates the owner chose may be shorter than the home's minimum. Nobody else can ask for them.
   await w.db.query('delete from bookings'); // five requests a day for each email
-  const short = await send(130, 131, null); assert.equal(+(await ask(w, 130, 131, short)).total, priced(130, 131, {})); await assert.rejects(ask(w, 130, 131), /night minimum/);
+  const short = await send(130, 131, null); assert.equal(+(await ask(w, 130, 131, short)).total, priced(130, 131, {})); await assert.rejects(ask(w, 131, 132), /nights or more/);
   await w.as('authenticated', ana, 'delete from invites where key = $1', [key]); await w.db.query('delete from bookings');
   assert.equal(+(await ask(w, 100, 107, key)).total, priced(100, 107));
   await assert.rejects(send(100, 107, 0)); await assert.rejects(send(null, null, 900)); await assert.rejects(send(100, 107, 900, ana, 'owner')); await assert.rejects(send(100, 107, 900, ben), /row-level security/);

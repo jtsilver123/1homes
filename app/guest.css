@@ -340,8 +340,8 @@ figcaption a { text-underline-offset: 3px; text-decoration-color: #9a9184; }
 .g-kept { display: inline-block; background: color-mix(in srgb, var(--sea) 14%, #fff); border-radius: 999px; padding: 10px 22px; margin-bottom: 22px; }
 .g-adv dl { margin-top: 48px; }
 #start .onward { margin: 0; padding: 18px 22px; border-radius: var(--r); font-size: 19px; }
-.g-m, .g-on { display: none !important; }
-@media (max-width: 860px) { .g-on.g-on { display: flex !important; width: 100%; margin-top: 16px; } #book form { scroll-margin-top: 84px; } }
+.g-m, .g-continue { display: none !important; }
+@media (max-width: 860px) { .g-continue.g-continue { display: flex !important; width: 100%; margin-top: 16px; } #book .sum { scroll-margin-top: 84px; } }
 @media (max-width: 700px) { .g-m.g-m { display: block !important; } .g-l { display: none; } }
 .g-cal .calfoot .err { margin: 0; }
 
@@ -352,3 +352,8 @@ figcaption a { text-underline-offset: 3px; text-decoration-color: #9a9184; }
 .g-shared .frame > * { width: 100%; height: 100%; object-fit: cover; }
 .g-shared figcaption { display: flex; flex-wrap: wrap; gap: 2px 14px; padding-top: 14px; } .g-shared figcaption b { font-weight: 500; } .g-shared figcaption span { color: var(--mute); }
 @media (max-width: 700px) { .g-shared { grid-template-columns: 1fr; } .g-shared figure { grid-column: 1 / -1; } .g-shared figure:first-child .frame { aspect-ratio: 4 / 3.4; } }
+
+/* What the calendar is asking for, above the days so it is always in view. */
+.g-say { min-height: 3em; margin: 0 0 8px; } .g-check { padding-top: 6px; } .g-check b { font-weight: 500; }
+.g-title:has(+ #book) { padding: clamp(104px, 9vw, 128px) max(5vw, 20px) 24px; }
+.top:not(.solid) :focus-visible { outline-color: #fff; }

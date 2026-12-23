@@ -44,6 +44,7 @@ begin
   update profile_members set first = case when p->>'kind' = 'couple' then trim(p->>'first') else '' end where person = auth.uid();
   insert into home_units (home, property, unit)
     select distinct on (u.home) u.home, coalesce(u.property, ''), trim(coalesce(u.unit, '')) from jsonb_to_recordset(coalesce(p->'units', '[]')) u(home uuid, property text, unit text) where u.home in (select homes_of(auth.uid()))
-    on conflict (home) do update set property = excluded.property, unit = excluded.unit;
+    -- We checked the unit when we approved them, so only we change it after that.
+    on conflict (home) do update set property = excluded.property, unit = excluded.unit where home_units.unit = '' or is_admin();
 end $$;
 revoke execute on function public.links_ok(jsonb) from public, anon, authenticated;

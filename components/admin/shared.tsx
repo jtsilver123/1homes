@@ -8,8 +8,8 @@ import { LOGOS } from '@/lib/site';
 import { store } from '@/lib/store';
 import type { Booking, Channel, Done, HomeRow, HomeStatus, Me, Owner, Payout, Settings, Status, Task } from '@/lib/types';
 
-export const LABEL: Record<Status, string> = { request: 'Request', hold: 'Paying now', confirmed: 'Confirmed', blocked: 'Blocked', declined: 'Declined', cancelled: 'Cancelled', expired: 'Expired', conflict: 'Double booked' };
-export const HOME_STATUS: Record<HomeStatus, string> = { draft: 'Draft', live: 'Live', paused: 'Paused' };
+export const LABEL: Record<Status, string> = { request: 'Request', hold: 'Paying now', confirmed: 'Confirmed', blocked: 'Closed', declined: 'Declined', cancelled: 'Cancelled', expired: 'Expired', conflict: 'Double booked' };
+export const HOME_STATUS: Record<HomeStatus, string> = { draft: 'Not live yet', live: 'Live', paused: 'Hidden' };
 const HUE: Record<string, string> = { Airbnb: '#d8405a', Vrbo: '#1f5fbf', 'Booking.com': '#12408f', 'Plum Guide': '#6b2f56', Houfy: '#2b7a6b', 'Furnished Finder': '#9a5b13', Google: '#3a7a3f', 'Marriott Homes & Villas': '#8c2f2a', Craigslist: '#5a3a8c', '1 Homes': '#55504a', Direct: '#1d1c1a' };
 
 export const active = (b: Booking) => b.status === 'confirmed' || b.status === 'blocked' || (b.status === 'hold' && !lapsed(b));

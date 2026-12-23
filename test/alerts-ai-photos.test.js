@@ -107,7 +107,7 @@ test('a calendar down for hours alerts once; a brief blip does not', async t => 
     t.mock.restoreAll();
     const w = world(t, { booking: { ...stay, alerted_at: 'x' }, other: u => u.includes('channels?import_url') ? Response.json([{ id: '1', home: HOME, name: 'Vrbo', import_url: 'https://bad', alerted_at: null, ...c }]) : new Response('gone', { status: 500 }) });
     await sync(post({ 'x-sync-key': 'cron' }));
-    return w.sent.filter(m => /not syncing/.test(m.subject)).length;
+    return w.sent.filter(m => /needs a look/.test(m.subject)).length;
   };
   const ago = h => new Date(Date.now() - h * 36e5).toISOString();
   assert.equal(await run({ last_sync: ago(1) }), 0);
@@ -133,7 +133,7 @@ test('AI help: owners only, and contact details and calendar links never leave',
   assert.equal((await assist(post(OWNER, JSON.stringify({ home: HOME, id: STAY, note: 'We have a crib' })))).status, 200);
   assert.match(body, /The owner wants it to say: We have a crib/);
   answer = () => Response.json({ type: 'error', error: { type: 'authentication_error', message: 'bad' } }, { status: 401 });
-  assert.match((await (await assist(post(OWNER, ask))).json()).error, /key was not accepted/);
+  assert.match((await (await assist(post(OWNER, ask))).json()).error, /not working right now/);
   assert.ok(w.calls.length);
 });
 

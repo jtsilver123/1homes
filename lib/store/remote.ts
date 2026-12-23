@@ -15,7 +15,7 @@ export const sb = () => client ??= import('@supabase/supabase-js').then(m => m.c
 type Answer = PromiseLike<{ data: unknown; error: { message: string; code?: string } | null }>;
 async function run<T>(f: (c: SupabaseClient) => Answer): Promise<T> {
   const { data, error } = await f(await sb());
-  if (error) throw new Error(error.code === '23P01' || /no_double_booking/.test(error.message) ? 'Those dates overlap another stay.' : error.code === '23505' ? 'That is already here.' : error.message);
+  if (error) throw new Error(error.code === '23P01' || /no_double_booking/.test(error.message) ? 'Some of those nights are already taken. Please choose other dates.' : error.code === '23505' ? 'That is already here.' : error.code === 'P0001' ? error.message : 'That did not save. Please try again, or write to us.');
   return data as T;
 }
 /** A write that touches no row was refused by the access rules. */

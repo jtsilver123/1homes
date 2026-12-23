@@ -74,6 +74,8 @@ language plpgsql security definer set search_path = public as $$
 declare h uuid := (select home from bookings where id = p_booking); had numeric; n numeric;
 begin
   perform 1 from homes where id = h for update; -- one payout at a time for each home
+  -- Credit set aside for a stay that then fell through goes back first.
+  delete from credits c using bookings b where c.home = h and c.booking = b.id and b.id <> p_booking and b.status <> 'confirmed' and not exists (select 1 from payouts where booking = b.id);
   select -amount into had from credits where booking = p_booking;
   n := least(greatest(p_fee, 0), coalesce(had, (select sum(amount) from credits where home = h and earned_at is not null), 0));
   if had is not null then

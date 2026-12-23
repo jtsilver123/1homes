@@ -56,11 +56,11 @@ export function Browse({ sites, all, place }: { sites: SiteData[]; all: SiteData
             <div className="frame"><Photo shot={h.photos[0]} alt="" /></div>
             <div className="g-words"><p className="where">{h.area}</p><h3>{h.name}</h3>{h.tagline && <p>{h.tagline}</p>}
               <p className="g-line">{factsOf(s.settings).map(f => f.join(' ')).join(', ')}</p>
-              <p className="g-line" key={query}>{!q ? `From ${usd(fromRate(s.settings))} a night` : q.error !== undefined ? q.error : `${usd(q.total)} for ${q.nights} ${q.nights > 1 ? 'nights' : 'night'}${s.settings.taxRate ? '' : ', before tax'}`}</p>
-              <span className="go">View the home</span></div>
+              <p className="g-line" key={query}>{!q ? `From ${usd(fromRate(s.settings))} a night${s.settings.cleaningFee > 0 ? ', plus cleaning' : ''}` : q.error !== undefined ? q.error : `${usd(q.total)} for ${q.nights} ${q.nights > 1 ? 'nights' : 'night'}${s.settings.taxRate ? '' : ', taxes not included'}`}</p>
+              <span className="go">See the home</span></div>
           </Link></article>;
         })}
-        {!shown.length && <div className="none"><h3>No home is free for that stay</h3><p>Try other dates or fewer guests.</p><button className="ghost" onClick={clear}>Show every home</button></div>}
+        {!shown.length && <div className="none"><h3>No homes are free for those dates</h3><p>Try other dates or fewer guests.</p><button className="ghost" onClick={clear}>Show all homes</button></div>}
       </div></section>
   </Page>;
 }

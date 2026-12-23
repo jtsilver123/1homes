@@ -7,8 +7,9 @@ import { today } from '@/lib/pricing';
 import { homeOf, slugOf } from '@/lib/site';
 import { store } from '@/lib/store';
 import type { HomeRow, Me, Owner } from '@/lib/types';
-import { steps } from './Ready';
-import { Empty, HOME_STATUS, Pill, clashesOf, dates, dueCount, payState, pickHome, requestsOf, sourceOf, sum, type Data, type Tab, type ViewProps } from './shared';
+import { missing, steps } from './Ready';
+import { PROPERTIES } from '@/lib/properties';
+import { Empty, HOME_STATUS, Pill, clashesOf, dates, dueCount, payState, pickHome, saveData, requestsOf, sourceOf, sum, type Data, type Tab, type ViewProps } from './shared';
 
 type Props = Data & { me: Me; homes: HomeRow[]; owners: Owner[]; act: ViewProps['act']; open(id: string, tab?: Tab): Promise<void>; /** Reports in the owners' community. */ reports: number; monitor(): void; answered: ViewProps['answered'] };
 const s = (n: number, w: string) => `${n} ${w}${n === 1 ? '' : 's'}`;
@@ -20,19 +21,20 @@ export function Homes({ homes, owners, act, open, reports, monitor, answered, ..
     const d = pickHome(all, h.id), sold = d.bookings.filter(b => b.status === 'confirmed');
     const paid = d.bookings.filter(b => b.card_paid > 0).map(b => ({ b, state: payState(b, h, d.payouts) }));
     return { h, d, name: homeOf(h.data).name, next: sold.find(b => b.checkin >= now), inside: sold.find(b => b.checkin < now && b.checkout > now), requests: requestsOf(d.bookings), clashes: clashesOf(d.bookings), due: dueCount(d),
-      pay: paid.filter(x => x.state === 'ready').map(x => x.b), bank: paid.filter(x => x.state === 'bank').map(x => x.b), broken: d.channels.filter(c => c.live && c.last_error), left: steps(h, d.channels, owners).filter(x => !x.done).length };
+      pay: paid.filter(x => x.state === 'ready').map(x => x.b), bank: paid.filter(x => x.state === 'bank').map(x => x.b), back: d.bookings.filter(b => b.card_paid > 0 && (b.status === 'cancelled' || b.status === 'declined') && b.checkout >= now), broken: d.channels.filter(c => c.live && c.last_error), left: steps(h, d.channels, owners).filter(x => !x.done).length, stops: missing(h, d.channels, owners).length };
   });
   const todo: { key: string; home: HomeRow; name: string; kind: string; label: string; text: string; tab: Tab }[] = rows.flatMap(({ h, d, name, ...r }) => {
     const item = (key: string, kind: string, label: string, text: string, tab: Tab) => ({ key: h.id + key, home: h, name, kind, label, text, tab });
     return [
       ...r.clashes.map(b => item(b.id, 'bad', 'Double booked', `${b.name || 'Guest'} from ${sourceOf(b, d.channels)}, ${dates(b)}`, 'Bookings')),
+      ...r.back.map(b => item(b.id, 'bad', 'Refund', `${b.name || 'A guest'} paid ${usd(b.card_paid)} and the stay was cancelled`, 'Payouts')),
       ...r.requests.map(b => item(b.id, 'warm', 'Request', `${b.name}, ${dates(b)}, ${usd(b.total)}`, 'Bookings')),
       ...r.broken.map(c => item(c.id, 'bad', 'Calendar problem', `${c.name} could not be read`, 'Channels')),
       ...r.pay.length ? [item('pay', 'good', 'Pay owner', `${s(r.pay.length, 'stay')} ready to pay out`, 'Payouts')] : [],
       ...r.bank.length ? [item('bank', 'warm', 'Bank needed', `Guests paid ${usd(sum(r.bank, b => b.card_paid))} here and the owner’s bank is not connected`, 'Payouts')] : [],
       ...r.due ? [item('due', '', 'Checklist', `${s(r.due, 'job')} due now`, 'Checklist')] : [],
     ];
-  }).concat(rows.filter(r => r.h.status === 'draft').map(r => ({ key: r.h.id + 'draft', home: r.h, name: r.name, kind: '', label: 'Draft', text: r.left ? `${s(r.left, 'step')} left before guests can see it` : 'Ready to go live', tab: 'Setup' as Tab }))).sort((a, b) => +(b.kind === 'bad') - +(a.kind === 'bad'));
+  }).concat(rows.filter(r => r.h.status === 'draft').map(r => ({ key: r.h.id + 'draft', home: r.h, name: r.name, kind: '', label: 'Draft', text: r.stops ? `${s(r.stops, 'thing')} needed before guests can see it` : 'Ready to go live', tab: 'Setup' as Tab }))).sort((a, b) => +(b.kind === 'bad') - +(a.kind === 'bad'));
   const year = now.slice(0, 4), got = sum(all.payouts.filter(p => p.created_at.startsWith(year)), p => Number(p.our_fee)), done = new Set(all.payouts.map(p => p.booking)), coming = sum(all.bookings.filter(b => b.status === 'confirmed' && b.card_paid > 0 && !done.has(b.id)), ourFee), stays = all.bookings.filter(b => b.status === 'confirmed' && b.checkin.startsWith(year)), total = sum(stays, b => b.total), direct = sum(stays.filter(b => !b.channel), b => b.total);
   return <>
     <h2>Needs attention</h2>
@@ -43,9 +45,8 @@ export function Homes({ homes, owners, act, open, reports, monitor, answered, ..
     <div className="st">
       <div><b>{usd(total)}</b>booked across all homes</div>
       <div><b>{usd(got)}</b>our fees collected</div>
-      <div><b>{usd(coming)}</b>our fees to come, from stays paid here</div>
-      <div><b>{stays.length}</b>{stays.length === 1 ? 'stay' : 'stays'} this year</div>
-      <div><b>{total ? Math.round(direct / total * 100) : 0}%</b>of that booked direct</div>
+      <div><b>{usd(coming)}</b>our fees to come, before any credit</div>
+      <div><b>{stays.length}</b>{stays.length === 1 ? 'stay' : 'stays'} this year{total > 0 && `, ${Math.round(direct / total * 100)}% of it booked direct`}</div>
     </div>
     <p className="small">By arrival date. Platform stays count once their price is added.{sum(stays.filter(b => b.channel), ourFee) > 0 && ` Our fee on platform stays comes to ${usd(sum(stays.filter(b => b.channel), ourFee))}. It is not collected here, since platforms pay owners themselves.`}</p>
     <div className="mh"><h2>All homes</h2><span className="small">{s(homes.length, 'home')}, {homes.filter(h => h.status === 'live').length} live</span></div>
@@ -65,16 +66,16 @@ export function Homes({ homes, owners, act, open, reports, monitor, answered, ..
 }
 
 export function AddHome({ act, open, start = false, label = 'Add a home' }: Pick<Props, 'act' | 'open'> & { start?: boolean; label?: string }) {
-  const [show, setShow] = useState(start), [name, setName] = useState(''), [slug, setSlug] = useState<string>(), [busy, setBusy] = useState(false);
+  const [show, setShow] = useState(start), [name, setName] = useState(''), [slug, setSlug] = useState<string>(), [property, setProperty] = useState(''), [busy, setBusy] = useState(false);
   const save = async (e: FormEvent) => {
     e.preventDefault(); setBusy(true); let id = '';
-    if (await act(async () => { id = await store.addHome(name.trim(), slug ?? slugOf(name)); }, 'Home added. It stays private until you set it live.')) await open(id);
+    if (await act(async () => { id = await store.addHome(name.trim(), slug ?? slugOf(name)); await saveData(id, d => ({ ...d, home: { ...d.home, property: PROPERTIES.find(p => p.id === property)?.id } })); }, 'Home added. It stays private until you set it live.')) await open(id);
     setBusy(false);
   };
   if (!show) return <button className="ghost" style={{ marginTop: 6 }} onClick={() => setShow(true)}>{label}</button>;
   return <form className="card" onSubmit={save}><h3>{label}</h3>
     <p className="small" style={{ margin: '4px 0 14px' }}>It starts as a private draft with the usual channels and checklist.</p>
-    <div className="f"><label>Name<input required maxLength={60} pattern=".*\S.*" autoFocus={!start} value={name} onChange={e => setName(e.target.value)} /></label><SlugField value={slug ?? slugOf(name)} set={setSlug} /></div>
+    <div className="f"><label>Name<input required maxLength={60} pattern=".*\S.*" autoFocus={!start} value={name} onChange={e => setName(e.target.value)} /></label><label>Which property is it in?<select required value={property} onChange={e => setProperty(e.target.value)}><option value="">Choose one</option>{PROPERTIES.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}</select></label><SlugField value={slug ?? slugOf(name)} set={setSlug} /></div>
     <div className="acts" style={{ marginTop: 14 }}><button disabled={busy}>{busy ? 'Adding…' : 'Add home'}</button>{!start && <button type="button" className="ghost" onClick={() => setShow(false)}>Cancel</button>}</div>
   </form>;
 }

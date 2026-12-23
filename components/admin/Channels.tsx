@@ -13,7 +13,7 @@ export function Channels({ home, mine, channels, settings, act, say }: ViewProps
     let r: Awaited<ReturnType<typeof store.sync>> = [];
     if (await act(async () => { r = await store.sync(home.id); })) {
       const bad = r.filter(x => !x.ok);
-      say(!r.length ? 'Add a calendar link first.' : bad.length ? `Could not read ${bad.map(x => x.name).join(', ')}.` : 'All calendars are up to date.', bad.length > 0);
+      say(!r.length ? 'No booking site is connected yet. Open one below and follow the steps.' : bad.length ? `We could not read ${bad.map(x => x.name).join(', ')}. Check the calendar link you saved for it below.` : 'Done. Everything is up to date.', bad.length > 0);
     }
     setBusy(false);
   };
@@ -22,10 +22,10 @@ export function Channels({ home, mine, channels, settings, act, say }: ViewProps
     if (await act(() => store.addChannel(home.id, String(new FormData(f).get('name')).trim()), 'Added')) f.reset();
   };
   return <>
-    <div className="mh"><h2>Channels</h2><button onClick={sync} disabled={busy}>{busy ? 'Syncing…' : 'Sync now'}</button></div>
-    <p className="lead">A stay booked on any linked channel blocks the dates everywhere. Switch a channel off and its calendar link shows every date as taken, so nobody can book there. Channels pick up changes on their own schedule, often a few hours later.</p>
+    <div className="mh"><h2>Booking sites</h2><button onClick={sync} disabled={busy}>{busy ? 'Checking…' : 'Check for new bookings'}</button></div>
+    <p className="lead">Connect Airbnb, Vrbo and others here. A stay booked on one closes those dates on the rest. Other sites can take a few hours to catch up. If you turn a site off, it shows every date as taken.</p>
     {channels.map(c => <ChannelCard key={c.id} c={c} example={{ total: settings.baseRate * 5, our_pct: home.channel_pct }} keeps={keeps(mine)} act={act} say={say} />)}
-    <form className="card" onSubmit={addChannel}><h3>Add a channel</h3><div className="f" style={{ marginTop: 12 }}><label>Name<input name="name" maxLength={60} required placeholder="Booking.com" /></label></div><div className="acts" style={{ marginTop: 12 }}><button>Add</button></div></form>
+    <form className="card" onSubmit={addChannel}><h3>Add a booking site</h3><div className="f" style={{ marginTop: 12 }}><label>Name<input name="name" maxLength={60} required placeholder="Booking.com" /></label></div><div className="acts" style={{ marginTop: 12 }}><button>Add</button></div></form>
   </>;
 }
 
@@ -38,26 +38,28 @@ function ChannelCard({ c, example, keeps, act, say }: { c: Channel; example: { t
     if (c.kind === 'calendar') p.import_url = String(d.get('import_url')).trim().replace(/^webcal:/, 'https:');
     act(() => store.updateChannel(c.id, p), 'Saved');
   };
+  const put = (live: boolean) => () => store.updateChannel(c.id, { live, fee: c.fee, listing_url: c.listing_url });
+  const turn = (live: boolean) => act(put(live), c.kind === 'manual' ? 'Saved' : live ? c.import_url ? `${c.name} is on` : `${c.name} is on. Now connect its calendar below.` : `${c.name} is off. Its calendar will show every date as taken.`, put(c.live));
   const copy = async () => { try { await navigator.clipboard.writeText(link); say('Copied'); } catch { say('Copy was blocked. Select the text instead.', true); } };
   return <form className="card" onSubmit={save}>
-    <div className="hd"><h3><Badge name={c.name} /></h3><label className="sw"><input type="checkbox" name="live" key={String(c.live)} defaultChecked={c.live} onChange={e => e.currentTarget.form!.requestSubmit()} />{c.kind === 'manual' ? 'Using it' : 'Open for booking'}</label></div>
+    <div className="hd"><h3><Badge name={c.name} /></h3><label className="sw"><input type="checkbox" name="live" key={String(c.live)} defaultChecked={c.live} aria-label={c.kind === 'manual' ? `Using ${c.name}` : `${c.name}, open for booking`} onChange={e => turn(e.currentTarget.checked)} />{c.live ? 'On' : 'Off'}</label></div>
     {c.note && <p style={{ marginBottom: 12 }}>{c.note}</p>}
     <p>{c.fee == null ? `Add the fee to see what ${keeps === 'you keep' ? keeps : 'the ' + keeps}.` : `On a 5-night ${usd(stay.total)} stay, the platform takes ${usd(channelFee(stay))}${stay.our_pct ? `, our fee is ${usd(ourFee(stay))}` : ''} and ${keeps === 'you keep' ? keeps : 'the ' + keeps} ${usd(kept(stay))}.`}</p>
-    {c.kind === 'calendar' && <p className="small">{c.import_url ? 'Calendar connected' : 'Calendar not connected yet'}{c.live ? '' : '. Switched off, so it sees every date as taken'}</p>}
+    {c.kind === 'calendar' && <p className="small">{c.import_url ? 'Calendar connected' : 'Calendar not connected yet'}{c.live ? '' : '. Turned off, so it shows every date as taken'}</p>}
     <details open={!!(c.import_url || c.last_error)}><summary>{c.kind === 'calendar' ? 'Connect the calendar, fee and links' : 'Fee and link'}</summary>
       {c.kind === 'calendar' && <ol className="how">
         <li>{guide.start ?? `Create an owner account on ${c.name} and list the home.`} The Home page here has text you can paste.{guide.join && <> <a href={guide.join} target="_blank" rel="noopener">Start on {c.name}</a></>}</li>
-        <li>{guide.theirs} Paste it below as their calendar link, then save.</li>
-        <li>Copy your calendar link below. {guide.ours}</li>
-        <li>Switch on Open for booking above, then choose Sync now.</li>
+        <li>{guide.theirs} Paste it in “Calendar link from {c.name}” below, then press Save.</li>
+        <li>Press “Copy our link” below. {guide.ours}</li>
+        <li>Turn it on at the top of this card. Then press “Check for new bookings” at the top.</li>
         {guide.note && <li>{guide.note}</li>}
       </ol>}
       <div className="f"><label>Fee, %<input name="fee" type="number" min="0" max="100" step="0.01" defaultValue={c.fee ?? ''} placeholder="Add the fee" /></label><label>Listing link<input name="listing_url" type="url" defaultValue={c.listing_url} /></label></div>
       {c.kind === 'calendar' ? <>
-        <div className="f" style={{ marginTop: 14 }}><label>Their calendar link (iCal)<input name="import_url" type="url" defaultValue={c.import_url} placeholder="https://" /></label><label>Your calendar link, to paste there<input readOnly value={link} /></label></div>
-        <p className={c.last_error ? 'err' : 'small'} style={{ marginTop: 10 }}>{c.last_error ? 'Last sync failed: ' + c.last_error : c.last_sync ? 'Synced ' + new Date(c.last_sync).toLocaleString() : 'Not synced yet.'}</p>
+        <div className="f" style={{ marginTop: 14 }}><label>Calendar link from {c.name}<input name="import_url" type="url" defaultValue={c.import_url} placeholder="https://" /></label><label>Our calendar link, to paste into {c.name}<input readOnly value={link} /></label></div>
+        <p className={c.last_error ? 'err' : 'small'} style={{ marginTop: 10 }}>{c.last_error ? 'We could not read this calendar. ' + c.last_error : c.last_sync ? 'Last checked ' + new Date(c.last_sync).toLocaleString() : 'Not checked yet.'}</p>
       </> : <p className="small">No calendar link, so this switch is only your own record.</p>}
-      <div className="acts" style={{ marginTop: 12 }}><button>Save</button>{c.kind === 'calendar' && <button type="button" className="ghost" onClick={copy}>Copy your link</button>}{c.listing_url.startsWith('https://') && <a className="btn ghost" href={c.listing_url} target="_blank" rel="noopener">Open listing</a>}</div>
+      <div className="acts" style={{ marginTop: 12 }}><button>Save</button>{c.kind === 'calendar' && <button type="button" className="ghost" onClick={copy}>Copy our link</button>}{c.listing_url.startsWith('https://') && <a className="btn ghost" href={c.listing_url} target="_blank" rel="noopener">Open listing</a>}</div>
     </details>
   </form>;
 }

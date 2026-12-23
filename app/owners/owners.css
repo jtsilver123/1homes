@@ -38,6 +38,7 @@
 
 .o-two h2 { margin-bottom: 28px; } .o-two .in > div { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 20px; }
 .o-two a { display: grid; gap: 12px; align-content: start; padding: clamp(26px, 3.4vw, 48px); border-radius: calc(var(--r) + 6px); background: var(--stone); color: inherit; text-decoration: none; transition: transform .3s, box-shadow .3s; } .o-two a:hover { transform: translateY(-3px); box-shadow: 0 24px 50px -34px #22201c80; }
-.o-two h3 { font-size: clamp(25px, 2.7vw, 38px); font-weight: 400; } .o-two span { text-decoration: underline; text-underline-offset: 4px; margin-top: 8px; }
+.o-two h3 { font-size: clamp(25px, 2.7vw, 38px); font-weight: 400; } .o-two ul { list-style: none; padding: 0; margin: 10px 0 0; } .o-two li { padding: 14px 0; border-top: 1px solid #22201c26; } .o-two li b { display: block; font-weight: 500; font-size: 19px; }
+.o-two span { text-decoration: underline; text-underline-offset: 4px; margin-top: 8px; }
 .o-one + .o-one { padding-top: 0; } .o-week { display: grid; gap: 8px; } .o-week small { color: var(--mute); font-size: 14px; } .o-week b { font-weight: 500; font-size: 19px; } .o-week .o-big { font-size: clamp(26px, 2.6vw, 34px); margin-top: 6px; }
 @media (prefers-reduced-motion: reduce) { .o-two a { transition: none; } .o-two a:hover { transform: none; } }

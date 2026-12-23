@@ -43,15 +43,15 @@ function Dates({ club, act, go, homes, mine, say }: ViewProps & { homes: HomeRow
   };
   const block = async (h: HomeRow) => {
     if (!offer) return; setBusy(true);
-    try { await store.insert({ home: h.id, status: 'blocked', checkin: offer.arrive < now ? now : offer.arrive, checkout: offer.leave, guests: null, name: 'Owner stay', email: '', phone: '', notes: '', total: 0, paid: 0, channel: null, fee_pct: 0 }); setOffer({ ...offer, done: [...offer.done, h.id] }); say('Blocked. Guests cannot book those nights.'); }
-    catch (e) { say(`${errorText(e)} Nothing was blocked.`, true); }
+    try { await store.insert({ home: h.id, status: 'blocked', checkin: offer.arrive < now ? now : offer.arrive, checkout: offer.leave, guests: null, name: 'Owner stay', email: '', phone: '', notes: '', total: 0, paid: 0, channel: null, fee_pct: 0 }); setOffer({ ...offer, done: [...offer.done, h.id] }); say('Done. Guests cannot book those nights.'); }
+    catch (e) { say(`${errorText(e)} Nothing was closed.`, true); }
     setBusy(false);
   };
   return <section className="c-panel c-dates" aria-labelledby="my-dates"><h3 id="my-dates">Your dates</h3>
     {!club.profile ? <><p>Add your profile, then note when you will be here.</p><button className="ghost" onClick={() => go('My profile')}>Add my profile</button></> : <>
-      <p className="small"><Icon name="lock" />Private unless you share them. Dates also say when a home elsewhere is empty.</p>
+      <p className="small"><Icon name="lock" />Private unless you share them. If you do, people may also guess when your home elsewhere is empty.</p>
       {mine.map(v => <div className="c-stay" key={v.id}><p><b>{fmt(v.arrive)} to {fmt(v.leave)}</b><span className="small">{hereNow(v, now) ? 'Now' : until(v.arrive, now)}</span></p><Seen what={`your dates from ${fmt(v.arrive)}`} to={v.to ?? 'me'} options={TO} set={t => act(() => community.shareVisit(v.id, t), told(t))} /><Sure label="Remove" say={`Remove ${fmt(v.arrive)} to ${fmt(v.leave)}`} yes="Remove" go={() => act(() => community.removeVisit(v.id), 'Removed')} /></div>)}
-      {offer && <div className="c-offer"><p><b>Keep your home free too?</b> Your calendar has not changed. You can block {fmt(offer.arrive)} to {fmt(offer.leave)} so guests cannot book.</p><div className="acts">{own.map(h => offer.done.includes(h.id) ? <span className="c-done" key={h.id}><Icon name="tick" />{h.data.home?.name ?? 'Home'} blocked</span> : <button key={h.id} disabled={busy} onClick={() => block(h)}>Block {h.data.home?.name ?? 'this home'}</button>)}<button className="link" onClick={() => setOffer(undefined)}>{offer.done.length ? 'Close' : 'No thanks'}</button></div></div>}
+      {offer && <div className="c-offer"><p><b>Close your home to guests too?</b> They may still book {fmt(offer.arrive)} to {fmt(offer.leave)}.</p><div className="acts">{own.map(h => offer.done.includes(h.id) ? <span className="c-done" key={h.id}><Icon name="tick" />{h.data.home?.name ?? 'Home'} closed</span> : <button key={h.id} disabled={busy} onClick={() => block(h)}>Close {h.data.home?.name ?? 'this home'}</button>)}<button className="link" onClick={() => setOffer(undefined)}>{offer.done.length ? 'Close' : 'No thanks'}</button></div></div>}
       <form onSubmit={save}>
         <div className="c-pair"><label>Arriving<input type="date" required min={add(now, -90)} max={add(now, 700)} value={arrive} onChange={e => { setArrive(e.target.value); if (leave && leave <= e.target.value) setLeave(''); }} /></label><label>Leaving<input type="date" required min={arrive && arrive >= now ? add(arrive, 1) : now} max={add(now, 730)} value={leave} onChange={e => setLeave(e.target.value)} /></label></div>
         <Seen<Audience> what="these dates" to={to} options={TO} set={setTo} />{to !== 'me' && <p className="small">{told(to)}</p>}

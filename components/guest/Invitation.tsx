@@ -20,9 +20,10 @@ export function Invitation({ id }: { id: string }) {
     <Demo />
     <main className="invite"><div className="art"><Photo shot={i.home?.photo ? { id: 'cover', name: i.home.name, text: '', src: i.home.photo } : undefined} alt="" eager /></div>
       <div className="letter"><p className="where">{guest ? i.home?.name : 'By invitation'}</p>
-        <h1>{i.name}, {guest ? 'come and stay' : 'bring your home to Cabo’s owners’ circle'}</h1>
+        <h1>{i.name}, {guest ? 'come and stay' : 'join our community of owners in Cabo'}</h1>
         {i.note && <p className="said">{i.note}</p>}<p className="from">{i.sender}</p>
-        {dated && <p>{fmt(i.checkin!)} to {fmt(i.checkout!)} {i.held ? `is being kept for you until ${fmt(i.held)}.` : 'is suggested.'} {i.rate ? <>For these dates your rate is {usd(Number(i.rate))} a night.</> : 'You can choose other dates.'}</p>}
+        {dated && <p>{fmt(i.checkin!)} to {fmt(i.checkout!)} {i.held ? `is held for you until ${fmt(i.held)}.` : `are the dates ${i.sender} suggests.`} {i.rate ? <>For these dates your rate is {usd(Number(i.rate))} a night.</> : 'You can choose other dates.'}</p>}
+        {guest && i.checkin && !dated && <p>The dates suggested have passed. You can choose others.</p>}
         {!guest && <p>A small number of private homes, each chosen with care. One place for every booking, and a private community of owners. You can join the community without renting your home.</p>}
         <Link className="btn" href={guest ? `/homes/${i.slug}${dated ? `/book?in=${i.checkin}&out=${i.checkout}` : ''}` : '/join'}>{guest ? dated ? i.held ? 'See your dates' : 'See dates and prices' : 'See the home' : 'Accept the invitation'}</Link>
         <p className="small">{guest ? 'You book direct with the owners.' : 'We confirm each owner, and look at each home before guests see it.'}</p>

@@ -1,5 +1,5 @@
 import 'server-only';
-import { UUID, db, failed, reply, row, siteUrl } from './db.ts';
+import { UUID, db, failed, reply, row } from './db.ts';
 import { stayUrl, viaAdvisor, viaInvite } from './email.ts';
 import { stripe } from './stripe.ts';
 import { homeOf } from '../site.ts';
@@ -17,11 +17,10 @@ export async function handler(req: Request) {
     });
     await viaInvite(b.invite, { p_booking: stay.id });
     await viaAdvisor(b.advisor, stay.id);
-    const page = `${siteUrl()}/homes/${home!.slug}`;
     try {
-      const s = await stripe<{ url: string }>('checkout/sessions', {
+      const s = await stripe<{ id: string; url: string }>('checkout/sessions', {
         mode: 'payment', customer_email: stay.email, client_reference_id: stay.id,
-        success_url: stayUrl(stay.guest_key), cancel_url: `${page}/book`,
+        success_url: `${stayUrl(stay.guest_key)}?paid=1`, cancel_url: stayUrl(stay.guest_key), // where they can carry on, since these dates are now held for them
         expires_at: String(Math.floor(Date.now() / 1000) + 31 * 60),
         'payment_method_types[0]': 'card',
         'line_items[0][quantity]': '1',
@@ -30,10 +29,11 @@ export async function handler(req: Request) {
         'line_items[0][price_data][product_data][name]': `${homeOf(settings).name}, ${stay.checkin} to ${stay.checkout}`,
         'line_items[0][price_data][product_data][description]': `${stay.guests} guests. ${settings.cancellation}`,
       }, stay.id);
+      await db(`bookings?id=eq.${stay.id}`, 'PATCH', { open_session: s.id });
       return reply({ url: s.url });
     } catch (e) {
       await db(`bookings?id=eq.${stay.id}`, 'PATCH', { status: 'expired' });
       throw e;
     }
-  } catch (e) { return failed(e, 'Booking is temporarily offline. You have not been charged.'); }
+  } catch (e) { return failed(e, 'You cannot book online right now. You have not been charged. Please try again later.'); }
 }

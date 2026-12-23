@@ -56,14 +56,14 @@ export function RateHelp(p: ViewProps) {
     const set = (from: typeof S) => () => saveData(home.id, x => ({ ...x, baseRate: from.baseRate, seasons: from.seasons }));
     await act(set(a.settings), `${a.name} is now ${usd(a.to)} a night`, set(S));
   };
-  return <><h2>Worth a look</h2>
+  return <><h2>Suggested rates</h2>
     {list.map(a => <article className="card open" key={a.key}><div><h3>{a.name}{a.when && <span className="small"> {span(...a.when)}</span>}</h3><p>{a.why}</p></div>
       <div className="acts"><span className="was"><s>{usd(a.from)}</s> <b>{usd(a.to)}</b> a night</span><button onClick={() => use(a)}>Use {usd(a.to)}</button><button className="link" aria-label={`Keep ${usd(a.from)} for ${a.name}`} onClick={() => hush(a.key, add(now, 60))}>Keep {usd(a.from)}</button></div></article>)}
-    <p className="small">{hushed && !list.length ? 'Nothing to suggest right now. ' : ''}Worked out from this home’s own bookings, free dates and seasons. It cannot see what other homes charge, and the holiday amounts are only a starting point. Nothing changes unless you choose it.</p>
-    {sites.length > 0 && <><h2>Same money, wherever they book</h2><div className="card">
+    <p className="small">{hushed && !list.length ? 'Nothing to suggest right now. ' : ''}These come from this home’s own calendar. We do not know what other homes charge. Nothing changes unless you choose it.</p>
+    {sites.length > 0 && <><h2>What to charge on other sites</h2><div className="card">
       <div className="f"><label>Rate<select value={at} onChange={e => setAt(+e.target.value)}><option value={-1}>Standard, {usd(S.baseRate)}</option>{S.seasons.map((s, i) => <option key={i} value={i}>{s.name}, {usd(s.rate)}</option>)}</select></label></div>
       <p style={{ margin: '14px 0' }}>{usd(rate)} booked direct leaves {mine ? 'you' : 'the owner'} {usd(keep)} a night. To keep the same elsewhere, list the night at:</p>
       {sites.map(c => <div className="line" key={c.name}><span>{c.name} <span className="small">keeps {c.fee}%</span></span><b>{usd(c.rate)}</b></div>)}
-      <p className="small" style={{ marginTop: 12 }}>You change these on each site yourself. Uses the fees saved under Channels, before card charges and tax.</p></div></>}
+      <p className="small" style={{ marginTop: 12 }}>You change these yourself on each site. Card charges and tax are not included.</p></div></>}
   </>;
 }

@@ -16,7 +16,7 @@ function Day({ label, value, set }: { label: string; value: string; set(v: strin
 }
 
 /** The form starts again whenever saved rates change, so it always shows what guests see. */
-export const Rates = (p: ViewProps) => { const { home: _, ...rates } = p.settings; return <><RateHelp {...p} /><Form key={JSON.stringify(rates)} {...p} /></>; };
+export const Rates = (p: ViewProps) => { const { home: _, ...rates } = p.settings; return <>{p.home.status === 'live' && <RateHelp {...p} />}<Form key={JSON.stringify(rates)} {...p} /></>; };
 
 function Form({ me, home, settings: S, act }: ViewProps) {
   const nextId = useRef(S.seasons.length);
@@ -32,18 +32,18 @@ function Form({ me, home, settings: S, act }: ViewProps) {
       minNights: num('minNights'), maxGuests: num('maxGuests'), maxAdvanceDays: num('maxAdvanceDays'),
       seasons: seasons.map(({ s }) => ({ ...s, name: s.name.trim() })),
       cancellation: text('cancellation'), contactEmail: text('contactEmail'), sample: !d.has('real'), advisorPct: num('advisorPct'), ...me.team && { instantBook: d.has('instantBook'), payOnline: d.has('payOnline') },
-    })), home.status === 'live' ? 'Rates saved. The site shows them now.' : 'Rates saved');
+    })), !d.has('real') ? 'Rates saved. Guests cannot book until you switch on “These rates are real”.' : home.status === 'live' ? 'Rates saved. The site shows them now.' : 'Rates saved');
   };
   const num = (name: string, label: string, value: number, step = 1, min = 0) => <label>{label}<input name={name} type="number" min={min} step={step} defaultValue={value} required /></label>;
   // A closed season with something missing is opened, so the browser can point at it.
   return <form onSubmit={save} onInvalidCapture={e => { const d = (e.target as HTMLElement).closest('details'); if (d) d.open = true; }}>
     <h2>Rates</h2>
     <div className="card"><div className="f">
-      {num('baseRate', 'Standard night, $', S.baseRate)}{num('cleaningFee', 'Cleaning, $', S.cleaningFee)}{num('taxRate', 'Tax, %', +(S.taxRate * 100).toFixed(4), 0.01)}
-      {num('minNights', 'Minimum nights', S.minNights, 1, 1)}{num('maxGuests', 'Most guests', S.maxGuests, 1, 1)}{num('maxAdvanceDays', 'Bookable days ahead', S.maxAdvanceDays)}
+      {num('baseRate', 'Usual rate a night, $', S.baseRate)}{num('cleaningFee', 'Cleaning, $', S.cleaningFee)}{num('taxRate', 'Tax, %', +(S.taxRate * 100).toFixed(4), 0.01)}
+      {num('minNights', 'Minimum nights', S.minNights, 1, 1)}{num('maxGuests', 'Most guests', S.maxGuests, 1, 1)}{num('maxAdvanceDays', 'How many days ahead guests can book', S.maxAdvanceDays)}
     </div></div>
     <h2>Seasons</h2>
-    <div className="card">{!seasons.length && <p>The standard night applies all year. Add a season for the weeks that are worth more.</p>}
+    <div className="card">{!seasons.length && <p>Your usual rate applies all year. Add a season to charge a different rate for some weeks.</p>}
       {seasons.map(({ id, s, fresh }, i) => { const over = seasons.slice(0, i).filter(x => meet(x.s, s)).map(x => x.s.name || 'the one above'); return <details className="season" key={id} open={fresh}>
         <summary><b>{s.name || 'New season'}</b><span>{said(s.from)} to {said(s.to)}</span><span>{usd(s.rate)} a night</span>{over.length > 0 && <span className="small">Overlaps {over.join(' and ')}, which comes first on shared days.</span>}</summary>
         <div className="f"><label>Name<input required maxLength={40} pattern=".*\S.*" value={s.name} onChange={e => put(id, { name: e.target.value })} /></label><Day label="From" value={s.from} set={from => put(id, { from })} /><Day label="To" value={s.to} set={to => put(id, { to })} />
@@ -56,11 +56,11 @@ function Form({ me, home, settings: S, act }: ViewProps) {
     <div className="card f" style={{ gridTemplateColumns: '1fr' }}>
       <label>Cancellation terms<textarea name="cancellation" rows={2} maxLength={300} defaultValue={S.cancellation} /></label>
       <label>Contact email shown to guests<input name="contactEmail" type="email" defaultValue={S.contactEmail} /></label>
-      <label className="sw"><input type="checkbox" name="real" defaultChecked={!S.sample} />These rates and terms are real, not samples</label>
       {num('advisorPct', 'Travel advisor commission, % of the nights (0 for none)', S.advisorPct ?? 0, 0.5)}
       {me.team && <label className="sw"><input type="checkbox" name="payOnline" defaultChecked={!!S.payOnline} />Guests can pay by card on their own page once approved (needs Stripe)</label>}
       {me.team ? <label className="sw"><input type="checkbox" name="instantBook" defaultChecked={S.instantBook} />Take payment online without approval (needs Stripe)</label>
         : <p className="small">{S.instantBook ? 'Guests pay online when they book, without waiting for approval.' : 'Guests ask first, and you approve each stay.'} Ask a Superadmin to change this.</p>}
+      <label className="sw"><input type="checkbox" name="real" defaultChecked={!S.sample} />These rates are real, and guests can book at them</label>
     </div>
     <div className="savebar on"><button>Save rates</button></div>
   </form>;

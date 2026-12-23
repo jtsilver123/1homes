@@ -26,10 +26,10 @@ declare
 begin
   select data into s from homes where id = p_home;
   if s is null then raise exception 'That home was not found.'; end if;
-  if p_in is null or p_out is null or n < 1 then raise exception 'Departure must be after arrival.'; end if;
-  if p_in < today then raise exception 'Arrival is in the past.'; end if;
-  if p_out - today > (s->>'maxAdvanceDays')::int then raise exception 'Those dates are too far ahead to book online.'; end if;
-  if p_guests is null or p_guests < 1 or p_guests > (s->>'maxGuests')::int then raise exception 'The home sleeps up to %.', s->>'maxGuests'; end if;
+  if p_in is null or p_out is null or n < 1 then raise exception 'Choose a day to leave that is after you arrive.'; end if;
+  if p_in < today then raise exception 'That day has passed. Choose a later day to arrive.'; end if;
+  if p_out - today > (s->>'maxAdvanceDays')::int then raise exception 'Those dates are too far ahead to book yet. Please choose earlier dates.'; end if;
+  if p_guests is null or p_guests < 1 or p_guests > (s->>'maxGuests')::int then raise exception 'This home has room for up to % guests.', s->>'maxGuests'; end if;
   min_n := (s->>'minNights')::int;
   for i in 0 .. n - 1 loop
     d := p_in + i; m := to_char(d, 'MM-DD');
@@ -40,7 +40,7 @@ begin
     room := room + coalesce(p_rate, (se->>'rate')::numeric, (s->>'baseRate')::numeric);
     min_n := greatest(min_n, coalesce((se->>'minNights')::int, 0));
   end loop;
-  if n < min_n and not p_set then raise exception 'These dates have a %-night minimum.', min_n; end if;
+  if n < min_n and not p_set then raise exception 'For these dates, please stay % nights or more.', min_n; end if;
   return round((room + (s->>'cleaningFee')::numeric) * (1 + (s->>'taxRate')::numeric), 2);
 end $$;
 
@@ -100,7 +100,7 @@ begin
   if coalesce(p_email,'') !~ '^[^@\s]+@[^@\s]+\.[^@\s]+$' or length(p_email) > 200 then raise exception 'Please add a valid email.'; end if;
   if length(coalesce(p_phone,'')) > 40 or length(coalesce(p_message,'')) > 2000 then raise exception 'That message is too long.'; end if;
   update bookings set status = 'expired' where status = 'hold' and hold_until < now();
-  if exists (select 1 from bookings where home = p_home and status in ('hold','confirmed','blocked') and stay && daterange(p_in, p_out) and not (held and invite is not distinct from p_invite)) then
+  if exists (select 1 from bookings where home = p_home and (status in ('hold','confirmed','blocked') or (status = 'conflict' and channel is not null)) and stay && daterange(p_in, p_out) and not (held and invite is not distinct from p_invite)) then
     raise exception 'Those dates were just taken. Please choose others.';
   end if;
   if p_status = 'hold' then update bookings set status = 'expired' where home = p_home and held and status = 'hold' and invite = p_invite; end if;
@@ -117,6 +117,9 @@ returns jsonb
 language plpgsql security definer set search_path = public as $$
 declare b bookings;
 begin
+  -- A dropped connection makes people press twice. That is one request, not two.
+  select * into b from bookings where home = p_home and status = 'request' and email = lower(trim(p_email)) and name = trim(p_name) and checkin = p_in and checkout = p_out and guests = p_guests and invite is not distinct from p_invite and created_at > now() - interval '10 minutes' limit 1;
+  if b.id is not null then return jsonb_build_object('id', b.id, 'total', b.total, 'key', b.guest_key, 'again', true); end if;
   if (select count(*) from bookings where home = p_home and status = 'request' and created_at > now() - interval '1 day') >= 60
      or (select count(*) from bookings where status = 'request' and email = lower(trim(p_email)) and created_at > now() - interval '1 day') >= 5 then
     raise exception 'Too many requests today. Please try again tomorrow.';
@@ -135,11 +138,13 @@ begin
   from homes h where b.id = p_booking and h.id = b.home and b.channel is null;
 end $$;
 
-create or replace function public.open_invite(p_key uuid) returns jsonb
+-- `p_look` is the sender checking their own page, which does not count as opened.
+drop function public.open_invite(uuid);
+create function public.open_invite(p_key uuid, p_look boolean default false) returns jsonb
 language plpgsql security definer set search_path = public as $$
 declare i invites; h homes;
 begin
-  update invites set opened_at = coalesce(opened_at, now()) where key = p_key and created_at > now() - interval '180 days' returning * into i;
+  update invites set opened_at = case when p_look then opened_at else coalesce(opened_at, now()) end where key = p_key and created_at > now() - interval '180 days' returning * into i;
   if i.key is null then return null; end if;
   select * into h from homes where id = i.home;
   if i.kind = 'guest' and h.status <> 'live' then return null; end if;
@@ -158,11 +163,11 @@ begin
   if b.id is null then return null; end if;
   select * into h from homes where id = b.home; sure := b.status = 'confirmed';
   ours := sure and b.channel is null and b.advisor = '{}' and h.status = 'live' and d >= b.checkin;
-  return jsonb_build_object('status', b.status, 'checkin', b.checkin, 'checkout', b.checkout, 'guests', b.guests, 'today', d,
+  return jsonb_build_object('status', case when b.status = 'hold' and b.hold_until < now() then 'expired' else b.status end, 'checkin', b.checkin, 'checkout', b.checkout, 'guests', b.guests, 'today', d,
     'name', case when sure and b.uid is null and b.advisor = '{}' then split_part(trim(b.name), ' ', 1) else '' end,
     'direct', b.channel is null, 'total', case when b.channel is null and b.gift = '{}' then b.total end, 'paid', case when b.channel is null and b.gift = '{}' then b.paid end, 'gift', nullif(b.gift, '{}'),
     'taxed', coalesce((h.data->>'taxRate')::numeric, 0) > 0, 'withdrawn', b.withdrawn,
-    'payable', sure and b.channel is null and b.card_paid = 0 and b.total > b.paid and b.checkout >= d and coalesce((h.data->>'payOnline')::boolean, false) and not coalesce((h.data->>'sample')::boolean, true),
+    'payable', (b.status = 'hold' and b.hold_until > now() and b.paid = 0) or sure and b.channel is null and b.card_paid = 0 and b.total > b.paid and b.checkout >= d and coalesce((h.data->>'payOnline')::boolean, false) and not coalesce((h.data->>'sample')::boolean, true),
     'trip', case when sure then b.trip else '{}'::jsonb end,
     'slug', case when h.status = 'live' then h.slug end, 'home', h.data->'home', 'email', h.data->>'contactEmail', 'cancellation', h.data->>'cancellation',
     'opens', b.checkin - 7,
@@ -194,13 +199,16 @@ end $$;
 -- As before, and a stay the owners already approved can be paid later. Safe to call twice for one payment.
 create or replace function public.confirm_payment(p_id uuid, p_session text, p_amount numeric) returns text
 language plpgsql security definer set search_path = public as $$
-declare st text; seen text;
+declare st text; had numeric;
 begin
-  select status, stripe_session into st, seen from bookings where id = p_id for update;
-  if st is null or seen = p_session then return st; end if;
+  select status, card_paid into st, had from bookings where id = p_id for update;
+  if st is null then return null; end if;
+  -- Each payment counts once, however often Stripe tells us about it.
+  insert into payments (session, booking, amount) values (p_session, p_id, p_amount) on conflict do nothing;
+  if not found then return st; end if;
   if st in ('confirmed','conflict') then
     update bookings set paid = paid + p_amount, card_paid = card_paid + p_amount, stripe_session = p_session where id = p_id;
-    return st;
+    return case when had > 0 then 'twice' else st end;
   end if;
   begin
     -- Paid after it was cancelled or declined: the owners must refund it, so it is not confirmed behind their backs.
@@ -216,9 +224,12 @@ end $$;
 -- Paying online, before or after approval, stays ours to switch on.
 create or replace function public.guard_home() returns trigger language plpgsql security definer set search_path = public as $$
 begin
-  if is_us() then return new; end if;
-  if (new.id, new.slug, new.status, new.direct_pct, new.channel_pct, new.stripe_account, new.payouts_on, new.data->'instantBook', new.data->'payOnline')
-     is distinct from (old.id, old.slug, old.status, old.direct_pct, old.channel_pct, old.stripe_account, old.payouts_on, old.data->'instantBook', old.data->'payOnline') then
+  if is_us() or current_setting('app.new_main', true) = 'on' then return new; end if;
+  if jsonb_typeof(new.data->'seasons') is distinct from 'array' or jsonb_typeof(new.data->'baseRate') is distinct from 'number' or (new.data->>'baseRate')::numeric <= 0 then
+    raise exception 'Please add a rate of $1 or more.';
+  end if;
+  if (new.created_at, new.id, new.slug, new.status, new.direct_pct, new.channel_pct, new.stripe_account, new.payouts_on, new.data->'instantBook', new.data->'payOnline')
+     is distinct from (old.created_at, old.id, old.slug, old.status, old.direct_pct, old.channel_pct, old.stripe_account, old.payouts_on, old.data->'instantBook', old.data->'payOnline') then
     raise exception 'Only a Superadmin can change that.';
   end if;
   return new;

@@ -31,7 +31,7 @@ function StayOrRent() {
 
 const Slip = ({ children, note }: { children: ReactNode; note?: string }) => <div className="o-slip"><small>Example</small><div>{children}</div>{note && <p className="small">{note}</p>}</div>;
 const TOOLS: [string, string, ReactNode][] = [
-  ['Know what to charge', 'Suggestions for the seasons and holidays, each with its reason, worked out from your own calendar. You choose; no price ever changes by itself. It also shows what to list on Airbnb or Vrbo to keep the same amount you would direct.',
+  ['Know what to charge', 'Suggestions for the seasons and holidays, each with its reason, worked out from your own calendar. You choose. No price changes by itself. It also shows what to charge on Airbnb or Vrbo so you keep the same amount.',
     <Slip key="1"><b>Thanksgiving week</b><p>No rate of its own yet.</p><p className="o-big"><s>{usd(1450)}</s> {usd(1750)}</p><span className="o-chip">Use {usd(1750)}</span></Slip>],
   ['Never miss an open week', 'We point out free dates while there is still time to do something: invite someone you know, look at the rate, or go yourselves.',
     <Slip key="2"><b>February 8 to 14 is open</b><p>And it’s whale season.</p><span className="o-chip">Invite or gift</span><span className="o-chip o-plain">Go ourselves</span></Slip>],
@@ -47,6 +47,23 @@ const TOOLS: [string, string, ReactNode][] = [
     <Slip key="8"><b>Welcome, Ana</b><p>4 days to go. Your guide is ready.</p></Slip>],
   ['Nothing forgotten', 'Every stay, wherever it was booked, gets the same checklist, from cleaning to a welcome. Open the app and the first page tells you who is there, what is waiting and what comes next.',
     <Slip key="6"><p className="o-tick">Cleaner booked</p><p className="o-tick">Welcome note sent</p><p className="o-tick o-next">Fridge stocked</p></Slip>],
+];
+/** The two halves of what an owner gets, with the best of each. */
+const PARTS: { to: string; name: string; say: string; more: string; list: [string, string][] }[] = [
+  { to: '#renting', name: 'Your home', say: 'Use it, rent it, or both. We help you do each at the right time.', more: 'See how it works', list: [
+    ['Use it or rent it?', 'See which weeks are best for you, and which are best to rent.'],
+    ['Know what to charge', 'Price ideas for busy and quiet weeks. You decide.'],
+    ['One calendar', 'Direct, Airbnb and Vrbo stays, all together.'],
+    ['Give a stay as a gift', 'Send friends or family a page with nothing to pay.'],
+    ['Money to your bank', 'See what each stay paid, and what you keep.'],
+  ] },
+  { to: '#community', name: 'Your community', say: 'Meet the people who own here too. Guests never see it.', more: 'See the community', list: [
+    ['See who is in Cabo', 'Know which friends are here when you are.'],
+    ['Plan something together', 'A dinner, a boat day, a morning walk.'],
+    ['Find your neighbors', 'Make friends with owners in your building.'],
+    ['Ask someone who knows', 'Who to call for a chef, or to fix the terrace.'],
+    ['Stay as private as you like', 'You choose who sees your profile and your dates.'],
+  ] },
 ];
 const CLUB: [string, string][] = [
   ['Know your neighbors', 'A profile for one person or a couple. Owners who know your unit can find you, if you allow it.'],
@@ -87,13 +104,13 @@ export function Owners({ sites }: { sites?: SiteData[] | null }) {
     <Demo /><Header clear={shots.length > 0} links={[['/', 'Book a stay'], ['#renting', 'Your home'], ['#community', 'Community']]} signin />
     <main className="owners">
       <section className={`o-hero ${shots.length ? '' : 'o-bare'}`}><div className="o-art"><Photo shot={shot(/terrace/i, 0)} alt="" eager /></div><div className="o-say"><p className="where">For owners at {PROPERTIES.map(p => p.name).join(' and ')}</p><h1>Your home and your community, in one place</h1>
-        <p>Decide when to stay and when to rent, take bookings here and on other sites, and get to know the people who own here too.</p><div className="o-acts"><Link className="btn" href="/join">Ask to join</Link><a className="btn ghost" href="#renting">See what is inside</a></div></div></section>
+        <p>Know when to use your home and when to rent it. Rent it here, on Airbnb, on Vrbo, or all three. And get to know the other owners.</p><div className="o-acts"><Link className="btn" href="/join">Ask to join</Link><a className="btn ghost" href="#renting">See how it works</a></div></div></section>
 
-      <section className="band o-two"><div className="in"><h2>What you get</h2><div><a href="#renting"><h3>Your home</h3><p>Know when to use it and when to rent it. Every booking, wherever it comes from, is looked after here.</p><span>See how it works</span></a><a href="#community"><h3>Your community</h3><p>A private circle of owners. Make friends, plan a dinner, and see who is in town.</p><span>See the community</span></a></div></div></section>
+      <section className="band o-two"><div className="in"><h2>What you get</h2><div>{PARTS.map(p => <a key={p.to} href={p.to}><h3>{p.name}</h3><p>{p.say}</p><ul>{p.list.map(([t, d]) => <li key={t}><b>{t}</b>{d}</li>)}</ul><span>{p.more}</span></a>)}</div></div></section>
 
       <section className="band o-one" id="renting"><div className="in"><div><h2>Stay, or rent?</h2><p className="g-lead">Go when it is quiet and rent when it is busy. Pick any dates and see what guests would bring you, with a quieter week nearby if there is one. Then hold the dates for yourself, or leave them open.</p></div><StayOrRent /></div></section>
 
-      <section className="band o-one"><div className="in"><div><h2>Rent it here, there or both</h2><p className="g-lead">Guests can book with you directly on this site. Already on Airbnb or Vrbo? Keep them, and look after those stays here too. A stay sold in one place closes those nights in the others, and we guide you through linking them.</p></div><OneCalendar /></div></section>
+      <section className="band o-one"><div className="in"><div><h2>Rent it here, there or both</h2><p className="g-lead">Guests can book with you directly on this site. Already on Airbnb or Vrbo? Keep them, and look after those stays here too. A stay booked in one place closes those nights in the others. We show you how to connect them, step by step.</p></div><OneCalendar /></div></section>
 
       <section className="band o-tools"><div className="in"><h2>Less to do, more to keep</h2>
         {TOOLS.map(([t, d, slip]) => <article key={t}><div><h3>{t}</h3><p>{d}</p></div>{slip}</article>)}
@@ -103,7 +120,7 @@ export function Owners({ sites }: { sites?: SiteData[] | null }) {
         <dl>{CLUB.map(([t, d]) => <div key={t}><dt>{t}</dt><dd>{d}</dd></div>)}</dl>
         <p>Never rent your home? You are just as welcome.</p><Link className="btn" href="/join?wants=community">Join the community only</Link></div></section>
 
-      <section className="band o-steps"><div className="in"><h2>By approval, one home at a time</h2><ol>{STEPS.map(([t, d]) => <li key={t}><h3>{t}</h3><p>{d}</p></li>)}</ol>
+      <section className="band o-steps"><div className="in"><h2>How to join</h2><ol>{STEPS.map(([t, d]) => <li key={t}><h3>{t}</h3><p>{d}</p></li>)}</ol>
         <div className="o-end"><p>Fees are agreed with you before anything goes live. There is nothing to pay to ask.</p><Link className="btn" href="/join">Ask to join</Link></div></div></section>
       <Ask />
     </main>

@@ -81,7 +81,7 @@ export function MyProfile({ club, act, say, team }: ViewProps) {
 
 const Preview = ({ card, note, visits, open }: { open: boolean; visits?: ViewProps['club']['visits']; card: Parameters<typeof MemberCard>[0]['card']; note: string }) => <aside className="c-preview" aria-label="Preview"><p className="c-eyebrow"><Icon name={open ? 'eye' : 'friends'} />What {open ? 'any owner' : 'a friend'} sees</p><MemberCard card={card} visits={visits} /><p className="small">{note}</p></aside>;
 
-const SuperadminsSee = () => <p className="c-open"><b>What Superadmins see</b><span>They run this place. They can see what is posted here and may remove it, keeping a copy for 90 days to explain why. They always see your name, your home and its unit. Your friends, trips you have not shared with every owner, and anything marked “Only me” are not shown to them. Nor is a private profile, unless you are friends.</span></p>;
+const SuperadminsSee = () => <p className="c-open"><b>What Superadmins see</b><span>We can read and remove what is posted here. If we remove something, we keep a copy for 90 days. We always see your name, home and unit number. We do not see your friends, trips you have not shared with every owner, or anything marked “Only me”. We see a private profile only if we are your friends.</span></p>;
 
 interface Part { p: ProfileInput; setP(f: (p: ProfileInput) => ProfileInput): void }
 

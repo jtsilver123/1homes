@@ -42,17 +42,17 @@ export function HomePage({ site, sites, page }: { site: SiteData; sites: SiteDat
     building: () => <><Title over={h.name}>Pools and building</Title>
       {view && <section className="g-shared" aria-label="What you can use">{shared.map((s, i) => <figure key={s.id}><div className="frame"><Photo shot={s} eager={!i} /></div><figcaption><b>{s.name}</b>{s.text && <span>{s.text}</span>}</figcaption></figure>)}</section>}
       <section className="place alone">
-        <div className="g-words"><h2>{h.placeTitle || h.area}</h2>{h.placeText && <p>{h.placeText}</p>}<dl><Rows rows={[['What you can use', may], ['The building', [place && `The home is at ${place.name}.`, h.building].filter(Boolean).join(' ')], ['Nearby', h.nearby], ['Getting here', h.gettingHere]]} /></dl>{may && <p className="small">Shared with others who live or stay there.</p>}</div></section>
+        <div className="g-words"><h2>{h.placeTitle || h.area}</h2>{h.placeText && <p>{h.placeText}</p>}<dl><Rows rows={[['What you can use', may], ['The building', [place && `The home is at ${place.name}.`, h.building].filter(Boolean).join(' ')], ['Nearby', h.nearby], ['Getting here', h.gettingHere]]} /></dl>{may && <p>You share these with others who live or stay there. Your own terrace and plunge pool are under Rooms.</p>}</div></section>
       <Next to={cabo} name="Cabo" /></>,
     book: () => <><Title over={h.name}>Dates and prices</Title><Booking />
-      <section className="band know"><div className="in"><h2>Before you book</h2><dl><Rows rows={[['Arrival and departure', h.arrival], ['House rules', h.rules], ['Booking direct', 'You book with the people who own the home, and they answer your questions.']]} />{S.contactEmail && <div><dt>Questions</dt><dd><a href={`mailto:${S.contactEmail}?subject=${encodeURIComponent(`A question about ${h.name}`)}`}>Write to the owners</a></dd></div>}</dl></div></section></>,
+      <section className="band know"><div className="in"><h2>Before you book</h2><dl><Rows rows={[['Check-in and check-out', h.arrival], ['House rules', h.rules]]} />{S.contactEmail && <div><dt>Questions</dt><dd><a href={`mailto:${S.contactEmail}?subject=${encodeURIComponent(`A question about ${h.name}`)}`}>Write to the owners</a></dd></div>}</dl></div></section></>,
   };
   return <SiteDataProvider site={site}>
     <Page place={place} sites={sites} mark={many ? undefined : h.name} clear={!page && !!cover?.src} links={linksFor(place, sites, site)} book={page === 'book' ? undefined : bookFor(place, sites, site)} foot={{ place: h.area, email: S.contactEmail }}>
       {page ? pages[page]() : <>
         <section className={`hero ${cover?.src ? '' : 'plain'}`}>
           <div className="art"><Photo shot={cover} alt={`${h.name}: ${cover?.name}`} eager /></div>
-          <div className="t"><div><p className="where">{h.area}</p><h1>{h.name}</h1></div><div>{h.tagline && <p>{h.tagline}</p>}<Link className="btn" href={to('book')}>Book your stay</Link><p className="direct">From {usd(fromRate(S))} a night, direct with the owners.</p></div></div>
+          <div className="t"><div><p className="where">{h.area}</p><h1>{h.name}</h1></div><div>{h.tagline && <p>{h.tagline}</p>}<Link className="btn" href={to('book')}>Book your stay</Link><p className="direct">From {usd(fromRate(S))} a night{S.cleaningFee > 0 && ', plus cleaning'}. Book direct with the owners.</p></div></div>
         </section>
         <section className="band intro"><div className="in">
           {h.headline && <h2>{h.headline}</h2>}{h.intro && <p>{h.intro}</p>}

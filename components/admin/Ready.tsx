@@ -3,13 +3,14 @@ import type { Channel, HomeRow, Owner } from '@/lib/types';
 import type { Tab, ViewProps } from './shared';
 
 /** What a home needs before guests can book it well. */
-export function steps(home: HomeRow, channels: Channel[], owners: Owner[]): { name: string; why: string; tab: Tab; done: boolean }[] {
+export function steps(home: HomeRow, channels: Channel[], owners: Owner[]): { name: string; why: string; tab: Tab; done: boolean; /** Guests cannot see the home without it. */ must?: boolean }[] {
   const h = homeOf(home.data);
   return [
-    { name: 'Describe the home', why: 'Headline, introduction, bedrooms and what is inside', tab: 'Home', done: !!(h.headline && h.intro && h.bedrooms && h.inside) },
-    { name: 'Add photos', why: 'Five or more, best one first', tab: 'Home', done: h.photos.length >= 5 },
-    { name: 'Set real rates', why: 'Then tick that they are real', tab: 'Rates', done: !home.data.sample },
-    { name: 'Connect a channel', why: 'So a stay sold on Airbnb or Vrbo blocks the dates here', tab: 'Channels', done: channels.some(c => c.live && c.import_url) },
+    { name: 'Describe the home', why: 'Which property it is in, an introduction and the bedrooms', tab: 'Home', must: true, done: !!(h.property && h.intro && h.bedrooms) },
+    { name: 'Add photos', why: 'Five or more, best one first', tab: 'Home', must: true, done: h.photos.length >= 5 },
+    { name: 'Set real rates', why: 'Then tick that they are real', tab: 'Rates', must: true, done: !home.data.sample },
+    { name: 'Add a contact email', why: 'So guests can write to you', tab: 'Rates', must: true, done: !!home.data.contactEmail },
+    { name: 'Connect a booking site', why: 'So a stay sold on Airbnb or Vrbo blocks the dates here', tab: 'Channels', done: channels.some(c => c.live && c.import_url) },
     { name: 'Add the owner', why: 'They sign in with that email', tab: 'People', done: owners.some(o => o.home === home.id) },
     { name: 'Connect the bank', why: 'To be paid for stays booked here', tab: 'Payouts', done: home.payouts_on },
     { name: 'Set our fee', why: 'It is 0% now, and each stay keeps the fee it was booked at', tab: 'Setup', done: +home.direct_pct > 0 },
@@ -17,13 +18,14 @@ export function steps(home: HomeRow, channels: Channel[], owners: Owner[]): { na
 }
 
 /** What stands between a home and guests: without these, it cannot go live. */
-export const missing = (home: HomeRow) => [homeOf(home.data).photos.length ? '' : 'photos', home.data.sample ? 'real rates' : ''].filter(Boolean);
+export const missing = (home: HomeRow, channels: Channel[], owners: Owner[]) => steps(home, channels, owners).filter(s => s.must && !s.done);
 
 export function Ready({ home, channels, owners, me, mine, go }: Pick<ViewProps, 'home' | 'channels' | 'owners' | 'me' | 'mine' | 'go'>) {
   const list = steps(home, channels, owners).filter(s => s.tab === 'Setup' ? me.team && !mine : (me.team && !mine) || s.tab !== 'People'), done = list.filter(s => s.done).length;
   if (done === list.length) return null;
   const left = list.length - done;
-  const body = <ul>{list.map(s => <li key={s.name} className={s.done ? 'ok' : ''}><button type="button" onClick={() => go(s.tab)}><i className="dot" aria-hidden="true" /><span><b>{s.name}</b>{!s.done && <span className="small">{s.why}</span>}</span><span className="small">{s.done ? 'Done' : `Open ${s.tab}`}</span></button></li>)}</ul>;
+  const part = (list: ReturnType<typeof steps>) => <ul>{list.map(s => <li key={s.name} className={s.done ? 'ok' : ''}><button type="button" onClick={() => go(s.tab)}><i className="dot" aria-hidden="true" /><span><b>{s.name}</b>{!s.done && <span className="small">{s.why}</span>}</span><span className="small">{s.done ? 'Done' : 'Open'}</span></button></li>)}</ul>;
+  const must = list.filter(s => s.must), body = home.status === 'live' ? part(list) : <><h4>Needed before guests can see it</h4>{part(must)}<h4>Good to finish soon</h4>{part(list.filter(s => !s.must))}</>;
   // Once guests can see it, this is one quiet line.
   if (home.status === 'live') return <details className="card ready"><summary>{left === 1 ? 'One step' : `${left} steps`} left to finish this home</summary>{body}</details>;
   return <section className="card ready" aria-label="Get this home ready">

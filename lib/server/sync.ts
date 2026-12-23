@@ -6,7 +6,7 @@ import type { Channel, SyncResult } from '../types.ts';
 export interface CalendarEvent { uid: string; start: string; end: string; block: boolean; name: string }
 
 export function parse(text: string): CalendarEvent[] {
-  if (!/BEGIN:VCALENDAR/.test(text) || !/END:VCALENDAR/.test(text)) throw new Error('That link did not return a calendar.');
+  if (!/BEGIN:VCALENDAR/.test(text) || !/END:VCALENDAR/.test(text)) throw new Error('That link is not a calendar link. Copy it again from the booking site and save it here.');
   const out: CalendarEvent[] = [];
   let e: Record<string, string> | null = null;
   for (const l of text.replace(/\r?\n[ \t]/g, '').split(/\r?\n/)) {
@@ -46,7 +46,7 @@ export async function handler(req: Request) {
     try {
       if (!c.import_url.startsWith('https://')) throw new Error('The calendar link must start with https.');
       const f = await fetch(c.import_url, { cache: 'no-store', signal: AbortSignal.timeout(15000) });
-      if (!f.ok) throw new Error(`The calendar link answered ${f.status}.`);
+      if (!f.ok) throw new Error('That link did not work. Copy it again from the booking site and save it here.');
       await db('rpc/sync_channel', 'POST', { p_id: c.id, p_events: parse(await f.text()) });
       if (c.alerted_at) await db(`channels?id=eq.${c.id}`, 'PATCH', { alerted_at: null });
       results.push({ name: c.name, ok: true });

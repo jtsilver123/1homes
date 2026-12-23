@@ -7,6 +7,13 @@ import type { Booking, HomeRow, Payout } from '../types.ts';
 
 const problem = (e: unknown, message: string) => { console.error(message, (e as Error).message); return reply({ error: message }, 502); };
 
+/** Asks Stripe whether this home's bank can be paid, and remembers the answer. */
+async function bankReady(h: HomeRow) {
+  const a = await stripe<{ payouts_enabled: boolean; capabilities?: { transfers?: string } }>(`accounts/${h.stripe_account}`), ready = a.payouts_enabled && a.capabilities?.transfers === 'active';
+  if (ready !== h.payouts_on) await db(`homes?id=eq.${h.id}`, 'PATCH', { payouts_on: ready });
+  return ready;
+}
+
 /** Opens Stripe's bank forms inside our admin. We never see or keep bank or identity details. */
 export async function bank(req: Request) {
   const b = await req.json().catch(() => ({})) as { home?: string; country?: string; check?: boolean };
@@ -16,10 +23,7 @@ export async function bank(req: Request) {
     if (!h) return refused();
     if (b.check) {
       if (!h.stripe_account) return reply({ ready: false });
-      const a = await stripe<{ payouts_enabled: boolean; capabilities?: { transfers?: string } }>(`accounts/${h.stripe_account}`);
-      const ready = a.payouts_enabled && a.capabilities?.transfers === 'active';
-      if (ready !== h.payouts_on) await db(`homes?id=eq.${h.id}`, 'PATCH', { payouts_on: ready });
-      return reply({ ready });
+      return reply({ ready: await bankReady(h) });
     }
     let account = h.stripe_account;
     if (!account) {
@@ -48,11 +52,12 @@ export async function pay(req: Request) {
     if (!b || !h) return no('That stay was not found.');
     if (b.status !== 'confirmed' || !(Number(b.card_paid) > 0) || !b.stripe_session) return no('Only a confirmed stay paid for here can be paid out.');
     if (b.checkin > today()) return no(`This can be paid once the guest arrives on ${fmt(b.checkin)}.`);
-    if (!h.stripe_account || !h.payouts_on) return no('The owner has not finished connecting a bank.');
+    if (!h.stripe_account || !(h.payouts_on || await bankReady(h))) return no('The owner has not finished connecting a bank.');
     if ((await db<Payout[]>(`payouts?booking=eq.${b.id}&select=booking`, 'GET')).length) return no('This stay has already been paid out.');
 
     // Sent before but not recorded, such as a dropped connection? Record that one; never send twice.
     const group = `stay-${b.id}`;
+    if ((await db<unknown[]>(`payments?booking=eq.${b.id}&select=session`, 'GET'))?.length > 1) return no('This guest paid more than once. Refund the extra payment and settle this one in Stripe.');
     let sent = (await stripe<{ data: Sent[] }>(`transfers?transfer_group=${group}&limit=1`)).data[0];
     if (!sent) {
       const c = (await stripe<Paid>(`checkout/sessions/${b.stripe_session}?expand[]=payment_intent.latest_charge.balance_transaction`)).payment_intent?.latest_charge;

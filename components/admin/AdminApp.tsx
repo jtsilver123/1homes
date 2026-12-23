@@ -31,7 +31,7 @@ import { HOME_STATUS, clashesOf, dueCount, payState, requestsOf, type Data, type
 const TABS: Record<Tab, FC<ViewProps>> = { Today, Bookings, Calendar, Checklist, Payouts, Rates, Home, Welcome, Channels, People: Access, Setup, Invite, Assistant };
 /** What the person sees along the top, and the pages inside each. */
 const PLACES: [string, Tab[]][] = [['Today', ['Today']], ['Stays', ['Bookings', 'Calendar', 'Checklist']], ['Money', ['Payouts', 'Rates']], ['Home', ['Home', 'Welcome', 'Channels', 'People', 'Setup']], ['Invite', ['Invite']], ['Ask', ['Assistant']]];
-const NAMES: Partial<Record<Tab, string>> = { Home: 'Details and photos', Welcome: 'Welcome guide' };
+const NAMES: Partial<Record<Tab, string>> = { Home: 'Details and photos', Welcome: 'Welcome guide', Bookings: 'All stays', Payouts: 'Payments', Channels: 'Booking sites', People: 'Who can sign in' };
 const ALL = 'all', KEY = 'admin-home';
 const recall = () => { try { return localStorage.getItem(KEY); } catch { return null; } };
 const remember = (id: string) => { try { localStorage.setItem(KEY, id); } catch {} };
@@ -41,7 +41,7 @@ const read = (): { tab: Tab; view?: View } | undefined => {
   const [, a, b] = /^#\/?([a-z-]+)(?:\/([a-z-]+))?$/.exec(location.hash) ?? [], tab = (Object.keys(TABS) as Tab[]).find(t => word(t) === a);
   return a === 'community' ? { tab: 'Today', view: VIEWS.find(v => word(v) === b) ?? VIEWS[0] } : tab && { tab };
 };
-const write = (path: string, how: 'pushState' | 'replaceState' = 'pushState') => { if (location.hash !== '#/' + path) history[how](null, '', '#/' + path); };
+const write = (path: string, home: string, how: 'pushState' | 'replaceState' = 'pushState') => { if (location.hash !== '#/' + path || history.state?.home !== home) history[how]({ home }, '', '#/' + path); };
 interface Loaded extends Data { at: string; club: boolean; homes: HomeRow[]; owners: Owner[] }
 
 export function AdminApp() {
@@ -58,19 +58,28 @@ export function AdminApp() {
     if (mine === turn.current) setData({ at: place, club, homes, owners, bookings: bookings.sort((a, b) => a.checkin < b.checkin ? -1 : 1), channels, tasks, done, payouts });
   }, []);
   const act = useCallback<ViewProps['act']>(async (f, done, undo) => {
-    try { await f(); await reload(); if (done) say(done, false, undo && (() => { act(undo, 'Undone'); })); return true; } catch (e) { say(errorText(e), true); return false; }
+    try { await f(); typed.current = false; await reload(); if (done) say(done, false, undo && (() => { act(undo, 'Undone'); })); return true; } catch (e) { say(errorText(e), true); return false; }
   }, [reload, say]);
-  const [failed, setFailed] = useState('');
+  const [failed, setFailed] = useState(''), typed = useRef(false);
   const [asked, setAsked] = useState<ViewProps['asked']>();
   const [reply, setReply] = useState<Answered>(), [reports, setReports] = useState(0);
   const show = useCallback((t: Tab, view?: View) => { if (view) { setMet(true); setSocial(view); return; } setSocial(false); setTab(t); setSeen(l => l.includes(t) ? l : [...l, t]); }, []);
-  const go = useCallback((t: Tab) => { show(t); write(word(t)); scrollTo(0, 0); }, [show]);
-  const circle = useCallback((v: View = VIEWS[0]) => { show('Today', v); write(v === VIEWS[0] ? 'community' : `community/${word(v)}`); scrollTo(0, 0); }, [show]);
-  useEffect(() => { const back = () => { const at = read(); show(at?.tab ?? 'Today', at?.view); setDraft(undefined); }; addEventListener('popstate', back); return () => removeEventListener('popstate', back); }, [show]);
+  const go = useCallback((t: Tab) => { show(t); write(word(t), here.current); scrollTo(0, 0); }, [show]);
+  const circle = useCallback((v: View = VIEWS[0]) => { show('Today', v); write(v === VIEWS[0] ? 'community' : `community/${word(v)}`, here.current); scrollTo(0, 0); }, [show]);
   const team = !!me?.team;
+  // Back also returns to the home, or the list of homes, that page belonged to.
+  useEffect(() => {
+    const back = (e: PopStateEvent) => {
+      const at = read(), home = (e.state as { home?: string } | null)?.home;
+      if (home && home !== here.current && (home !== ALL || team)) { here.current = home; setAt(home); setSeen([]); remember(home); reload().catch(x => say(errorText(x), true)); }
+      show(at?.tab === 'Setup' && !team ? 'Today' : at?.tab ?? 'Today', at?.view); setDraft(undefined);
+    };
+    addEventListener('popstate', back); return () => removeEventListener('popstate', back);
+  }, [show, team, reload, say]);
   useEffect(() => { if (team && data?.club) community.load().then(c => setReports(c?.reports ?? 0), () => {}); }, [team, data, social]);
   const open = useCallback(async (id: string, t: Tab = 'Today') => {
-    if (here.current !== id) { here.current = id; setAt(id); setSeen([]); setDraft(undefined); remember(id); }
+    if (here.current !== id && typed.current && !confirm('Leave without saving? What you typed here will be lost.')) return;
+    if (here.current !== id) { typed.current = false; here.current = id; setAt(id); setSeen([]); setDraft(undefined); remember(id); }
     go(t);
     try { await reload(); } catch (e) { say(errorText(e), true); }
   }, [go, reload, say]);
@@ -83,7 +92,7 @@ export function AdminApp() {
       setMe(who);
       const homes = await store.homes(), last = recall();
       here.current = homes.length === 1 ? homes[0].id : homes.some(h => h.id === last) ? last! : who.team ? ALL : homes[0]?.id ?? '';
-      setAt(here.current);
+      setAt(here.current); history.replaceState({ home: here.current }, '', location.href);
       if (here.current) await reload();
       // A new member may arrive straight at the community.
       const at = read(); if (at) show(at.tab === 'Setup' && !who.team ? 'Today' : at.tab, at.view);
@@ -101,7 +110,7 @@ export function AdminApp() {
   if (!at) return <><NoHome email={me.email} out={out} />{toast}</>;
 
   const ready = data?.at === at, homes = data?.homes ?? [], home = homes.find(h => h.id === at), all = at === ALL;
-  const list = (tabs: Tab[]) => tabs.filter(t => t !== 'Setup' || me.team), inside = PLACES.find(([, tabs]) => tabs.includes(tab))!, shown = seen.includes(tab) ? seen : [...seen, tab];
+  const list = (tabs: Tab[]) => tabs.filter(t => t !== 'Setup' || me.team), inside = PLACES.find(([, tabs]) => tabs.includes(tab))!, shown = list(seen.includes(tab) ? seen : [...seen, tab]);
   const counts: Partial<Record<Tab, [number, string]>> = ready && home ? {
     Bookings: [requestsOf(data.bookings).length + clashesOf(data.bookings).length, 'waiting'], Checklist: [dueCount(data), 'due'],
     Payouts: [me.team ? data.bookings.filter(b => b.card_paid > 0 && payState(b, home, data.payouts) === 'ready').length : 0, 'to pay'],
@@ -117,15 +126,16 @@ export function AdminApp() {
       {place && <span className="at wide">{place.name}</span>}
       {me.team && <span className="demo wide" title={me.email}>Superadmin</span>}
       {store.demo && <span className="demo wide">Demo with sample bookings</span>}
-      {data?.club && <button className="q" aria-pressed={!!social} aria-label={social ? 'Close community' : undefined} onClick={() => social ? go(tab) : circle()}>{social ? 'Close' : 'Community'}{team && !social && reports > 0 && <span className="count" aria-label={`${reports} reported`}>{reports}</span>}</button>}
+      {data?.club && <button className="q" aria-pressed={!!social} aria-label={social ? 'Back from the community' : undefined} onClick={() => social ? go(tab) : circle()}>{social ? 'Back' : 'Community'}{team && !social && reports > 0 && <span className="count" aria-label={`${reports} reported`}>{reports}</span>}</button>}
       {!home ? <Link href="/">View site</Link> : home.status === 'live' ? <Link href={`/homes/${home.slug}`}>View page</Link> : null}
       {<button className="q" onClick={out}>Sign out</button>}
     </header>
     {!all && !social && <nav className="tabs" ref={bar} aria-label="Sections">{PLACES.map(([name, tabs]) => { const n = list(tabs).reduce((n, t) => n + (counts[t]?.[0] ?? 0), 0); return <button key={name} className={name === 'Ask' ? 'ask' : undefined} aria-current={name === inside[0]} onClick={() => go(tabs[0])}>{name}{n > 0 && <span className="count" aria-label={`${n} waiting`}>{n}</span>}</button>; })}</nav>}
     {!all && !social && list(inside[1]).length > 1 && <nav className="subs" aria-label={inside[0]}>{list(inside[1]).map(t => <button key={t} aria-current={t === tab} onClick={() => go(t)}>{NAMES[t] ?? t}{!!counts[t]?.[0] && <span className="count" aria-label={counts[t].join(' ')}>{counts[t][0]}</span>}</button>)}</nav>}
     {met && data?.club && <main className="am" hidden={!social}><Community homes={homes} me={me} say={say} view={social || VIEWS[0]} show={circle} /></main>}
-    <main className="am" hidden={!!social}>
-      {reply && <Next x={reply} open={open} close={() => setReply(undefined)} />}
+    <main className="am" hidden={!!social} onInput={() => { typed.current = true; }}>
+      {me.team && !all && homes.length > 1 && <p className="crumb"><button className="link" onClick={() => open(ALL)}>All homes</button> <span aria-hidden="true">/</span> {home && homeOf(home.data).name}</p>}
+      {reply && <Next key={reply.email + reply.what} x={reply} open={open} close={() => setReply(undefined)} />}
       {me.team && ready && !all && tab === 'Today' && <Waiting go={() => homes.length > 1 ? open(ALL).then(() => find('applications')) : (go('Setup'), find('applications'))} />}
       {!ready ? <Skeleton /> : all ? <Homes {...data} me={me} act={act} open={open} reports={reports} monitor={() => circle('Monitor')} answered={setReply} />
         // Opened sections stay in place while hidden, so half-typed text is still there on return.
