@@ -31,13 +31,14 @@ npm run dev
   - `/api/join`: an owner's application, their documents (`/proof`) and our answer (`/decide`)
   - `/api/stripe-webhook`: Stripe reports a payment
   - `/api/sync`: reads channel calendars
-  - `/api/notify`: emails a guest whose stay was approved
+  - `/api/notify`: emails a guest whose stay was approved or declined
   - `/api/assist`: AI help for owners
   - `/api/photos`: photo uploads from the admin
   - `/api/invite`: adds an owner to a home and emails them (Superadmins, or the main owner for one other person)
   - `/api/bank`: opens Stripe's bank forms inside the admin
   - `/api/payout`: sends an owner their share of a stay (Superadmins only)
   - `/calendar/<key>.ics`: the link channels read
+  - `/schedule/<key>.ics`: one owner's private link to their home's schedule
 - `worker.ts`: the site plus the 15-minute calendar schedule.
 - `lib/checklist.ts`: which jobs are due for each stay
 - `supabase/migrations/`: homes, owners, prices, bookings, channels, checklist, payouts and who may see what. `testing/db.js` runs them for the tests.
@@ -45,7 +46,9 @@ npm run dev
 
 ## Go live
 
-1. **Supabase.** Create a project, then run `npx supabase link` and `npx supabase db push`. Under Authentication, add your site's `/admin` and `/join` addresses to the redirect URLs, keep email sign-in on, and turn on Google (it needs a client ID and secret from Google Cloud). Leave sign-ups on: a new owner's first sign-in creates their account, and an account that is not on a home sees nothing. Set up your own email sender there too, because Supabase's built-in one is only meant for testing. Sign in once at `/admin`, then make yourself a Superadmin in the SQL editor:
+Work down the list in this order: a domain on Cloudflare, Supabase, Turnstile, settings, photos, deploy, then Email, Card payment and Paying owners below, and AI help last. The site takes requests after step 6; the rest can follow.
+
+1. **Supabase.** Create a project, then run `npx supabase link` and `npx supabase db push`. Under Authentication, add your site's `/admin` and `/join` addresses to the redirect URLs, keep email sign-in on, and turn on Google (it needs a client ID and secret from Google Cloud). Leave sign-ups on: a new owner's first sign-in creates their account, and an account that is not on a home sees nothing. Its built-in email is only meant for testing; see Email below. Sign in once at `/admin`, then make yourself a Superadmin in the SQL editor:
    `insert into admins select id from auth.users where email = 'you@example.com';`
 2. **Turnstile.** Create a widget for your domain in the Cloudflare dashboard.
 3. **Settings.** Copy `.env.example` to `.env.production.local` and fill it in with real values. Use a long random value for `SYNC_KEY`. Leave the Stripe lines empty for now.
@@ -71,9 +74,20 @@ Turn on Connect in Stripe and accept its platform terms. Set `NEXT_PUBLIC_STRIPE
 
 Refund a guest before paying the owner. After a payout, get the money back in Stripe by reversing the transfer. If a home changes hands, clear its `stripe_account` and `payouts_on` in the database first, or the new owner would open the old owner's bank details.
 
-### Email alerts
+### Email
 
-In Cloudflare, set up your domain under Email Service. Fill in `EMAIL_FROM`, turn on its line in `cloudflare.config.ts`, deploy, and add a contact email under Rates. Owners hear about new requests, payments, double bookings and calendars that stop syncing, at the address they sign in with. Guests get a receipt and an approval email. Emailing guests needs the paid Workers plan; the free plan only reaches addresses you have verified.
+Guests and owners both get email, sent through Resend.
+
+1. Make a Resend account just for this, add your domain there and copy the DNS records it gives you into Cloudflare. Wait until Resend says the domain is verified.
+2. Create an API key. Fill in `RESEND_API_KEY` and `EMAIL_FROM` (such as `Homes in Cabo <hello@your-domain>`), turn on their lines in `cloudflare.config.ts`, and deploy.
+3. In each home, add a contact email under Rates. Guests' replies go there, and guests are not emailed without it.
+4. Sign-in links: in Supabase, open Authentication, Email, SMTP Settings and enter host `smtp.resend.com`, port `465`, username `resend`, the API key as the password, and the same sender.
+
+Guests hear when a request arrives and when it is approved or declined. Owners hear about new requests, payments, double bookings and calendars that stop syncing, at the address they sign in with. People who apply hear our decision. A failed email never stops a booking; the admin says so, so you can write yourself. Resend's free plan allows 3,000 emails a month and 100 a day.
+
+### Invite credit
+
+Under All homes, set what an owner earns for bringing in another. Empty means off. It is earned when the new home's first stay is paid out, and covers our fee on their next payouts until it is used up.
 
 ### AI help
 

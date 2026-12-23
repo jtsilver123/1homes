@@ -11,6 +11,7 @@ This repo is public. Keep addresses, guest details, keys, real calendar links an
 
 - React and Next.js (App Router, TypeScript)
 - Supabase: Postgres, owner sign-in, access rules
+- Resend for every email, to guests and owners, and for Supabase's sign-in links
 - Cloudflare: Workers through vinext (Cloudflare's recommended way to run Next.js; settings in `cloudflare.config.ts`), R2 for photos, Cron Triggers for calendar sync, Turnstile on the request form, DNS
 
 ## The story
@@ -67,6 +68,7 @@ This repo is public. Keep addresses, guest details, keys, real calendar links an
 
 - Placeholders: the site name "Homes in Cabo", the home name "Médano Residence", rates, channel fees, minimum stay, cancellation terms, tax. Owners set the name, photos, beds and amenities under Home in the admin.
 - Confirmed by the owner: it is a private condo in a larger building with hotel-style amenities, so keep what is private and what is shared apart, and never call it a house. 3 bedrooms, 4 beds, 3.5 bathrooms. They own the home and say they are allowed to use its photos from the 1 Homes listing. `public/home/` holds the 11 they picked: two king rooms, a room with two beds, a plunge pool. The listing also shows a second home with turquoise cushions and a firepit; it is not this one, so do not use it.
+- Closing nights: "We are staying" is saved as `Owner stay`, which is how the calendar link knows to say "You are here".
 - Not tested: real Supabase, Google and email sign-in, real Stripe payments, bank forms and payouts, live Airbnb, Vrbo and Booking.com calendars, real emails, AI help with a real key.
 - Not built: pushing prices or listings to channels, which needs a channel manager.
 

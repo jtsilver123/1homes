@@ -6,7 +6,7 @@ import { channelFee, kept, ourFee } from '@/lib/money';
 import { homeOf } from '@/lib/site';
 import { store } from '@/lib/store';
 import type { Status } from '@/lib/types';
-import { Told, copyPage } from './Today';
+import { OWNER_STAY, Told, copyPage } from './Today';
 import { LABEL, hasFee, sourceOf, type Draft, type ViewProps } from './shared';
 
 const CHOICES: Status[] = ['request', 'confirmed', 'blocked', 'declined', 'cancelled'];
@@ -48,7 +48,7 @@ export function EditStay({ b, channels, home: at, mine, jobs, toast, say, reload
     {b.trip && <Told b={{ trip: b.trip }} />}
     {!open && <dl className="facts"><div><dt>Dates</dt><dd>{fmt(b.checkin!, { weekday: 'short', month: 'short', day: 'numeric' })} to {fmt(b.checkout!, { weekday: 'short', month: 'short', day: 'numeric' })}, {nights(b.checkin!, b.checkout!)} nights</dd></div><div><dt>Status</dt><dd>{LABEL[b.status]}{b.guests ? `, ${b.guests} guests` : ''}</dd></div>{(b.email || b.phone) && <div><dt>Contact</dt><dd>{b.email && <a href={`mailto:${b.email}`}>{b.email}</a>}{b.email && b.phone && <br />}{b.phone && <a href={`tel:${b.phone}`}>{b.phone}</a>}</dd></div>}{b.advisor?.name && <div><dt>Travel advisor</dt><dd>{b.advisor.name}{b.advisor.agency && `, ${b.advisor.agency}`}</dd></div>}{b.notes && <div><dt>Notes</dt><dd>{b.notes}</dd></div>}</dl>}
     {open && <><div className="f"><label>Arrival<input name="checkin" type="date" required defaultValue={b.checkin} /></label><label>Departure<input name="checkout" type="date" required defaultValue={b.checkout} /></label></div>
-    <div className="f"><label>{shut ? 'What for (optional)' : 'Name'}<input name="name" placeholder={shut ? 'Our own stay' : undefined} defaultValue={b.name} /></label>
+    <div className="f">{shut ? <label>What for<select name="name" defaultValue={id ? b.name : OWNER_STAY}><option value={OWNER_STAY}>We are staying</option><option value="">Closed for something else</option>{b.name && b.name !== OWNER_STAY && <option>{b.name}</option>}</select></label> : <label>Name<input name="name" defaultValue={b.name} /></label>}
       {!shut && <label>Status<select name="status" defaultValue={b.status}>{(CHOICES.includes(b.status) ? CHOICES : [...CHOICES, b.status]).map(k => <option key={k} value={k}>{LABEL[k]}</option>)}</select></label>}</div>
     {!shut && <div className="f"><label>Email<input name="email" type="email" defaultValue={b.email} /></label><label>Phone<input name="phone" type="tel" defaultValue={b.phone} /></label><label>Guests<input name="guests" type="number" min="1" max="20" defaultValue={b.guests ?? ''} /></label></div>}
     </>}
