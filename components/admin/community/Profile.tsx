@@ -1,8 +1,10 @@
-import { useRef, useState, type FormEvent, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { NEW, REACH, cardOf, reachOf, firstOf, titleOf, type Fact, type LinkKind, type Partner, type ProfileInput } from '@/lib/community';
 import { errorText } from '@/lib/format';
 import { today } from '@/lib/pricing';
+import { firstNames, fullNames } from '@/lib/joining';
 import { community } from '@/lib/store/community';
+import { joining } from '@/lib/store/joining';
 import { Sure } from '../shared';
 import { Avatar, Icon, MemberCard, Properties, Seen, type ViewProps } from './parts';
 
@@ -24,6 +26,8 @@ export function Setup({ club, act, say, team, skip }: Pick<ViewProps, 'club' | '
   const [own, setOwn] = useState(false), offer = own ? undefined : club.offers[0], [first, setFirst] = useState('');
   const [step, setStep] = useState(0), [p, setP] = useState<ProfileInput>(() => input(club)), [busy, setBusy] = useState(false), top = useRef<HTMLHeadingElement>(null);
   const move = (n: number) => { setStep(n); requestAnimationFrame(() => { top.current?.focus({ preventScroll: true }); top.current?.scrollIntoView({ block: 'nearest' }); }); };
+  // What they told us when they applied, so nobody types it twice.
+  useEffect(() => { joining.load().then(x => { const a = x?.application; if (a?.name) setP(p => p.name ? p : { ...p, kind: a.partner ? 'couple' : 'person', name: fullNames(a), first: a.partner ? firstNames({ name: a.name, partner: '' }) : '' }); }, () => {}); }, []);
   const save = async () => { setBusy(true); if (!await act(() => community.saveProfile(p), p.open ? 'Welcome. Any owner here can see your profile.' : 'Welcome. Only friends can see your profile.')) setBusy(false); };
   if (offer) return <div className="c-setup"><div className="c-setup-top"><h2>{offer.name} are already here</h2><p className="lead">You both own the same home, so you can share one profile. You each keep your own sign-in, and people see which of you is writing.</p></div>
     <form className="c-panel c-offer-in" onSubmit={async e => { e.preventDefault(); setBusy(true); if (!await act(() => community.join(offer.id, first), 'Welcome. This profile is yours too now.')) setBusy(false); }}>
@@ -33,7 +37,7 @@ export function Setup({ club, act, say, team, skip }: Pick<ViewProps, 'club' | '
       <div className="acts"><button disabled={busy}>{busy ? 'Joining…' : 'Share this profile'}</button><button type="button" className="link" onClick={() => setOwn(true)}>Use my own profile</button></div>
     </form></div>;
   return <div className="c-setup">
-    <div className="c-setup-top"><h2>A quiet place for owners</h2><p className="lead">Know your neighbours, and when friends are in town. Only people who own a home here can read any of it. Guests never can. Please keep your guests’ details out of it too.</p></div>
+    <div className="c-setup-top"><h2>A quiet place for owners</h2><p className="lead">Know your neighbors, and when friends are in town. Only people who own a home here can read any of it. Guests never can. Please keep your guests’ details out of it too.</p></div>
     <div className="c-two-up">
       <form className="c-panel" onSubmit={(e: FormEvent) => { e.preventDefault(); if (step < 3) move(step + 1); else save(); }}>
         <p className="small">Step {step + 1} of 4</p><div className="c-steps" aria-hidden="true">{STEPS.map((s, i) => <i key={s} className={i <= step ? 'on' : ''} />)}</div>
@@ -41,6 +45,7 @@ export function Setup({ club, act, say, team, skip }: Pick<ViewProps, 'club' | '
         <div className="c-fields" key={step}>{step === 0 ? <Names p={p} setP={setP} say={say} homes={club.homes} /> : step === 1 ? <Who p={p} setP={setP} /> : step === 2 ? <About p={p} setP={setP} /> : <Private p={p} setP={setP} homes={club.homes} />}</div>
         <div className="acts c-foot">
           <button disabled={busy}>{step < 3 ? 'Next' : busy ? 'Saving…' : 'Save my profile'}</button>
+          {(step === 1 || step === 2) && <button type="button" className="ghost" disabled={busy} onClick={save}>Save, and add the rest later</button>}
           {step > 0 && <button type="button" className="link" onClick={() => move(step - 1)}>Back</button>}
           {step === 0 && <button type="button" className="link" onClick={skip}>Look around first</button>}
         </div>
@@ -111,7 +116,7 @@ function Private({ p, setP, homes }: Part & { homes: ViewProps['club']['homes'] 
       <OnCard p={p} what={`the name ${h.name}`} on={p.homes.includes(h.id)} set={on => setP(p => ({ ...p, homes: on ? [...p.homes, h.id] : p.homes.filter(x => x !== h.id) }))}><p><b>{h.name}</b><span className="small">The name of this home</span></p></OnCard>
       {p.units.filter(u => u.home === h.id).map(u => <label className="c-short" key={u.home}>Unit number<input maxLength={20} autoComplete="off" value={u.unit} onChange={e => { const unit = e.target.value; setP(p => ({ ...p, units: p.units.map(x => x.home === h.id ? { ...x, unit } : x) })); }} /></label>)}</div>)}
     {!!homes.length && <>
-      <div className="c-fact"><p><b>Who sees your unit number</b><span className="small">Neighbours often know each other by it. Guests never see it.</span></p><Seen what="your unit number" to={!p.open && p.unit_to === 'owners' ? 'friends' : p.unit_to} options={p.open ? ['nobody', 'friends', 'owners'] : ['nobody', 'friends']} set={unit_to => setP(p => ({ ...p, unit_to }))} /></div>
+      <div className="c-fact"><p><b>Who sees your unit number</b><span className="small">Neighbors often know each other by it. Guests never see it.</span></p><Seen what="your unit number" to={!p.open && p.unit_to === 'owners' ? 'friends' : p.unit_to} options={p.open ? ['nobody', 'friends', 'owners'] : ['nobody', 'friends']} set={unit_to => setP(p => ({ ...p, unit_to }))} /></div>
       <label className="sw"><input type="checkbox" checked={p.findable} onChange={e => setP(p => ({ ...p, findable: e.target.checked }))} /><span><b>Owners who know my unit can find me</b><span className="small">If they give your property and exact unit, they see your name and can ask to be friends. Nothing else.</span></span></label></>}
     <Row fact="rents" what="that you rent your home out" p={p} setP={setP}><p><b>That you rent it out</b><span className="small">Leave on “Only me” if you do not, or would rather not say.</span></p></Row>
     <Reaches p={p} setP={setP} />
@@ -134,11 +139,11 @@ function Reach({ k, p, setP }: Part & { k: LinkKind }) {
     {l && <Seen what={`your ${name}`} to={to === 'owners' && !p.open ? 'friends' : to} options={p.open ? ['me', 'friends', 'owners'] : ['me', 'friends']} set={to => setP(p => ({ ...p, links: p.links.map(x => x.kind === k ? { ...x, to } : x) }))} />}</div>;
 }
 /** A fact is on the card or not, and the profile's own setting says who that means. */
-function OnCard({ p, what, on, set, children }: { p: ProfileInput; what: string; on: boolean; set(on: boolean): void; children: ReactNode }) {
+function OnCard({ p, what, on, set, empty, children }: { /** Nothing to show yet, so nothing to choose. */ empty?: boolean; p: ProfileInput; what: string; on: boolean; set(on: boolean): void; children: ReactNode }) {
   const who = p.open ? 'owners' : 'friends';
-  return <div className="c-fact">{children}<Seen what={what} to={on ? who : 'me'} options={['me', who]} set={to => set(to !== 'me')} /></div>;
+  return <div className="c-fact">{children}{!empty && <Seen what={what} to={on ? who : 'me'} options={['me', who]} set={to => set(to !== 'me')} />}</div>;
 }
 function Row({ fact, what, p, setP, children }: Part & { fact: Fact; what: string; children: ReactNode }) {
-  return <OnCard p={p} what={what} on={p.share.includes(fact)} set={on => setP(p => ({ ...p, share: on ? [...p.share, fact] : p.share.filter(f => f !== fact) }))}>{children}</OnCard>;
+  return <OnCard p={p} what={what} empty={fact !== 'rents' && !p[fact]} on={p.share.includes(fact)} set={on => setP(p => ({ ...p, share: on ? [...p.share, fact] : p.share.filter(f => f !== fact) }))}>{children}</OnCard>;
 }
 const Text = ({ k, label, hint, max, p, setP }: Part & { k: 'place' | 'interests' | 'languages' | 'contact'; label: string; hint: string; max: number }) => <label>{label}<input maxLength={max} placeholder={hint} autoComplete="off" value={p[k]} onChange={e => setP(p => ({ ...p, [k]: e.target.value }))} /></label>;

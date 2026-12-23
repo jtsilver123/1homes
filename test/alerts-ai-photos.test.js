@@ -64,9 +64,26 @@ test('approval email: owners only, confirmed stays only, and it needs a reply ad
   assert.deepEqual([w.sent[0].to, w.sent[0].replyTo], ['ana@guest.example', 'hello@home.example']);
   t.mock.restoreAll(); w = world(t, { booking: { ...stay, status: 'request' } });
   assert.equal((await notify(post(OWNER, id))).status, 502);
+  t.mock.restoreAll(); w = world(t, { booking: { ...stay, status: 'declined' } });
+  assert.equal((await notify(post(OWNER, id))).status, 200);
+  assert.match(w.sent[0].text, /cannot take.*Nothing was charged/s);
   t.mock.restoreAll(); w = world(t, { contactEmail: '' });
   assert.match((await (await notify(post(OWNER, id))).json()).error, /contact email/);
   assert.equal(w.sent.length, 0);
+});
+
+test('emails go through Resend, and stay off until it is set up', async t => {
+  const calls = [], m = { to: 'ana@guest.example', subject: 'Hi', text: 'Hello', replyTo: 'hello@home.example' };
+  t.mock.method(console, 'error', () => {});
+  t.mock.method(globalThis, 'fetch', async (url, o) => { calls.push([url, o]); return calls.length > 1 ? Response.json({ message: 'no' }, { status: 422 }) : Response.json({ id: 'x' }); });
+  const was = { ...process.env }; t.after(() => { process.env = was; });
+  delete process.env.RESEND_API_KEY; process.env.EMAIL_FROM = 'Home <hello@home.example>';
+  await assert.rejects(mailer.send(m), /not set up/); assert.equal(calls.length, 0);
+  process.env.RESEND_API_KEY = 'test-key'; await mailer.send(m);
+  const [url, o] = calls[0]; assert.equal(url, 'https://api.resend.com/emails');
+  assert.equal(o.headers.authorization, 'Bearer test-key'); assert.ok(o.headers['user-agent']);
+  assert.deepEqual(JSON.parse(o.body), { from: 'Home <hello@home.example>', to: m.to, subject: 'Hi', text: 'Hello', reply_to: m.replyTo });
+  await assert.rejects(mailer.send(m), /could not be sent/);
 });
 
 test('payments and double bookings are reported once', async t => {

@@ -1,5 +1,5 @@
 import { shrink } from '../image.ts';
-import { add, overlaps, quote, today } from '../pricing.ts';
+import { add, overlaps, quote, today, yearOf } from '../pricing.ts';
 import { ourFee } from '../money.ts';
 import { SAMPLE, homeOf } from '../site.ts';
 import type { Application, Gift, Guide, Invite, Booking, Channel, Credit, Done, HomeRow, Owner, Payout, SiteData, Status, Task } from '../types.ts';
@@ -10,6 +10,11 @@ interface Data { homes: HomeRow[]; owners: Owner[]; payouts: Payout[]; applicati
 const KEY = 'homes-demo-5';
 let mem: Data | undefined;
 
+/** Who is looking at the preview: us, an owner who is not a Superadmin, or nobody signed in. */
+const YOU = 'you@example.com', AS = 'homes-demo-as';
+let as: string | undefined;
+const looking = () => { if (!as) { try { as = localStorage.getItem(AS) ?? undefined; } catch {} } return as ?? 'team'; };
+const look = (who: string) => { as = who; try { localStorage.setItem(AS, who); } catch {} };
 const uid = () => crypto.randomUUID?.() ?? 'x' + Math.random().toString(36).slice(2) + Date.now();
 const taken = (s: Status) => s === 'hold' || s === 'confirmed' || s === 'blocked';
 
@@ -88,11 +93,11 @@ export const demoStore: Store = {
     if (!b || !h) return null;
     const sure = b.status === 'confirmed', direct = !b.channel, share = sure && direct && !b.advisor?.name && h.status === 'live' && now >= b.checkin, a = add(b.checkin, 364), z = add(b.checkout, 364);
     const again = share && now >= b.checkout && !overlaps(a, z, open(h).blocks) ? { in: a, out: z } : null;
-    return structuredClone({ status: b.status, checkin: b.checkin, checkout: b.checkout, guests: b.guests, today: now, share, again: b.gift?.from ? null : again, gift: b.gift?.from ? b.gift as Gift : null, payable: sure && direct && !b.card_paid && b.total > b.paid && b.checkout >= now && !!h.data.payOnline, name: sure && direct && !b.advisor?.name ? b.name.split(' ')[0] : '', direct, total: direct && !b.gift?.from ? b.total : null, paid: direct ? b.paid : null,
+    return structuredClone({ status: b.status, checkin: b.checkin, checkout: b.checkout, guests: b.guests, today: now, share, taxed: h.data.taxRate > 0, withdrawn: !!b.withdrawn, again: b.gift?.from ? null : again, gift: b.gift?.from ? b.gift as Gift : null, payable: sure && direct && !b.card_paid && b.total > b.paid && b.checkout >= now && !!h.data.payOnline, name: sure && direct && !b.advisor?.name ? b.name.split(' ')[0] : '', direct, total: direct && !b.gift?.from ? b.total : null, paid: direct ? b.paid : null,
       trip: sure ? b.trip : {}, slug: h.status === 'live' ? h.slug : null, home: h.data.home ?? {}, email: h.data.contactEmail, cancellation: h.data.cancellation, opens: add(b.checkin, -7), guide: sure && now >= add(b.checkin, -7) && now <= b.checkout ? d.guides[h.id] ?? null : null });
   },
   async guestNote(key, t) { const b = load().bookings.find(b => b.guest_key === key); if (b?.status !== 'confirmed' || b.checkout < today()) throw new Error('This stay can no longer be changed here.'); b.trip = t; save(); },
-  async guestWithdraw(key) { const b = load().bookings.find(b => b.guest_key === key); if (b?.status !== 'request') throw new Error('This request has already been answered. Write to the owners to change it.'); b.status = 'cancelled'; save(); },
+  async guestWithdraw(key) { const b = load().bookings.find(b => b.guest_key === key); if (b?.status !== 'request') throw new Error('This request has already been answered. Write to the owners to change it.'); b.status = 'cancelled'; b.withdrawn = true; save(); },
   async pay(key) { const b = load().bookings.find(b => b.guest_key === key)!; b.card_paid = b.total - b.paid; b.paid = b.total; save(); return undefined; },
   async passOn(key, sender, name) {
     const d = load(), b = d.bookings.find(b => b.guest_key === key)!, k = uid();
@@ -121,9 +126,9 @@ export const demoStore: Store = {
   async apply(a) { const i = load().invites.find(i => i.key === invited.get()); if (i) i.used_at = new Date().toISOString(); load().applications.push({ invited_by: i?.sender ?? '', ...a, id: uid(), created_at: new Date().toISOString() }); save(); },
   async applications() { return structuredClone(load().applications); },
   async clearApplication(id) { const d = load(); d.applications = d.applications.filter(a => a.id !== id); save(); },
-  async me() { return { email: 'you@example.com', team: true }; },
-  async signInWithGoogle() {}, async emailLink() {}, async signOut() {},
-  async homes() { return structuredClone(load().homes); },
+  async me() { const who = looking(); return who === 'out' ? null : { email: YOU, team: who === 'team' }; },
+  async signInWithGoogle() { look('team'); }, async emailLink() { look('team'); }, async signOut() { look('out'); },
+  async homes() { const d = load(); return structuredClone(looking() === 'team' ? d.homes : d.homes.filter(h => d.owners.some(o => o.home === h.id && o.email === YOU))); },
   async saveHome(id, p) {
     const d = load();
     if (p.slug && d.homes.some(h => h.id !== id && h.slug === p.slug)) throw new Error('Another home already uses that web address.');
@@ -138,7 +143,7 @@ export const demoStore: Store = {
     d.tasks.push(...d.tasks.filter(from).map(t => ({ ...t, id: uid(), home: id }))); save();
     return id;
   },
-  async owners() { return structuredClone(load().owners); },
+  async owners() { const d = load(), mine = await this.homes(); return structuredClone(d.owners.filter(o => mine.some(h => h.id === o.home))); },
   async addOwner(o) {
     const d = load(), email = o.email.trim().toLowerCase();
     if (d.owners.some(x => x.home === o.home && x.email === email)) throw new Error('That person is already an owner of this home.');
@@ -146,7 +151,7 @@ export const demoStore: Store = {
   },
   async makeMain(o) { for (const x of load().owners) if (x.home === o.home) x.main = x.email === o.email; save(); },
   async removeOwner(o) { const d = load(); d.owners = d.owners.filter(x => x.home !== o.home || x.email !== o.email); save(); },
-  async list(home) { const old = add(today(), -14); return structuredClone(load().bookings.filter(b => home ? b.home === home : b.checkout >= old)); },
+  async list(home) { const old = add(today(), -14), year = yearOf(today()); return structuredClone(load().bookings.filter(b => home ? b.home === home : b.checkin >= year || b.checkout >= old || b.card_paid > 0)); },
   async update(id, p) { const d = load(), i = d.bookings.findIndex(b => b.id === id), n = { ...d.bookings[i], ...p }; clash(n); d.bookings[i] = n; save(); },
   async scheduleLink(home, fresh) { return `sample-${home}${fresh ? '-new' : ''}`; },
   async insert(b) { const h = load().homes.find(h => h.id === b.home)!, n: Booking = { id: uid(), message: '', card_paid: 0, our_pct: b.channel ? h.channel_pct : h.direct_pct, created_at: new Date().toISOString(), guest_key: uid(), trip: {}, ...b }; clash(n); load().bookings.push(n); save(); return n.id; },

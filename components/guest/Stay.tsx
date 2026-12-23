@@ -30,37 +30,37 @@ export function Stay({ id }: { id: string }) {
 
   const h = homeOf({ home: s.home } as Settings), days = nights(s.today, s.checkin), n = nights(s.checkin, s.checkout), who = s.name ? `${s.name}, ` : '', page = s.slug ? `/homes/${s.slug}` : '/';
   const past = s.today > s.checkout, here = !past && days <= 0, sure = s.status === 'confirmed', closed = ['declined', 'cancelled', 'expired'].includes(s.status);
+  const due = s.total === null ? 0 : s.total - (s.paid ?? 0);
   const say = (t: string) => who ? who + t : t[0].toUpperCase() + t.slice(1);
   const [title, text] = s.status === 'request' ? ['Your request is with the owners', 'They will reply by email. Nothing has been charged, and your dates are held once they approve. This page changes when they do.']
     : s.status === 'hold' ? ['Finishing your payment', 'This page updates by itself once your payment is through.']
     : s.status === 'conflict' ? ['The owners will be in touch', 'Something about these dates needs sorting out. They will email you.']
-    : closed ? s.gift ? ['This stay is off', `Ask ${s.gift.from} about other dates.`] : ['These dates did not work out', 'You are welcome to choose others.']
+    : closed ? s.withdrawn ? ['Your request is withdrawn', 'Nothing was charged. You are welcome to choose other dates.'] : s.gift ? ['This stay is off', `Ask ${s.gift.from} about other dates.`] : ['These dates did not work out', 'You are welcome to choose others.']
+    : s.payable && !here ? [say('the owners said yes'), `Your dates are held. Pay ${usd(due)} to finish booking.`]
     : past ? [say('thank you for staying'), s.share ? 'We hope Cabo was good to you. You are welcome back any time.' : 'We hope Cabo was good to you.']
     : here ? [say('welcome to Cabo'), 'Everything you need is below.']
     : [say(days === 1 ? 'you arrive tomorrow' : `${days} days until Cabo`), `${h.name} is yours from ${long(s.checkin)}.`];
   const gift = s.gift && !closed && !past ? s.gift : null;
   if (gift && sealed) return <Look at={h.property}><Demo /><main className="invite"><div className="art"><Photo shot={h.photos.find(p => /terrace/i.test(p.name)) ?? h.photos[0]} alt="" eager /></div><div className="letter"><p className="where">{h.name}</p><h1>{who}this one is on us</h1>{gift.note && <p className="said">{gift.note}</p>}<p className="from">{gift.from}</p><p>{long(s.checkin)} to {long(s.checkout)}. {n} {n === 1 ? 'night' : 'nights'} in Cabo, with nothing to pay.</p><button className="btn" onClick={() => { try { localStorage.setItem('gift-' + id, '1'); } catch {} setSealed(false); scrollTo(0, 0); }}>Open your stay</button></div></main></Look>;
-  const due = s.total === null ? 0 : s.total - (s.paid ?? 0);
-
   return <Look at={h.property}>
     <Demo /><Header mark={h.name} />
     <main className="stay">
-      <section className="hello"><div className="art"><Photo shot={h.photos.find(p => /terrace/i.test(p.name)) ?? h.photos[0]} alt="" eager /></div><div className="t"><h1>{title}</h1><p>{text}</p>{s.slug && (closed && s.direct && !s.gift ? <Link className="btn" href={`${page}/book`}>See other dates</Link> : past && s.share && !s.again && !s.gift && <Link className="btn" href={`${page}/book`}>Come back</Link>)}</div></section>
+      <section className="hello"><div className="art"><Photo shot={h.photos.find(p => /terrace/i.test(p.name)) ?? h.photos[0]} alt="" eager /></div><div className="t"><h1>{title}</h1><p>{text}</p>{s.payable && <Pay id={id} due={due} waiting={back} reload={load} />}{s.slug && (closed && s.direct && !s.gift ? <Link className="btn" href={`${page}/book`}>See other dates</Link> : past && s.share && !s.again && !s.gift && <Link className="btn" href={`${page}/book`}>Come back</Link>)}</div></section>
       {s.direct && !s.gift && !closed && !past && <Steps s={s} due={due} here={here} />}
       {past && s.again && <section className="s-again"><div className="in"><h2>The same week, next year</h2><p>{long(s.again.in)} to {long(s.again.out)} is open. Ask for it now and it is held once the owners say yes.</p><Link className="btn" href={`${page}/book?in=${s.again.in}&out=${s.again.out}&guests=${s.guests}`}>Ask for our week</Link></div></section>}
       <div className="in cols">
         <section><h2>Your stay</h2><dl>
           <Row t="Arrive">{long(s.checkin)}</Row><Row t="Leave">{long(s.checkout)}, {n} {n === 1 ? 'night' : 'nights'}</Row>
-          <Row t="Guests">{s.guests}</Row>{!closed && <Row t="Times">{h.arrival}</Row>}
-          {gift && <Row t="From">{gift.from}, with nothing to pay</Row>}{s.total !== null && !closed && <Row t="Price">{usd(s.total)}{sure && (due > 0 ? `, ${usd(due)} still due` : ', paid in full')}</Row>}
-        </dl>{s.payable && <Pay id={id} due={due} waiting={back} reload={load} />}{s.status === 'request' && <Withdraw id={id} reload={load} />}{sure && !past && <Calendar s={s} name={h.name} />}</section>
+          <Row t="Guests">{s.guests}</Row>{!closed && !past && <Row t="Times">{h.arrival}</Row>}
+          {gift && <Row t="From">{gift.from}, with nothing to pay</Row>}{s.total !== null && !closed && <Row t="Price">{usd(s.total)}{sure && (due > 0 ? `, ${usd(due)} still due` : ', paid in full')}{!s.taxed && '. Taxes are not included; ask the owners about them.'}</Row>}
+        </dl>{s.status === 'request' && <Withdraw id={id} reload={load} />}{sure && !past && <Calendar s={s} name={h.name} />}</section>
         {sure && !past && <section><h2>When you arrive</h2>{s.guide && Object.values(s.guide).some(Boolean) ? <dl className="guide">
           <Row t="Address">{s.guide.address && <>{s.guide.address}<br /><a href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(s.guide.address)}`} target="_blank" rel="noreferrer">Open the map</a></>}</Row>
           <Row t="Getting in">{s.guide.entry}</Row><Row t="WiFi">{s.guide.wifi}</Row><Row t="If you need anything">{s.guide.help}</Row><Row t="From the owners">{s.guide.tips}</Row>
         </dl> : <><p>{s.today < s.opens ? `The address, how to get in and the WiFi appear here on ${long(s.opens)}, a week before you arrive.` : 'The owners will send the address and how to get in.'}</p><dl><Row t="Getting here">{h.gettingHere}</Row></dl></>}</section>}
         {sure && !past && <About id={id} s={s} reload={load} />}
         {s.share && <PassOn id={id} home={h.name} from={s.name} />}
-        {!closed && <section><h2>Good to know</h2><dl><Row t="Beds">{h.beds}</Row><Row t="In the home">{h.inside}</Row><Row t="Amenities">{amenitiesOf(h)}</Row><Row t="House rules">{h.rules}</Row><Row t="If plans change">{s.cancellation}</Row>
+        {!closed && (!past || s.email) && <section><h2>Good to know</h2><dl>{!past && <><Row t="Beds">{h.beds}</Row><Row t="In the home">{h.inside}</Row><Row t="Amenities">{amenitiesOf(h)}</Row><Row t="House rules">{h.rules}</Row><Row t="If plans change">{s.gift ? `Tell ${s.gift.from}. There is nothing to refund.` : s.cancellation}</Row></>}
           <Row t="Questions">{s.email && <a href={`mailto:${s.email}?subject=${encodeURIComponent(`Our stay, ${fmt(s.checkin)}`)}`}>Write to the owners</a>}</Row></dl>{s.slug && !past && <p><Link href={(p => p && p !== PROPERTIES[0] ? `${p.path}/cabo` : '/cabo')(propertyOf(h.property))}>What to do in Cabo</Link></p>}</section>}
       </div>
       <p className="in small">This page is only for you and your group. Anyone with the link can open it.</p>

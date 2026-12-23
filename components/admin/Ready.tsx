@@ -12,15 +12,23 @@ export function steps(home: HomeRow, channels: Channel[], owners: Owner[]): { na
     { name: 'Connect a channel', why: 'So a stay sold on Airbnb or Vrbo blocks the dates here', tab: 'Channels', done: channels.some(c => c.live && c.import_url) },
     { name: 'Add the owner', why: 'They sign in with that email', tab: 'People', done: owners.some(o => o.home === home.id) },
     { name: 'Connect the bank', why: 'To be paid for stays booked here', tab: 'Payouts', done: home.payouts_on },
+    { name: 'Set our fee', why: 'It is 0% now, and each stay keeps the fee it was booked at', tab: 'Setup', done: +home.direct_pct > 0 },
   ];
 }
 
+/** What stands between a home and guests: without these, it cannot go live. */
+export const missing = (home: HomeRow) => [homeOf(home.data).photos.length ? '' : 'photos', home.data.sample ? 'real rates' : ''].filter(Boolean);
+
 export function Ready({ home, channels, owners, me, mine, go }: Pick<ViewProps, 'home' | 'channels' | 'owners' | 'me' | 'mine' | 'go'>) {
-  const list = steps(home, channels, owners).filter(s => (me.team && !mine) || s.tab !== 'People'), done = list.filter(s => s.done).length;
+  const list = steps(home, channels, owners).filter(s => s.tab === 'Setup' ? me.team && !mine : (me.team && !mine) || s.tab !== 'People'), done = list.filter(s => s.done).length;
   if (done === list.length) return null;
+  const left = list.length - done;
+  const body = <ul>{list.map(s => <li key={s.name} className={s.done ? 'ok' : ''}><button type="button" onClick={() => go(s.tab)}><i className="dot" aria-hidden="true" /><span><b>{s.name}</b>{!s.done && <span className="small">{s.why}</span>}</span><span className="small">{s.done ? 'Done' : `Open ${s.tab}`}</span></button></li>)}</ul>;
+  // Once guests can see it, this is one quiet line.
+  if (home.status === 'live') return <details className="card ready"><summary>{left === 1 ? 'One step' : `${left} steps`} left to finish this home</summary>{body}</details>;
   return <section className="card ready" aria-label="Get this home ready">
     <div className="hd"><h3>Get this home ready</h3><span className="small">{done} of {list.length} done</span></div>
     <div className="meter" aria-hidden="true"><i style={{ width: `${done / list.length * 100}%` }} /></div>
-    <ul>{list.map(s => <li key={s.name} className={s.done ? 'ok' : ''}><button type="button" onClick={() => go(s.tab)}><i className="dot" aria-hidden="true" /><span><b>{s.name}</b>{!s.done && <span className="small">{s.why}</span>}</span><span className="small">{s.done ? 'Done' : `Open ${s.tab}`}</span></button></li>)}</ul>
+    {body}
   </section>;
 }

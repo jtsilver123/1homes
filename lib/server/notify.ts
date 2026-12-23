@@ -3,7 +3,7 @@ import { refused, reply, row, runs } from './db.ts';
 import { confirmed } from './email.ts';
 import type { Booking } from '../types.ts';
 
-/** An owner approved a stay: email the guest. */
+/** An owner approved or declined a stay: email the guest. */
 export async function handler(req: Request) {
   const { id } = await req.json() as { id?: string };
   if (!(await runs(req, (await row<Booking>('bookings', id))?.home))) return refused();

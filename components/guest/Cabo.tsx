@@ -18,7 +18,7 @@ export function Cabo() {
     <div className="year"><h2>When to come</h2>
       <div className="yr" aria-hidden="true">{MONTHS.map(m => <span key={m}>{m[0]}<i>{m.slice(1, 3)}</i></span>)}</div>
       <ul className="yr">{YEAR.map(y => <li key={y.from} style={{ gridColumn: `${y.from} / ${y.to + 1}`, gridRow: y.row, background: y.color }}>
-        <span className="g-vh">{MONTHS[y.from - 1]}{y.to > y.from && ` to ${MONTHS[y.to - 1]}`}: {y.name}</span><span aria-hidden="true">{y.short ?? y.name}</span>
+        <span className="g-vh">{MONTHS[y.from - 1]}{y.to > y.from && ` to ${MONTHS[y.to - 1]}`}: {y.name}</span><b className="g-m" aria-hidden="true">{MONTHS[y.from - 1].slice(0, 3)}{y.to > y.from && ` to ${MONTHS[y.to - 1].slice(0, 3)}`}</b><span className="g-l" aria-hidden="true">{y.short ?? y.name}</span><span className="g-m" aria-hidden="true">{y.name}</span>
       </li>)}</ul>
     </div>
   </div></section>;

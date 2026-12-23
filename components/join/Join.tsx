@@ -94,6 +94,7 @@ export function Join() {
       <ol className="j-what"><li>Tell us who you are, and which home is yours.</li><li>Show us one document with your name on it.</li><li>We read it ourselves, and write to you.</li></ol>
       <div className="j-foot"><button onClick={() => go(me ? viewOf(a) : 'signin')}>Begin</button></div>
       <p className="small">Members have their own private admin, a community of owners, and a home here that guests can book if they wish. Already a member? <Link href="/admin">Sign in</Link></p>
+      <p className="small">{PROPERTIES.map(p => p.note).join(' ')}</p>
     </>,
     signin: () => <div className="j-in"><SignInForm problem={error} title="First, sign in" hint="No password needed. Your answers are saved to your account, so you can stop and come back." google={async () => { await joining.google(); if (joining.demo) await signedIn(); }} send={async e => { await joining.emailLink(e); if (joining.demo) await signedIn(); }} /></div>,
     you: () => <form onSubmit={save('home')}>
@@ -175,7 +176,7 @@ function Choice({ legend, name, value, set, list, pair }: { legend: string; name
 }
 
 const Papers = () => <div className="j-papers"><p>Any one of these works:</p><ul>{DOCS.map(d => <li key={d}>{d}</li>)}</ul>
-  <p>Please cover account numbers and amounts first; we do not need them. Only you and our Superadmins can open it. We delete it when we decide, or after 60 days if you do not finish, and keep only a note of who looked and when.</p></div>;
+  <p>Please cover account numbers and amounts first; we do not need them. Only you and our small team can open it. We delete it when we decide, or after 60 days if you do not finish, and keep only a note of who looked and when.</p></div>;
 
 function Files({ list, busy, add, drop }: { list: Joining['proofs']; busy: string; add(f: File[]): void; drop(id: string): void }) {
   const [over, setOver] = useState(false), full = list.length >= MAX_PROOFS;

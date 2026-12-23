@@ -38,7 +38,7 @@ export function Page({ place, sites, mark, clear, links, book, foot, children }:
 export const Title = ({ over, children }: { over: string; children: ReactNode }) => <div className="g-title"><p className="where">{over}</p><h1>{children}</h1></div>;
 
 /** `clear` lets the header sit over a dark photo until the visitor scrolls. */
-export function Header({ mark = BRAND, home = '/', clear, links = [], book }: { mark?: string; home?: string; clear?: boolean; links?: [string, string][]; book?: string }) {
+export function Header({ mark = BRAND, home = '/', clear, links = [], book, signin }: { /** The owners' page offers this instead of a link to itself. */ signin?: boolean; mark?: string; home?: string; clear?: boolean; links?: [string, string][]; book?: string }) {
   const [down, setDown] = useState(false), here = usePathname(), menu = useRef<HTMLDetailsElement>(null);
   useEffect(() => {
     const f = () => setDown(scrollY > 80);
@@ -47,9 +47,9 @@ export function Header({ mark = BRAND, home = '/', clear, links = [], book }: { 
   }, []);
   return <header className={`top ${clear && !down ? '' : 'solid'}`}>
     <nav aria-label="Main">{links.map(([href, name]) => <Link key={href} href={href} aria-current={here === href ? 'page' : undefined}>{name}</Link>)}</nav>
-    {!!links.length && <details className="g-menu" ref={menu} onKeyDown={e => { if (e.key === 'Escape' && menu.current?.open) { menu.current.open = false; menu.current.querySelector('summary')?.focus(); } }}><summary aria-label="Menu"><i /><i /></summary><nav aria-label="Menu" onClick={() => { menu.current!.open = false; }}>{links.map(([href, name]) => <Link key={href} href={href} aria-current={here === href ? 'page' : undefined}>{name}</Link>)}<Link href="/owners">For owners</Link></nav></details>}
+    {!!links.length && <details className="g-menu" ref={menu} onKeyDown={e => { if (e.key === 'Escape' && menu.current?.open) { menu.current.open = false; menu.current.querySelector('summary')?.focus(); } }}><summary aria-label="Menu"><i /><i /></summary><nav aria-label="Menu" onClick={() => { menu.current!.open = false; }}>{links.map(([href, name]) => <Link key={href} href={href} aria-current={here === href ? 'page' : undefined}>{name}</Link>)}<Link href={signin ? '/admin' : '/owners'}>{signin ? 'Sign in' : 'For owners'}</Link></nav></details>}
     <Link className="mark" href={home}>{mark}</Link>
-    <div className="g-end">{links.length > 0 && <Link className="own" href="/owners">For owners</Link>}{book && <Link className="btn" href={book}>Book your stay</Link>}</div>
+    <div className="g-end">{links.length > 0 && <Link className="own" href={signin ? '/admin' : '/owners'}>{signin ? 'Sign in' : 'For owners'}</Link>}{book && <Link className="btn" href={book}>Book your stay</Link>}</div>
   </header>;
 }
 

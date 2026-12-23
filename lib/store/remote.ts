@@ -1,7 +1,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { Application, Booking, Channel, Credit, Done, GuestStay, Guide, HomeRow, Invite, OpenInvite, Owner, Payout, SiteData, StayResult, SyncResult, Task } from '../types.ts';
 import { shrink } from '../image.ts';
-import { add, today } from '../pricing.ts';
+import { add, today, yearOf } from '../pricing.ts';
 import { EMPTY_GUIDE, invited } from '../invite.ts';
 import type { Store } from './index.ts';
 
@@ -94,10 +94,15 @@ export const remoteStore: Store = {
   addOwner: async o => (await asOwner<{ sent: boolean }>('/api/invite', o)).sent,
   makeMain: o => run<void>(c => c.rpc('make_main', { p_home: o.home, p_email: o.email })),
   removeOwner: o => one(c => c.from('owners').delete().eq('home', o.home).eq('email', o.email).select('email')),
-  list: home => run<Booking[]>(c => {
-    const q = c.from('bookings').select('*').order('checkin', { ascending: false }).limit(1000);
-    return home ? q.eq('home', home) : q.gte('checkout', add(today(), -14));
-  }),
+  // For all homes: this year's stays and anything still ahead, and every stay paid here, since one of those may still be owed to its owner. A page at a time, so none is missed.
+  async list(home) {
+    const all: Booking[] = [];
+    for (let page: Booking[] = [], at = 0; at === 0 || page.length === 1000; at += 1000) {
+      page = await run<Booking[]>(c => { const q = c.from('bookings').select('*').order('checkin', { ascending: false }).order('id').range(at, at + 999); return home ? q.eq('home', home) : q.or(`checkin.gte.${yearOf(today())},checkout.gte.${add(today(), -14)},card_paid.gt.0`); });
+      all.push(...page);
+    }
+    return all;
+  },
   update: (id, p) => one(c => c.from('bookings').update(p).eq('id', id).select('id')),
   scheduleLink: (home, fresh = false) => run<string>(c => c.rpc('my_schedule_link', { p_home: home, p_fresh: fresh })),
   insert: async b => (await run<{ id: string }[]>(c => c.from('bookings').insert(b).select('id')))[0].id,
@@ -117,7 +122,14 @@ export const remoteStore: Store = {
   creditTerms: async () => { const [t] = await run<{ amount: number | null }[]>(c => c.from('credit_terms').select('amount')); return t?.amount == null ? null : Number(t.amount); },
   setCreditTerms: amount => one(c => c.from('credit_terms').update({ amount }).eq('one', true).select('amount')),
   credits: home => run<Credit[]>(c => c.from('credits').select('*').eq('home', home).order('created_at', { ascending: false }).limit(500)),
-  payouts: home => run<Payout[]>(c => { const q = c.from('payouts').select('*').order('created_at', { ascending: false }).limit(1000); return home ? q.eq('home', home) : q; }),
+  async payouts(home) {
+    const all: Payout[] = [];
+    for (let page: Payout[] = [], at = 0; at === 0 || page.length === 1000; at += 1000) {
+      page = await run<Payout[]>(c => { const q = c.from('payouts').select('*').order('created_at', { ascending: false }).order('booking').range(at, at + 999); return home ? q.eq('home', home) : q; });
+      all.push(...page);
+    }
+    return all;
+  },
   payOwner: async booking => { await asOwner('/api/payout', { booking }); },
   bankSession: async (home, country) => (await asOwner<{ secret: string }>('/api/bank', { home, country })).secret,
   bankReady: async home => (await asOwner<{ ready: boolean }>('/api/bank', { home, check: true })).ready,

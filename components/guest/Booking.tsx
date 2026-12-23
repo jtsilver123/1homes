@@ -2,7 +2,7 @@
 import Link from 'next/link';
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { errorText, fmt, usd } from '@/lib/format';
-import { add, addMonths, nights, overlaps, quote, today } from '@/lib/pricing';
+import { add, addMonths, nights, overlaps, quote, season, today } from '@/lib/pricing';
 import { advising, invited } from '@/lib/invite';
 import { store } from '@/lib/store';
 import type { Advisor } from '@/lib/types';
@@ -21,7 +21,7 @@ export function Booking() {
   const [month, setMonth] = useState(''); // set in the browser, so a page built last week still opens on this month
   const [a, setA] = useState(''), [b, setB] = useState(''), [guests, setGuests] = useState(2), [who, setWho] = useState(EMPTY);
   const [error, setError] = useState(''), [busy, setBusy] = useState(false), [done, setDone] = useState<ReactNode>(null);
-  const [over, setOver] = useState(''), result = useRef<HTMLDivElement>(null);
+  const [over, setOver] = useState(''), result = useRef<HTMLDivElement>(null), form = useRef<HTMLFormElement>(null);
   const [kept, setKept] = useState<ReturnType<typeof invited.kept>>(null), [advisor, setAdvisor] = useState<Advisor>();
   useEffect(() => { setKept(invited.kept(slug)); setAdvisor(advising.get()); }, [slug]);
   // Dates kept for this guest look taken to everyone else.
@@ -50,6 +50,7 @@ export function Booking() {
   // Someone else took the dates while this visitor was choosing.
   useEffect(() => { if (a && b && overlaps(a, b, blocks)) { setA(''); setB(''); } }, [a, b, blocks]);
 
+  const least = (d: string) => Math.max(S.minNights, season(S, d)?.minNights ?? 0);
   const ready = !failed && !!month, now = today(), last = add(now, S.maxAdvanceDays);
   const picking = !!a && !b, stop = picking ? blocks.map(x => x.start).filter(s => s > a).sort()[0] : undefined;
   const theirs = !!kept && a === kept.in && b === kept.out; // exactly the dates the owner chose for them
@@ -65,7 +66,7 @@ export function Booking() {
     try {
       const r = await store.request({ home, checkin: a, checkout: b, guests, ...who, ...(advisor && { advisor }) }, token);
       if (r.url) { location.href = r.url; return; }
-      setDone(<><h3>Your request is with the owners</h3><p>{name}, {fmt(a)} to {fmt(b)}, {guests} {guests > 1 ? 'guests' : 'guest'}, {usd(r.total ?? 0)}. {store.demo ? <>In this preview it goes to the <Link href="/admin">owner side</Link> in this browser.</> : `We’ll reply to ${who.email}.`}</p><p>Nothing has been charged. Your dates are held once the owners approve.</p>{r.key && <><Link className="btn" href={`/stay/${r.key}`}>Open your stay page</Link><p className="small">Everything for your stay will be there. Keep the link private, since anyone who has it can open the page.</p></>}</>);
+      setDone(<><h3>Your request is with the owners</h3><p>{name}, {fmt(a)} to {fmt(b)}, {guests} {guests > 1 ? 'guests' : 'guest'}, {usd(r.total ?? 0)}{S.taxRate ? '' : ', taxes not included'}. {store.demo ? <>In this preview it goes to the <Link href="/admin">owner side</Link> in this browser.</> : `We’ll reply to ${who.email}.`}</p><p>Nothing has been charged. Your dates are held once the owners approve.</p>{r.key && <><Link className="btn" href={`/stay/${r.key}`}>{advisor ? 'Open their stay page' : 'Open your stay page'}</Link><p className="small">{advisor ? 'Pass this page on to your client when you are ready. It shows the price, and not your commission.' : 'Everything for your stay will be there.'} Keep the link private, since anyone who has it can open the page.</p></>}</>);
       setA(''); setB(''); setWho(EMPTY);
     } catch (x) { setError(errorText(x)); setToken(''); setAttempt(n => n + 1); await refresh(); }
     setBusy(false);
@@ -73,7 +74,7 @@ export function Booking() {
   const field = (k: keyof typeof EMPTY) => ({ value: who[k], onChange: (e: { target: { value: string } }) => setWho({ ...who, [k]: e.target.value }) });
 
   const message = failed ? 'Availability did not load. Please refresh the page.' : !ready ? 'Loading availability…'
-    : !a ? 'Choose your arrival date. Crossed-out nights are taken.' : !b ? end ? `${fmt(a)} to ${fmt(end)}, ${count(nights(a, end))}` : `Arriving ${fmt(a)}. Now choose your departure.`
+    : !a ? `Choose your arrival date. ${S.minNights > 1 ? `Stays are ${S.minNights} nights or more. ` : ''}Crossed-out nights are taken.` : q && !good ? `${q.error} Choose a new arrival to start again.` : !b ? end ? `${fmt(a)} to ${fmt(end)}, ${count(nights(a, end))}` : `Arriving ${fmt(a)}. Now choose your departure${least(a) > 1 ? `, ${least(a)} nights or more` : ''}.`
     : `${fmt(a, { weekday: 'short', month: 'short', day: 'numeric' })} to ${fmt(b, { weekday: 'short', month: 'short', day: 'numeric' })}, ${count(nights(a, b))}${good ? `, ${usd(good.total)}` : ''}`;
 
   return <section className="band" id="book"><div className="in"><h2 className="g-vh">Book your stay</h2>{kept && kept.in >= today() && (kept.until || kept.rate) && <p className="g-kept">{kept.until ? `${fmt(kept.in)} to ${fmt(kept.out)} is being kept for you until ${fmt(kept.until)}${kept.rate ? `, at ${usd(kept.rate)} a night` : ''}.` : `From ${kept.from}: ${fmt(kept.in)} to ${fmt(kept.out)} at ${usd(kept.rate!)} a night.`} {!theirs && <button type="button" className="g-link" onClick={() => { setA(kept.in); setB(kept.out); setMonth(kept.in.slice(0, 7) + '-01'); }}>Use these dates</button>}</p>}<p className="g-lead">Choose your dates to see the full price. You are booking with the people who own {name}, and they answer you themselves.</p><div className="bk">
@@ -84,12 +85,12 @@ export function Booking() {
         {month && Array.from({ length: new Date(month).getUTCDay() }, (_, i) => <span key={'x' + i} />)}
         {month && Array.from({ length: nights(month, addMonths(month, 1)) }, (_, i) => {
           const d = add(month, i), taken = blocks.some(x => d >= x.start && d < x.end);
-          const off = !ready || d < now || d > last || (taken && !canLeave(d));
-          return <button key={d} disabled={off} onClick={() => pick(d)} onPointerEnter={() => setOver(d)} onFocus={() => setOver(d)} aria-pressed={d === a || d === b} className={`${d === a || d === b ? 'g-end' : ''} ${a && end && end > a && d >= a && d <= end ? d === a ? 'from' : d === end ? b ? 'to' : 'to tip' : 'mid' : ''} ${taken ? 'taken' : ''}`}
-            aria-label={`${fmt(d, { weekday: 'long', month: 'long', day: 'numeric' })}${taken ? ', taken' : ''}`}>{i + 1}</button>;
+          const off = !ready || d < now || d > last || (taken && !canLeave(d) && d !== b);
+          return <button key={d} disabled={off} onClick={() => pick(d)} onPointerEnter={() => setOver(d)} onFocus={() => setOver(d)} aria-pressed={d === a || d === b} className={`${d === a || d === b ? 'g-end' : ''} ${a && end && end > a && d >= a && d <= end ? d === a ? 'from' : d === end ? b ? 'to' : 'to tip' : 'mid' : ''} ${taken && d !== b ? 'taken' : ''}`}
+            aria-label={`${fmt(d, { weekday: 'long', month: 'long', day: 'numeric' })}${taken && d !== b ? ', taken' : ''}`}>{i + 1}</button>;
         })}
       </div>
-      <div className="calfoot"><p role="status">{message}</p>{a && <button className="g-link" onClick={() => { setA(''); setB(''); }}>Clear dates</button>}</div>
+      <div className="calfoot"><p role="status" className={q && !good ? 'err' : ''}>{message}</p>{a && <button className="g-link" onClick={() => { setA(''); setB(''); }}>Clear dates</button>}</div>{good && !done && <button className="btn g-on" onClick={() => { form.current?.scrollIntoView({ block: 'start' }); form.current?.querySelector('input')?.focus({ preventScroll: true }); }}>Continue, {usd(good.total)}</button>}
     </div>
     <div className="sum" ref={result} tabIndex={-1}>
       {done ? <Done>{done}</Done> : <>
@@ -104,12 +105,12 @@ export function Booking() {
             </>}
         </div>
         {S.cancellation && <div className="terms"><b>If your plans change</b><p>{S.cancellation}</p></div>}
-        {good && <form onSubmit={submit}>
-          {advisor && <p className="small">Booking for a client, as {advisor.name}, {advisor.agency}{S.advisorPct ? `, at ${S.advisorPct}% commission on the nights` : ''}. <button type="button" className="g-link" onClick={() => { advising.set(); setAdvisor(undefined); }}>Not for a client</button></p>}
+        {good && <form ref={form} onSubmit={submit}>
+          {advisor && <p className="small">Booking for a client, as {advisor.name}, {advisor.agency}{S.advisorPct ? `. Your ${S.advisorPct}% on the nights is about ${usd(good.room * S.advisorPct / 100)}, paid by the owners after the stay` : ''}. <button type="button" className="g-link" onClick={() => { advising.set(); setAdvisor(undefined); }}>Not for a client</button></p>}
           <label>{advisor ? 'Your client’s name' : 'Name'}<input autoComplete={advisor ? 'off' : 'name'} maxLength={120} required {...field('name')} /></label>
           <label>{advisor ? 'Your email' : 'Email'}<input type="email" autoComplete="email" maxLength={200} required {...field('email')} /></label>
           <label>{advisor ? 'What brings them to Cabo? (optional)' : 'What brings you to Cabo? (optional)'}<textarea rows={2} maxLength={2000} placeholder="A birthday, a quiet week, arriving with a toddler" {...field('message')} /></label>
-          <label>Phone (optional)<input type="tel" autoComplete="tel" maxLength={40} {...field('phone')} /></label>
+          <label>{advisor ? 'Your phone (optional)' : 'Phone (optional)'}<input type="tel" autoComplete="tel" maxLength={40} {...field('phone')} /></label>
           {!store.demo && <Turnstile key={attempt} onToken={setToken} onFail={checkFailed} />}
           <button disabled={!ready || busy || (!store.demo && !token)}>{busy ? 'Sending…' : S.instantBook ? 'Book and pay' : 'Request these dates'}</button>
         </form>}

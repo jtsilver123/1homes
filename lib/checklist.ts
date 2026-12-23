@@ -21,5 +21,13 @@ export function jobs(bookings: Booking[], tasks: Task[], done: Done[]): Job[] {
   }))).sort((a, b) => a.due < b.due ? -1 : a.due > b.due ? 1 : a.task.sort - b.task.sort);
 }
 
+/** Getting ready is over once the guest has left, so those jobs are no longer asked for. */
+const over = (j: Job, now: string) => j.booking.checkout <= now && (j.task.anchor === 'checkin' || j.task.days < 0);
 /** Jobs still to do that were due by today, for stays that ended in the last two weeks or are still ahead. */
-export const dueNow = (list: Job[], now: string) => list.filter(j => !j.done && j.due <= now && j.booking.checkout >= add(now, -14));
+export const dueNow = (list: Job[], now: string) => list.filter(j => !j.done && j.due <= now && j.booking.checkout >= add(now, -14) && !over(j, now));
+/** The same jobs under each stay, keeping their order. */
+export function byStay(list: Job[]) {
+  const by = new Map<string, Job[]>();
+  for (const j of list) by.set(j.booking.id, [...by.get(j.booking.id) ?? [], j]);
+  return [...by.values()];
+}

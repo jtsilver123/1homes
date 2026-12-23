@@ -1,5 +1,6 @@
 import { fmt, usd } from '@/lib/format';
 import { ourFee } from '@/lib/money';
+import { homeOf } from '@/lib/site';
 import { store } from '@/lib/store';
 import type { Booking } from '@/lib/types';
 import { Bank } from './Bank';
@@ -14,7 +15,8 @@ export function Payouts({ home, me, mine, main, bookings, payouts, act, say, rel
   const credit = useCredit(home.id, payouts.length), covers = new Map<string, number>(); let left = credit.left;
   for (const r of [...open].reverse()) { const n = Math.min(left, r.ours); covers.set(r.b.id, n); left -= n; } // earliest stay first
   const cover = (b: Booking) => covers.get(b.id) ?? 0;
-  const pay = (b: Booking) => act(() => store.payOwner(b.id), mine ? 'Sent to your bank.' : 'Sent to the owner’s bank.');
+  const to = mine ? 'your bank' : `the owner of ${homeOf(home.data).name}`;
+  const pay = async (b: Booking) => { let sent: number | undefined; if (await act(async () => { await store.payOwner(b.id); sent = (await store.payouts(home.id)).find(p => p.booking === b.id)?.net; })) say(sent === undefined ? `Sent to ${to}.` : `${usd(Number(sent))} sent to ${to}.`); };
   const status = ({ b, p, state }: typeof rows[number]) => p ? `Paid on ${day(p.created_at)}` : state === 'soon' ? `Pays out after arrival on ${fmt(b.checkin)}` : state === 'ready' ? 'The guest has arrived, so it can be paid out' : state === 'bank' ? 'The guest has arrived. Connect the bank to be paid' : 'This stay is not confirmed, so nothing is paid out';
   return <>
     {main ? <Bank home={home} act={act} say={say} reload={reload} /> : <p className="lead" style={{ marginTop: 28 }}>{home.payouts_on ? 'The bank is connected. The main owner looks after it.' : 'The bank is not connected yet. The main owner can do that here.'}</p>}
@@ -34,7 +36,8 @@ export function Payouts({ home, me, mine, main, bookings, payouts, act, say, rel
         {fee && <div><dt>Our fee</dt><dd>{r.p ? '− ' + usd(r.p.our_fee) : r.state === 'closed' ? <span className="small">None yet</span> : '− ' + usd(r.ours - cover(r.b))}{(r.p?.credit ?? cover(r.b)) > 0 && <span className="small">{r.p ? '' : 'about '}{usd(Number(r.p?.credit ?? cover(r.b)))} covered by credit</span>}</dd></div>}
         <div className="net"><dt>{who}</dt><dd>{r.p ? usd(r.p.net) : r.state === 'closed' ? <span className="small">Nothing yet</span> : <>{usd(r.b.card_paid - r.ours + cover(r.b))}<span className="small">less the card fee</span></>}</dd></div>
       </dl>
-      <div className="line"><span>{status(r)}</span>{me.team && r.state === 'ready' && <Sure label={mine ? 'Pay out' : 'Pay owner'} say={`${mine ? 'Pay out' : 'Pay owner'} for ${r.b.name || 'this stay'}`} ask={`Send ${usd(r.b.card_paid - r.ours + Math.min(credit.left, r.ours))}, less the card fee?`} yes="Send it" no="Not yet" go={() => pay(r.b)} />}</div>
+      {Number(r.b.advisor_fee) > 0 && <p className="small">{r.b.advisor_paid ? `The ${usd(Number(r.b.advisor_fee))} commission to ${r.b.advisor?.name} is marked as paid.` : `${mine ? 'You pay' : 'The owner pays'} ${r.b.advisor?.name} a ${usd(Number(r.b.advisor_fee))} commission after the stay. It is not taken off here.`}</p>}
+      <div className="line"><span>{status(r)}</span>{me.team && r.state === 'ready' && <Sure label={mine ? 'Pay out' : 'Pay owner'} say={`${mine ? 'Pay out' : 'Pay owner'} for ${r.b.name || 'this stay'}`} ask={`Send ${usd(r.b.card_paid - r.ours + Math.min(credit.left, r.ours))} to ${to}, less the card fee? It cannot be taken back here.`} yes="Send it" no="Not yet" go={() => pay(r.b)} />}</div>
     </article>) : <Empty>No card payments yet. When a guest pays on this site, the split shows here.</Empty>}
     <p className="small" style={{ marginTop: 14 }}>Airbnb, Vrbo and other platforms pay owners themselves, so those stays are not listed here.</p>
   </>;

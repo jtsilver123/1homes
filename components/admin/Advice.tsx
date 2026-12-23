@@ -19,7 +19,24 @@ function useHushed({ home, say }: Pick<ViewProps, 'home' | 'say'>) {
 
 const span = (a: string, b: string) => a.slice(0, 7) === b.slice(0, 7) ? `${fmt(a, { month: 'long', day: 'numeric' })} to ${Number(b.slice(8))}` : `${fmt(a, { month: 'long', day: 'numeric' })} to ${fmt(b, { month: 'long', day: 'numeric' })}`;
 
-/** Free dates coming up, with something to do about each. */
+/** Nothing urgent: a guest to thank, commission to pay, and the next free dates. A line each. The rest of the free dates are on the calendar. */
+export function Moment(p: ViewProps) {
+  const [hushed, hush] = useHushed(p), now = today(), { name } = homeOf(p.home.data), thank = p.tasks.filter(t => /^thank/i.test(t.name)), did = (b: Booking) => p.done.some(d => d.booking === b.id && thank.some(t => t.id === d.task));
+  const people = hushed ? toThank(p.bookings, hushed, now).filter(b => !did(b)) : [], due = owed(p.bookings, now), open = hushed && p.home.status === 'live' ? openWeeks(p.settings, p.bookings, hushed, now) : [], o = open.find(x => !x.short) ?? open[0];
+  if (!people.length && !due.length && !o) return null;
+  const done = async (b: Booking) => { await hush(`back:${b.id}`, add(b.checkout, 30)); await p.act(() => Promise.all(thank.map(t => store.tick(b.id, t.id, true))), 'Done'); };
+  const paid = (b: Booking) => p.act(() => store.update(b.id, { advisor_paid: now }), 'Marked as paid', () => store.update(b.id, { advisor_paid: null }));
+  return <><h2>When you have a moment</h2><div className="card moment">
+    {people.map(b => <div key={b.id}><p><b>Thank {b.name.split(' ')[0]}</b><span className="small">Left on {fmt(b.checkout, { month: 'long', day: 'numeric' })}. Their page lets them ask to come back.</span></p>
+      <div className="acts"><a className="btn ghost" href={mailto(b.email, `Thank you from ${name}`, thanks(b, name, `${location.origin}/stay/${b.guest_key}`))} onClick={() => done(b)}>Write to them</a><button className="link" onClick={() => done(b)}>Already done</button></div></div>)}
+    {due.map(b => <div key={b.id}><p><b>{usd(Number(b.advisor_fee))} to {b.advisor?.name || 'the travel advisor'}</b><span className="small">Commission for {b.name}’s stay. You pay it yourself, then mark it here.</span></p>
+      <div className="acts"><button className="ghost" onClick={() => paid(b)}>Mark as paid</button><button className="link" onClick={() => p.edit(b)}>Open the stay</button></div></div>)}
+    {o && <div><p><b>{span(o.from, o.to)} is open</b><span className="small">{o.short ? 'Too short for your minimum stay.' : `${o.nights} nights at ${usd(o.rate)}${o.top > o.rate ? ` to ${usd(o.top)}` : ''}${o.why ? `, ${o.nights > 14 ? 'including' : 'and it’s'} ${o.why}` : ''}.`}</span></p>
+      <div className="acts">{o.short ? <button className="ghost" onClick={() => p.go('Calendar')}>See open dates</button> : <button className="ghost" onClick={() => p.invite({ in: o.from, out: o.nights > 7 ? add(o.from, 7) : o.to })}>Invite someone</button>}{open.length > 1 && !o.short && <button className="link" onClick={() => p.go('Calendar')}>See all {open.length} open dates</button>}</div></div>}
+  </div></>;
+}
+
+/** Free dates coming up, with something to do about each. Under the calendar. */
 export function OpenWeeks(p: ViewProps) {
   const [hushed, hush] = useHushed(p), [all, setAll] = useState(false), { mine } = p, list = hushed && p.home.status === 'live' ? openWeeks(p.settings, p.bookings, hushed, today()) : [];
   if (!list.length) return null;
@@ -29,19 +46,6 @@ export function OpenWeeks(p: ViewProps) {
       {mine && <button className="ghost" onClick={() => p.edit({ status: 'blocked', name: OWNER_STAY, checkin: o.from, checkout: o.nights > 7 ? add(o.from, 7) : o.to })}>Go ourselves</button>}
       <button className="ghost" onClick={() => p.go('Rates')}>Look at the rate</button><button className="link" aria-label={`Leave ${span(o.from, o.to)} open`} onClick={() => hush(o.key, o.to)}>Leave it</button></div>
   </article>)}{list.length > 3 && !all && <button className="link" onClick={() => setAll(true)}>See all {list.length}</button>}</>;
-}
-
-/** Direct guests to thank, and commission to pay. */
-export function Afterwards(p: ViewProps) {
-  const [hushed, hush] = useHushed(p), now = today(), { name } = homeOf(p.home.data), people = hushed ? toThank(p.bookings, hushed, now) : [], due = owed(p.bookings, now);
-  if (!people.length && !due.length) return null;
-  const done = (b: Booking) => hush(`back:${b.id}`, add(b.checkout, 30));
-  const paid = (b: Booking) => p.act(() => store.update(b.id, { advisor_paid: now }), 'Marked as paid', () => store.update(b.id, { advisor_paid: null }));
-  return <><h2>After their stay</h2>
-    {people.map(b => <div className="card open" key={b.id}><div><h3>Thank {b.name.split(' ')[0]}</h3><p>They left on {fmt(b.checkout, { month: 'long', day: 'numeric' })}. Their page lets them ask for the same week next year, if it is free, and pass your home on to a friend.</p></div>
-      <div className="acts"><a className="btn" href={mailto(b.email, `Thank you from ${name}`, thanks(b, name, `${location.origin}/stay/${b.guest_key}`))} onClick={() => done(b)}>Write to them</a><button className="link" onClick={() => done(b)}>Already done</button></div></div>)}
-    {due.map(b => <div className="card open" key={b.id}><div><h3>{usd(Number(b.advisor_fee))} to {b.advisor?.name || 'the travel advisor'}</h3><p>Commission for {b.name}’s stay{b.advisor?.agency && `, booked through ${b.advisor.agency}`}. You pay it yourself, then mark it here.</p></div>
-      <div className="acts"><button className="ghost" onClick={() => paid(b)}>Mark as paid</button><button className="link" onClick={() => p.edit(b)}>Open the stay</button></div></div>)}</>;
 }
 
 /** Suggested rates, and what to list elsewhere. Nothing changes until the owner says so. */

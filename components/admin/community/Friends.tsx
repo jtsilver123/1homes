@@ -24,7 +24,7 @@ export function Friends(p: ViewProps) {
       <h2>Your friends</h2>
       {club.profile!.partner && <p className="small c-under">You and {club.profile!.partner.first || 'your partner'} share one list.</p>}
       {friends.length ? <div className="c-members">{friends.map(c => <MemberCard key={c.id} card={c} visits={club.visits} badge={here(c.id)} foot={<><Sure label="Remove friend" say={`Remove ${c.name} as a friend`} ask="You will no longer see each other’s private details or trips." yes="Remove" go={() => act(() => community.unfriend(c.id), 'Removed. They are not told.')} />{block(c.id, c.name)}</>} />)}</div>
-        : <p className="empty">{looking && mine.length ? 'No friends match.' : 'No friends here yet. Find a neighbour by their unit below.'}</p>}
+        : <p className="empty">{looking && mine.length ? 'No friends match.' : 'No friends here yet. Find a neighbor by their unit below.'}</p>}
       <Find {...p} />
       {!!circle.asked.length && <><h2>You asked</h2><ul className="c-feed c-asks">{circle.asked.map(x => <li key={x.id}><Avatar who={{ ...x, kind: 'person', photo: '' }} /><b>{x.name}</b><div className="acts"><span className="small">Waiting for an answer</span><button className="link" aria-label={`Take back your request to ${x.name}`} onClick={() => act(() => community.withdraw(x.id), 'Taken back')}>Take it back</button></div></li>)}</ul></>}
     </>}
@@ -44,7 +44,7 @@ function Ask({ id, name, state, act, done }: { id: string; name: string; state: 
 function Find({ act, say, club }: ViewProps) {
   const [property, setProperty] = useState(club.homes[0]?.property ?? ''), [unit, setUnit] = useState(''), [busy, setBusy] = useState(false), [found, setFound] = useState<Found[]>();
   const look = async (e: FormEvent) => { e.preventDefault(); setBusy(true); try { setFound(await community.find(property, unit)); } catch (x) { say(errorText(x), true); } setBusy(false); };
-  return <section className="c-panel c-find" aria-labelledby="find"><h3 id="find">Find a neighbour</h3>
+  return <section className="c-panel c-find" aria-labelledby="find"><h3 id="find">Find a neighbor</h3>
     <p className="small">Choose the property and type the exact unit. You will see only their name, and only if they allow it. You have a few tries a day.{community.demo && ` In this demo, try unit 1204 at ${PROPERTIES.at(-1)!.name}.`}</p>
     <form onSubmit={look}><Properties name="find-property" value={property} set={v => { setProperty(v); setFound(undefined); }} /><label>Unit<input required maxLength={20} autoComplete="off" value={unit} onChange={e => { setUnit(e.target.value); setFound(undefined); }} /></label><button disabled={busy}>{busy ? 'Looking…' : 'Find'}</button></form>
     <div aria-live="polite">{found && (found.length ? found.map(x => <div className="line" key={x.id}><b>{x.name}</b><Ask {...x} act={act} done={() => setFound(l => l?.map(y => y.id === x.id ? { ...y, state: x.state === 'waiting' ? 'friends' : 'asked' } : y))} /></div>) : <p>Nobody found there. They may not be here yet, or may prefer not to be found.</p>)}</div>

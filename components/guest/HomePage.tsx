@@ -15,7 +15,7 @@ import { SiteDataProvider, fromRate } from './SiteData';
 const Rows = ({ rows }: { rows: [string, string][] }) => rows.filter(r => r[1]).map(([t, d]) => <div key={t}><dt>{t}</dt><dd>{d}</dd></div>);
 const Door = ({ to, name, text, shot }: { to: string; name: string; text: string; shot?: Shot }) => <Link className={`door ${shot?.src ? '' : 'bare'}`} href={to}><Photo shot={shot} alt="" /><span><b>{name}</b><small>{text}</small></span></Link>;
 /** The way on from each page, so nobody has to go back to the menu. */
-const Next = ({ to, name }: { to: string; name: string }) => <Link className="onward" href={to}><span>Next</span><b>{name}</b><i aria-hidden="true">→</i></Link>;
+export const Next = ({ to, name }: { to: string; name: string }) => <Link className="onward" href={to}><span>Next</span><b>{name}</b><i aria-hidden="true">→</i></Link>;
 
 /** One home, a page at a time. Without `page`, its front. */
 export function HomePage({ site, sites, page }: { site: SiteData; sites: SiteData[]; page?: PageId }) {
@@ -41,10 +41,10 @@ export function HomePage({ site, sites, page }: { site: SiteData; sites: SiteDat
       <Next to={to('building')} name="Pools and building" /></>,
     building: () => <><Title over={h.name}>Pools and building</Title>
       <section className={`place ${view ? '' : 'alone'}`}>{view && <div className="side"><Photo shot={view} /></div>}
-        <div className="g-words"><h2>{h.placeTitle || h.area}</h2>{h.placeText && <p>{h.placeText}</p>}<dl><Rows rows={[['What you can use', may], ['The building', h.building], ['Nearby', h.nearby], ['Getting here', h.gettingHere]]} /></dl>{may && <p className="small">Shared with others who live or stay there.</p>}</div></section>
+        <div className="g-words"><h2>{h.placeTitle || h.area}</h2>{h.placeText && <p>{h.placeText}</p>}<dl><Rows rows={[['What you can use', may], ['The building', [place && `The home is at ${place.name}.`, h.building].filter(Boolean).join(' ')], ['Nearby', h.nearby], ['Getting here', h.gettingHere]]} /></dl>{may && <p className="small">Shared with others who live or stay there.</p>}</div></section>
       <Next to={cabo} name="Cabo" /></>,
     book: () => <><Title over={h.name}>Dates and prices</Title><Booking />
-      <section className="band know"><div className="in"><h2>Before you book</h2><dl><Rows rows={[['Arrival and departure', h.arrival], ['House rules', h.rules], ['Booking direct', 'You book with the people who own the home, and they answer your questions.']]} /></dl></div></section></>,
+      <section className="band know"><div className="in"><h2>Before you book</h2><dl><Rows rows={[['Arrival and departure', h.arrival], ['House rules', h.rules], ['Booking direct', 'You book with the people who own the home, and they answer your questions.']]} />{S.contactEmail && <div><dt>Questions</dt><dd><a href={`mailto:${S.contactEmail}?subject=${encodeURIComponent(`A question about ${h.name}`)}`}>Write to the owners</a></dd></div>}</dl></div></section></>,
   };
   return <SiteDataProvider site={site}>
     <Page place={place} sites={sites} mark={many ? undefined : h.name} clear={!page && !!cover?.src} links={linksFor(place, sites, site)} book={page === 'book' ? undefined : bookFor(place, sites, site)} foot={{ place: h.area, email: S.contactEmail }}>

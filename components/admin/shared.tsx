@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react';
+import { useRef, useState, type ReactNode } from 'react';
 import { lapsed } from '@/lib/advice';
 import { dueNow, jobs } from '@/lib/checklist';
 import { fmt, usd } from '@/lib/format';
@@ -37,6 +37,8 @@ export type Tab = 'Today' | 'Welcome' | 'People' | 'Invite' | 'Bookings' | 'Cale
 /** Everything loaded: one home's records, or all of them on the team's first page. */
 export interface Data { bookings: Booking[]; channels: Channel[]; tasks: Task[]; done: Done[]; payouts: Payout[] }
 
+export interface Answered { what: 'approve' | 'more' | 'decline'; names: string; email: string; home: string | null; told: boolean }
+
 export interface ViewProps extends Data {
   me: Me; home: HomeRow; homes: HomeRow[]; settings: Settings; owners: Owner[];
   /** The person signed in owns this home: any owner, and us while ours is the only one. */
@@ -48,6 +50,8 @@ export interface ViewProps extends Data {
   social(): void;
   open(id: string, tab?: Tab): Promise<void>;
   go(tab: Tab): void;
+  /** An owner's application was answered: what happened, and what comes next. */
+  answered(x: Answered): void;
   edit(b: Draft): void;
   /** Opens Invite with these already filled in. */
   invite(p: Asked): void;
@@ -89,10 +93,11 @@ export const Pill = ({ kind, children }: { kind: string; children: ReactNode }) 
 export const Empty = ({ children }: { children: ReactNode }) => <p className="empty">{children}</p>;
 
 /** A small button that asks once more before it acts. */
-export function Sure({ label, ask, yes, no = 'Keep', say, go }: { label: string; ask?: string; yes: string; no?: string; say?: string; go(): unknown }) {
-  const [sure, setSure] = useState(false), [busy, setBusy] = useState(false);
-  return sure ? <span className="acts sure" role="group" aria-label={ask ?? yes}>{ask && <span>{ask}</span>}<button type="button" autoFocus disabled={busy} onClick={async () => { setBusy(true); await go(); setBusy(false); setSure(false); }}>{busy ? 'One moment…' : yes}</button><button type="button" className="ghost" disabled={busy} onClick={() => setSure(false)}>{no}</button></span>
-    : <button type="button" className="link" aria-label={say} onClick={() => setSure(true)}>{label}</button>;
+export function Sure({ label, ask, yes, no = 'Keep', say, look = 'link', go }: { /** Its class. Empty makes it a main button. */ look?: string; label: string; ask?: string; yes: string; no?: string; say?: string; go(): unknown }) {
+  const [sure, setSure] = useState(false), [busy, setBusy] = useState(false), back = useRef(false);
+  const stop = () => { back.current = true; setSure(false); };
+  return sure ? <span className="acts sure" role="group" aria-label={ask ?? yes}>{ask && <span>{ask}</span>}<button type="button" autoFocus disabled={busy} onClick={async () => { setBusy(true); await go(); setBusy(false); setSure(false); }}>{busy ? 'One moment…' : yes}</button><button type="button" className="ghost" disabled={busy} onClick={stop}>{no}</button></span>
+    : <button type="button" className={look} aria-label={say} ref={b => { if (b && back.current) { back.current = false; b.focus(); } }} onClick={() => setSure(true)}>{label}</button>;
 }
 
 /** "Platform $120, our fee $80", leaving out what is zero. */

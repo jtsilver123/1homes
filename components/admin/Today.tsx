@@ -1,6 +1,6 @@
 import { Coming4 } from './Calendar';
 import { useEffect, useState, type FormEvent } from 'react';
-import { dueNow, jobs } from '@/lib/checklist';
+import { byStay, dueNow, jobs } from '@/lib/checklist';
 import { hereNow, type Club } from '@/lib/community';
 import { errorText, fmt, usd } from '@/lib/format';
 import { kept } from '@/lib/money';
@@ -9,9 +9,9 @@ import { homeOf } from '@/lib/site';
 import { store } from '@/lib/store';
 import { community } from '@/lib/store/community';
 import type { Booking } from '@/lib/types';
-import { Afterwards, OpenWeeks } from './Advice';
+import { Moment } from './Advice';
 import { Asks } from './Bookings';
-import { Item } from './Checklist';
+import { Stays } from './Checklist';
 import { Ready } from './Ready';
 import { clashesOf, requestsOf, sourceOf, sum, type ViewProps } from './shared';
 
@@ -24,28 +24,30 @@ export function Today(p: ViewProps) {
   const { bookings, channels, tasks, done, act, edit, go, mine, club, social } = p, now = today();
   const sold = bookings.filter(b => b.status === 'confirmed'), inside = sold.find(b => b.checkin <= now && b.checkout > now), next = sold.find(b => b.checkin > now);
   const us = bookings.find(b => b.status === 'blocked' && b.name === OWNER_STAY && b.checkin <= now && b.checkout > now);
-  const due = dueNow(jobs(bookings, tasks, done), now), wait = requestsOf(bookings).length + clashesOf(bookings).length, n = wait + due.length;
+  const due = dueNow(jobs(bookings, tasks, done), now).filter(j => !thanked(j)), wait = requestsOf(bookings).length + clashesOf(bookings).length, n = wait + due.length;
   const who = (b: Booking) => b.channel ? `${mine ? 'Your' : 'The'} ${sourceOf(b, channels)} guest` : b.name.split(' ')[0] || (mine ? 'Your guest' : 'The guest');
-  const first = due.toReversed().sort((a, b) => Number(b.booking.checkout > now) - Number(a.booking.checkout > now)).slice(0, 4); // people still to come before tidying up after others
+  const first = due.toSorted((a, b) => Number(b.booking.checkout > now) - Number(a.booking.checkout > now)), stays = byStay(first).length; // people still to come before tidying up after others
   const { photos } = homeOf(p.home.data), cover = photos.find(x => /terrace/i.test(x.name)) ?? photos[0];
   const state = us ? mine ? 'You are at home in Cabo' : 'The owners are at home' : inside ? `${who(inside)} is at the home until ${soon(inside.checkout, now).replace(/^on /, '')}` : `${mine ? 'Your' : 'The'} home is empty`;
   const month = now.slice(0, 7), earned = sum(sold.filter(b => b.checkin.startsWith(month)), kept);
   return <>
-    {cover && <div className="vista"><img src={cover.src} alt="" /></div>}
+    {cover && <div className={`vista ${wait ? 'busy' : ''}`}><img src={cover.src} alt="" /></div>}
     <section className="now"><div><h2>{state}</h2>
       <p>{next ? `${inside || us ? `Next, ${who(next).replace(/^(Your|The) /, s => s.toLowerCase())}` : who(next)} arrives ${soon(next.checkin, now)}${next.guests ? `, ${next.guests} guests` : ''}.` : 'No arrivals booked yet.'} {n ? `${n === 1 ? 'One thing needs' : `${n} things need`} you.` : 'Nothing needs you.'}</p></div>
       <button className="fig" onClick={() => go('Bookings')}><b>{usd(earned)}</b><span>{mine ? 'you keep' : 'owner keeps'} from {fmt(now, { month: 'long' })} arrivals</span></button></section>
     <Asks {...p} />
-    {due.length > 0 && <><h2>To do now</h2><div className="todo">{first.map(j => <Item key={j.booking.id + j.task.id} j={j} now={now} act={act} channels={channels} open={() => edit(j.booking)} />)}</div>{due.length > first.length && <button className="link" onClick={() => go('Checklist')}>See all {due.length} jobs</button>}</>}
+    {due.length > 0 && <><h2>To do now</h2><Stays list={first} most={2} {...{ now, act, channels, edit }} />{stays > 2 && <button className="link" onClick={() => go('Checklist')}>See all {due.length} jobs</button>}</>}
     <Coming4 {...p} />
+    {next && <NextGuest b={next} p={p} who={who(next)} now={now} />}
     <Ready {...p} />
-    <Afterwards {...p} />
-    {next && <><h2>Next arrival</h2><NextGuest b={next} p={p} who={who(next)} now={now} /></>}
-    <OpenWeeks {...p} />
-    {mine && <Coming {...p} />}
-    {club && <Circle open={social} />}
+    <Moment {...p} />
+    {(mine || club) && <><h2>Your own time</h2><div className="card yours">{mine && <Coming {...p} />}{club && <Circle open={() => social()} />}</div></>}
+    <p className="small"><button className="link" onClick={() => go('Assistant')}>Ask about your home</button></p>
   </>;
 }
+
+/** Thanking a direct guest has its own card below, which ticks this job too. */
+const thanked = (j: { task: { name: string }; booking: Booking }) => /^thank/i.test(j.task.name) && !j.booking.channel && !!j.booking.email && !j.booking.advisor?.name;
 
 const TOLD: [keyof Booking['trip'], string][] = [['arriving', 'Landing'], ['occasion', 'Celebrating'], ['wishes', 'Would love']];
 /** What the guest told us on their own page. */
@@ -56,10 +58,9 @@ export function Told({ b }: { b: Pick<Booking, 'trip'> }) {
 
 function NextGuest({ b, p, who, now }: { b: Booking; p: ViewProps; who: string; now: string }) {
   const list = jobs(p.bookings, p.tasks, p.done).filter(j => j.booking.id === b.id), left = list.filter(j => !j.done).length, days = nights(now, b.checkin);
-  return <article className="card"><div className="hd"><h3>{who}, {day(b.checkin)}</h3><span className="small">{days === 1 ? 'Tomorrow' : `In ${days} days`}</span></div>
-    <Told b={b} />
-    <p className="small">{nights(b.checkin, b.checkout)} nights, from {sourceOf(b, p.channels)}. {left ? `${left} of ${list.length} jobs still to do.` : list.length ? 'Every job is done.' : ''}</p>
-    <div className="acts" style={{ marginTop: 12 }}><button className="ghost" onClick={() => p.edit(b)}>Open the stay</button><button className="ghost" onClick={() => copyPage(b, p.say)}>Copy their page link</button></div></article>;
+  const said = TOLD.filter(([k]) => b.trip?.[k]).map(([k, l]) => `${l}: ${b.trip[k]}`).join('. ');
+  return <article className="card nextup"><div><b>{who}, {day(b.checkin)}</b><p className="small">{days === 1 ? 'Tomorrow' : `In ${days} days`}, for {nights(b.checkin, b.checkout)} nights. {said && `${said}. `}{left ? `${left} of ${list.length} jobs still to do.` : list.length ? 'Every job is done.' : ''}</p></div>
+    <button className="ghost" onClick={() => p.edit(b)}>Open the stay</button></article>;
 }
 export const copyPage = async (b: Pick<Booking, 'guest_key'>, say: ViewProps['say']) => { try { await navigator.clipboard.writeText(`${location.origin}/stay/${b.guest_key}`); say('Copied. Send it to this guest only.'); } catch { say('Copy was blocked by the browser.', true); } };
 
@@ -73,13 +74,13 @@ function Coming({ home, bookings, act, say, club }: ViewProps) {
     setOpen(false); setFrom('');
     if (to !== 'me') try { await community.addVisit({ arrive: checkin, leave: checkout, to }); say(`Your dates are held, and ${to === 'friends' ? 'your friends' : 'other owners'} can see you are coming.`); } catch (x) { say(`Your dates are held, but other owners were not told. ${errorText(x)}`, true); }
   };
-  return <><h2>Your own time here</h2><div className="card">
+  return <div>
     {mine.map(b => <p key={b.id}>{b.checkin <= now ? 'You are here until' : 'You are coming on'} {day(b.checkin <= now ? b.checkout : b.checkin)}{b.checkin > now && `, for ${nights(b.checkin, b.checkout)} nights`}.</p>)}
-    {!open ? <><p>{mine.length ? 'Planning another trip?' : 'Planning a trip? Hold the home for yourself in one step.'}</p><div className="acts" style={{ marginTop: 12 }}><button className="ghost" onClick={() => setOpen(true)}>I’m coming to Cabo</button></div></>
+    {!open ? <><p>{mine.length ? 'Planning another trip?' : 'Planning a trip? Hold the home for yourself in one step.'}</p><div className="acts"><button className="ghost" onClick={() => setOpen(true)}>I’m coming to Cabo</button></div></>
       : <form className="stack" onSubmit={save}><div className="f"><label>Arriving<input name="in" type="date" required min={now} value={from} onChange={e => setFrom(e.target.value)} /></label><label>Leaving<input name="out" type="date" required min={from ? add(from, 1) : now} /></label></div>
         {club && <label>Who can see you’ll be in Cabo<select name="to" defaultValue="me"><option value="me">Nobody</option><option value="friends">My friends</option><option value="owners">Every owner here</option></select></label>}
         <div className="acts"><button>Hold my dates</button><button type="button" className="ghost" onClick={() => setOpen(false)}>Not now</button></div></form>}
-  </div></>;
+  </div>;
 }
 
 /** A glimpse of the owners' community, so it is there whether they are in Cabo or not. */
@@ -88,5 +89,5 @@ function Circle({ open }: { open(): void }) {
   useEffect(() => { community.load().then(setC, () => setC(null)); }, []);
   if (!c) return null;
   const now = today(), names = [...new Set(c.visits.filter(v => (!v.profile || v.profile !== c.profile?.id) && hereNow(v, now)).map(v => v.who?.name ?? '').filter(Boolean))], e = c.events.find(e => !e.cancelled);
-  return <><h2>Among the owners</h2><div className="card"><p>{names.length ? `In Cabo now: ${names.slice(0, 3).join('; ')}${names.length > 3 ? ` and ${names.length - 3} more` : ''}.` : 'Nobody has said they are in Cabo right now.'}</p>{e && <p>Coming up: {e.title}, {fmt(e.starts.slice(0, 10), { weekday: 'long', month: 'long', day: 'numeric' })}.</p>}<div className="acts" style={{ marginTop: 12 }}><button className="ghost" onClick={open}>Open the community</button></div></div></>;
+  return <div><p>{names.length ? `In Cabo now: ${names.slice(0, 3).join('; ')}${names.length > 3 ? ` and ${names.length - 3} more` : ''}.` : 'Nobody has said they are in Cabo right now.'}</p>{e && <p>Coming up: {e.title}, {fmt(e.starts.slice(0, 10), { weekday: 'long', month: 'long', day: 'numeric' })}.</p>}<div className="acts"><button className="ghost" onClick={open}>Open the community</button></div></div>;
 }

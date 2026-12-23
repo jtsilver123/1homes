@@ -329,9 +329,9 @@ dialog form{padding:18px}
 .talk p{border-radius:20px 20px 20px 6px}.talk .user{border-radius:20px 20px 6px}
 .bar,.meter,.meter i{border-radius:999px;overflow:hidden}
 .mo em.a{border-radius:999px 0 0 999px;padding-left:10px}.mo em.z{border-radius:0 999px 999px 0}.mo em.a.z{border-radius:999px}
-.sw input{appearance:none;width:46px;height:28px;min-height:28px;border:0;border-radius:999px;background:radial-gradient(circle at center,#fff 0 10px,#fff0 10.6px) 0 50%/28px 28px no-repeat,#8c8478;transition:background-position .35s var(--ease),background-color .25s}
-.sw input:checked{background-position:18px 50%;background-color:var(--sea)}
-.sw input:active{transform:scale(.95)}
+.sw:not(.tick) input{appearance:none;width:46px;height:28px;min-height:28px;border:0;border-radius:999px;background:radial-gradient(circle at center,#fff 0 10px,#fff0 10.6px) 0 50%/28px 28px no-repeat,#8c8478;transition:background-position .35s var(--ease),background-color .25s}
+.sw:not(.tick) input:checked{background-position:18px 50%;background-color:var(--sea)}
+.sw:not(.tick) input:active{transform:scale(.95)}
 .pre>span{border-radius:var(--r-s) 0 0 var(--r-s)}.pre input{border-radius:0 var(--r-s) var(--r-s) 0}
 .ab .pick select{border-radius:999px;padding:0 16px}
 #admin .link,#admin .ab a,#admin .ab .q{border-radius:6px}
@@ -361,3 +361,35 @@ dialog{border-radius:calc(var(--r) + 6px)}
 .credit .big{font-size:28px;font-weight:500}.credit progress{width:100%;height:8px;margin:12px 0;appearance:none;border:0;border-radius:99px;overflow:hidden;background:var(--soft)}
 .credit progress::-webkit-progress-bar{background:var(--soft)}.credit progress::-webkit-progress-value{background:var(--sea);border-radius:99px}.credit progress::-moz-progress-bar{background:var(--sea)}
 .credit .line .small{display:block}.credit .later{color:#6b6459;font-weight:400}
+
+/* Before a home goes live: what is left, and the button. */
+.go-live{display:grid;gap:14px;margin-top:12px}.left{margin:0;padding:0;list-style:none;display:grid;gap:4px}
+
+/* Jobs under one stay, and the small cards on Today. */
+.by{padding-top:6px}.by+.by{margin-top:12px}.todo.by .job,.by .job{grid-template-columns:1fr auto;gap:4px 14px}
+#admin .by .who{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center;text-align:left;text-decoration:none;min-height:44px}#admin .by .who:hover b{text-decoration:underline;text-underline-offset:4px}
+.by>.err{padding:0 0 12px 38px;margin:0}
+.nextup{display:flex;gap:12px 24px;align-items:center;justify-content:space-between;margin-top:12px}.nextup b{font-weight:500}.nextup .ghost{flex:none}
+.moment>div{display:grid;gap:10px;padding:14px 0;border-top:1px solid var(--line)}.moment>div:first-child{border:0;padding-top:0}.moment>div:last-child{padding-bottom:0}
+.moment b{font-weight:500}.moment p .small{display:block}
+@media(min-width:900px){.moment>div{grid-template-columns:1fr auto;align-items:center;gap:32px}}
+.yours{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:22px 40px}.yours .acts{margin-top:12px}
+details.ready{padding-block:8px}
+.tick.on>span{background:none;text-decoration:line-through;text-decoration-thickness:1px}
+.mo .gone{color:#6d6659}
+/* A stay, before anyone edits it. */
+.facts{margin:0;display:grid}.facts div{display:grid;grid-template-columns:7em 1fr;gap:12px;padding:10px 0;border-top:1px solid var(--line)}.facts dt{color:var(--mute)}.facts dd{margin:0;overflow-wrap:anywhere}#edit-title:focus{outline:none}
+/* A season is one line until it is opened. */
+.season{border-top:1px solid var(--line)}.season:first-of-type{border-top:0}.season summary{display:grid;grid-template-columns:1.3fr 1fr auto;gap:2px 20px;padding:14px 0;align-items:baseline;cursor:pointer}.season summary b{font-weight:500}.season summary .small{grid-column:1/-1}.season .acts{margin:14px 0 18px}.season+.ghost{margin-top:14px}
+.day{border:0;padding:0;margin:0;display:grid;grid-template-columns:1.6fr 1fr;gap:6px;min-width:0}.day legend{padding:0;font-size:16px}
+.savebar.on{background:var(--ground,#f6f4f0)}
+.ask .count{display:none}
+@media(max-width:700px){
+.vista{height:120px;margin-top:16px}.vista.busy{display:none}
+.tabs{padding:0 6px;justify-content:space-between}.tabs button{padding:10px 11px;font-size:16px}.tabs .ask{display:none}
+.tabs .count{min-width:9px;width:9px;height:9px;padding:0;margin-left:5px;font-size:0;border-radius:50%;display:inline-block}
+.subs,.c-views{mask-image:linear-gradient(90deg,#000 calc(100% - 28px),#0000)}.subs::after,.c-views::after{content:'';flex:0 0 20px}
+.nextup{flex-direction:column;align-items:stretch}.season summary{grid-template-columns:1fr auto}.season summary b{grid-column:1/-1}
+.facts div{grid-template-columns:6em 1fr}
+.rq .sure{flex-basis:100%!important}
+}

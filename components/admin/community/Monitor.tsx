@@ -27,35 +27,36 @@ export function Monitor({ club, act, say, go, active }: ViewProps) {
   const change = (f: () => Promise<unknown>, done: string) => act(async () => { await f(); await load(); }, done);
   const filter = (f: () => void) => { open.current = 1; f(); };
   const next = async () => { setBusy(true); open.current++; try { await load(); } catch (e) { say(errorText(e), true); } setBusy(false); };
-  const pause = (id: string, name: string, held: boolean) => id === club.profile?.id ? null : held ? <button className="link" onClick={() => change(() => community.hold(id, false), 'Shown again')}>Show {name} again</button>
-    : <Sure label={`Pause ${name}`} ask="Nobody will see their profile, and they cannot post." yes="Pause" go={() => change(() => community.hold(id, true), 'Paused')} />;
-  const remove = (x: { message: string | null; event: string | null }) => <Sure label="Remove" ask="For everyone? A copy stays in the log for 90 days." yes="Remove it" go={() => change(() => x.message ? community.removeMessage(x.message) : community.removeEvent(x.event!), 'Removed')} />;
+  const pause = (id: string, name: string, held: boolean) => id === club.profile?.id ? null : held ? <button className="link" onClick={() => change(() => community.hold(id, false), `${name} is shown again`)}>Show {name} again</button>
+    : <Sure label={`Pause ${name}`} say={`Pause ${name}`} ask="Nobody will see their profile, and they cannot post." yes="Pause" go={() => change(() => community.hold(id, true), `${name} is paused`)} />;
+  const remove = (x: { message: string | null; event: string | null }, by: string) => <Sure label="Remove" say={`Remove what ${by} posted`} ask="For everyone? A copy stays in the log for 90 days." yes="Remove it" go={() => change(() => x.message ? community.removeMessage(x.message) : community.removeEvent(x.event!), `Removed what ${by} posted. A copy is in the log`)} />;
 
   if (!all || !feed) return <p className="c-wait" role="status">Loading…</p>;
   const now = today();
   return <div className="mon">
-    <h2>Reports</h2>
+    <nav className="c-jump" aria-label="On this page">{[['reports', 'Reports'], ['activity', 'Activity'], ['members', 'Members'], ['log', 'Log']].map(([id, name]) => <button key={id} className="link" onClick={() => document.getElementById('mon-' + id)?.scrollIntoView({ behavior: 'smooth' })}>{name}</button>)}</nav>
+    <h2 id="mon-reports">Reports</h2>
     {all.reports.length ? all.reports.map(r => <article className="c-panel c-rep" key={r.id}>
       <p className="small">{r.message ? 'Message' : 'Event'} by {r.by && r.by !== r.name ? `${r.by}, of ${r.name}` : r.name}, reported by {r.reporter ?? 'an owner with no profile'} on {fmt(caboDay(r.at))}</p>
       <blockquote>{r.text}</blockquote>{r.reason && <p>Their note: {r.reason}</p>}
-      <div className="acts">{remove(r)}{pause(r.profile, r.name, r.held)}<button className="link" onClick={() => change(() => community.clearReport(r.id), 'Closed')}>Nothing wrong, close it</button></div>
+      <div className="acts">{remove(r, r.name)}{pause(r.profile, r.name, r.held)}<button className="link" onClick={() => change(() => community.clearReport(r.id), 'Closed')}>Nothing wrong, close it</button></div>
     </article>) : <p className="empty">Nothing reported.</p>}
 
-    <h2>Latest activity</h2>
+    <h2 id="mon-activity">Latest activity</h2>
     <div className="c-filters"><label>Room<select value={room} onChange={e => filter(() => setRoom(e.target.value))}><option value="">Everywhere</option>{club.rooms.map(r => <option key={r.id} value={r.id}>{r.name}</option>)}<option value="events">Events</option></select></label>
       <label>Person<select value={who} onChange={e => filter(() => setWho(e.target.value))}><option value="">Everyone</option>{all.members.map(m => <option key={m.id} value={m.id}>{m.name}</option>)}</select></label>
       <label>Words<input type="search" maxLength={100} placeholder="Search posts" value={words} onChange={e => filter(() => setWords(e.target.value))} /></label></div>
     {feed.length ? <ul className="c-feed">{feed.map(x => <li key={x.id}><p><By who={{ name: x.name, kind: x.name.includes(' & ') ? 'couple' : 'person' }} by={x.by} /><span className="small">{x.room_name}, {when(x.at)}{x.held && ', paused'}</span></p><p className="c-words">{x.text}</p>
-      <div className="acts">{(x.kind === 'message' || (x.starts ?? '') >= now) && <button className="link" onClick={() => go(x.kind === 'message' ? 'Chat' : 'Events', { id: x.id, room: x.room })}>Open</button>}{remove({ message: x.kind === 'message' ? x.id : null, event: x.kind === 'event' ? x.id : null })}{pause(x.profile, x.name, x.held)}</div></li>)}</ul>
+      <div className="acts">{(x.kind === 'message' || (x.starts ?? '') >= now) && <button className="link" onClick={() => go(x.kind === 'message' ? 'Chat' : 'Events', { id: x.id, room: x.room })}>Open</button>}{remove({ message: x.kind === 'message' ? x.id : null, event: x.kind === 'event' ? x.id : null }, x.name)}{pause(x.profile, x.name, x.held)}</div></li>)}</ul>
       : <p className="empty">{room || who || words ? 'Nothing matches.' : 'Nobody has posted yet.'}</p>}
     {more && <button className="ghost" disabled={busy} onClick={next}>{busy ? 'Loading…' : 'Show more'}</button>}
 
-    <h2>Members</h2>
+    <h2 id="mon-members">Members</h2>
     <p className="small lead">Friends, trips, units and private details never appear here. For a private profile you see the name and home only.</p>
     {all.members.length ? <ul className="c-feed c-roll">{all.members.map(m => <li key={m.id}><p><b>{m.name}</b><span className="small">{m.homes.join(', ') || 'No home listed'}</span></p><p className={`c-state ${m.state}`}>{STATE[m.state]}</p>
       <p className="small">{m.joined ? <>Joined {fmt(caboDay(m.joined), { month: 'short', day: 'numeric', year: 'numeric' })}<br />{m.last ? `Last post ${fmt(caboDay(m.last))}, ${m.posts} in 30 days` : 'No posts yet'}</> : ''}</p><div className="acts">{pause(m.id, m.name, m.state === 'paused')}</div></li>)}</ul> : <p className="empty">Nobody has made a profile yet.</p>}
 
-    <h2>What Superadmins did</h2>
+    <h2 id="mon-log">What Superadmins did</h2>
     <p className="small lead">Kept for 90 days. Nobody can change it. What people delete themselves is not recorded.</p>
     {all.log.length ? <ul className="c-feed">{all.log.map(l => <li key={l.id}><p><b>{l.action}</b>{l.about && `: ${l.about}`}<span className="small">By {l.by}, {when(l.at)}</span></p>{l.copy && <blockquote>{l.copy}</blockquote>}</li>)}</ul> : <p className="empty">Nothing yet.</p>}
   </div>;

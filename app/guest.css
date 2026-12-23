@@ -24,6 +24,7 @@ dt { font-weight: 500; }
   .top { height: 68px; margin-bottom: -68px; gap: 12px; }
   .top .mark { font-size: 15px; line-height: 1.25; letter-spacing: .1em; white-space: normal; text-wrap: balance; }
   .top .btn { padding: 10px 14px; }
+  .top .mark { min-height: 44px; display: inline-flex; align-items: center; }
 }
 
 .hero { position: relative; height: 100svh; min-height: 580px; max-height: 1100px; overflow: hidden; background: var(--wood); color: #fff; }
@@ -220,8 +221,10 @@ figcaption a { text-underline-offset: 3px; text-decoration-color: #9a9184; }
   .arrows { display: none; }
   .walk { padding-right: 0; }
   .yr i { display: none; }
-  .yr li { font-size: 14px; padding: 10px 6px; hyphens: auto; }
-  .yr li:last-child { font-size: 0; }
+  ul.yr { display: block; }
+  .yr li { display: flex; align-items: baseline; gap: 12px; background: none !important; color: inherit; padding: 12px 0; border-radius: 0; border-bottom: 1px solid var(--line, #0002); }
+  .yr li b { display: block; flex: 0 0 9.5em; font-weight: 500; }
+  div.yr { display: none; }
 }
 
 /* Inner pages */
@@ -337,3 +340,7 @@ figcaption a { text-underline-offset: 3px; text-decoration-color: #9a9184; }
 .g-kept { display: inline-block; background: color-mix(in srgb, var(--sea) 14%, #fff); border-radius: 999px; padding: 10px 22px; margin-bottom: 22px; }
 .g-adv dl { margin-top: 48px; }
 #start .onward { margin: 0; padding: 18px 22px; border-radius: var(--r); font-size: 19px; }
+.g-m, .g-on { display: none !important; }
+@media (max-width: 860px) { .g-on.g-on { display: flex !important; width: 100%; margin-top: 16px; } #book form { scroll-margin-top: 84px; } }
+@media (max-width: 700px) { .g-m.g-m { display: block !important; } .g-l { display: none; } }
+.g-cal .calfoot .err { margin: 0; }

@@ -1,16 +1,28 @@
 import { useRef, useState, type FormEvent } from 'react';
+import { fmt, usd } from '@/lib/format';
 import type { Season } from '@/lib/types';
 import { RateHelp } from './Advice';
 import { saveData, type ViewProps } from './shared';
 
-const DAY = '(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])';
+const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'], two = (n: number) => String(n).padStart(2, '0');
+const has = (s: Season, day: string) => s.from <= s.to ? day >= s.from && day <= s.to : day >= s.from || day <= s.to;
+const meet = (a: Season, b: Season) => has(a, b.from) || has(b, a.from);
+const said = (day: string) => fmt(`2024-${day}`);
+
+/** A month and a day, kept as "12-20". */
+function Day({ label, value, set }: { label: string; value: string; set(v: string): void }) {
+  const [m, d] = value.split('-').map(Number), last = new Date(Date.UTC(2024, m, 0)).getUTCDate();
+  return <fieldset className="day"><legend>{label}</legend><select aria-label={`${label}, month`} value={m} onChange={e => set(`${two(+e.target.value)}-${two(Math.min(d, new Date(Date.UTC(2024, +e.target.value, 0)).getUTCDate()))}`)}>{MONTHS.map((n, i) => <option key={n} value={i + 1}>{n}</option>)}</select><select aria-label={`${label}, day`} value={d} onChange={e => set(`${two(m)}-${two(+e.target.value)}`)}>{Array.from({ length: last }, (_, i) => <option key={i} value={i + 1}>{i + 1}</option>)}</select></fieldset>;
+}
 
 /** The form starts again whenever saved rates change, so it always shows what guests see. */
 export const Rates = (p: ViewProps) => { const { home: _, ...rates } = p.settings; return <><RateHelp {...p} /><Form key={JSON.stringify(rates)} {...p} /></>; };
 
 function Form({ me, home, settings: S, act }: ViewProps) {
   const nextId = useRef(S.seasons.length);
-  const [seasons, setSeasons] = useState<{ id: number; s: Partial<Season> }[]>(() => S.seasons.map((s, id) => ({ id, s })));
+  const [seasons, setSeasons] = useState<{ id: number; s: Season; fresh?: boolean }[]>(() => S.seasons.map((s, id) => ({ id, s })));
+  const put = (id: number, s: Partial<Season>) => setSeasons(l => l.map(x => x.id === id ? { ...x, s: { ...x.s, ...s } } : x));
+  const up = (i: number) => setSeasons(l => l.map((x, n) => n === i - 1 ? l[i] : n === i ? l[i - 1] : x));
   const save = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     const d = new FormData(e.currentTarget), text = (k: string) => String(d.get(k)), num = (k: string) => +text(k);
@@ -18,28 +30,27 @@ function Form({ me, home, settings: S, act }: ViewProps) {
       ...now,
       baseRate: num('baseRate'), cleaningFee: num('cleaningFee'), taxRate: +(num('taxRate') / 100).toFixed(6),
       minNights: num('minNights'), maxGuests: num('maxGuests'), maxAdvanceDays: num('maxAdvanceDays'),
-      seasons: seasons.map(({ id }) => ({ name: text(`name-${id}`), from: text(`from-${id}`), to: text(`to-${id}`), rate: num(`rate-${id}`), minNights: num(`min-${id}`) })),
+      seasons: seasons.map(({ s }) => ({ ...s, name: s.name.trim() })),
       cancellation: text('cancellation'), contactEmail: text('contactEmail'), sample: !d.has('real'), advisorPct: num('advisorPct'), ...me.team && { instantBook: d.has('instantBook'), payOnline: d.has('payOnline') },
     })), home.status === 'live' ? 'Rates saved. The site shows them now.' : 'Rates saved');
   };
   const num = (name: string, label: string, value: number, step = 1, min = 0) => <label>{label}<input name={name} type="number" min={min} step={step} defaultValue={value} required /></label>;
-  return <form onSubmit={save}>
+  // A closed season with something missing is opened, so the browser can point at it.
+  return <form onSubmit={save} onInvalidCapture={e => { const d = (e.target as HTMLElement).closest('details'); if (d) d.open = true; }}>
     <h2>Rates</h2>
     <div className="card"><div className="f">
       {num('baseRate', 'Standard night, $', S.baseRate)}{num('cleaningFee', 'Cleaning, $', S.cleaningFee)}{num('taxRate', 'Tax, %', +(S.taxRate * 100).toFixed(4), 0.01)}
       {num('minNights', 'Minimum nights', S.minNights, 1, 1)}{num('maxGuests', 'Most guests', S.maxGuests, 1, 1)}{num('maxAdvanceDays', 'Bookable days ahead', S.maxAdvanceDays)}
     </div></div>
     <h2>Seasons</h2>
-    <div className="card"><p className="small">Dates are month-day, such as 12-20. If two seasons overlap, the higher one in the list wins.</p>
-      {seasons.map(({ id, s }) => <div className="sea" key={id}>
-        <label>Name<input name={`name-${id}`} required maxLength={40} defaultValue={s.name} /></label>
-        <label>From<input name={`from-${id}`} required pattern={DAY} defaultValue={s.from} /></label>
-        <label>To<input name={`to-${id}`} required pattern={DAY} defaultValue={s.to} /></label>
-        <label>Night, $<input name={`rate-${id}`} type="number" min="1" required defaultValue={s.rate} /></label>
-        <label>Min nights<input name={`min-${id}`} type="number" min="1" required defaultValue={s.minNights ?? S.minNights} /></label>
-        <button type="button" className="ghost" onClick={() => setSeasons(l => l.filter(x => x.id !== id))}>Remove</button>
-      </div>)}
-      <button type="button" className="ghost" onClick={() => { const id = nextId.current++; setSeasons(l => [...l, { id, s: {} }]); }}>Add season</button>
+    <div className="card">{!seasons.length && <p>The standard night applies all year. Add a season for the weeks that are worth more.</p>}
+      {seasons.map(({ id, s, fresh }, i) => { const over = seasons.slice(0, i).filter(x => meet(x.s, s)).map(x => x.s.name || 'the one above'); return <details className="season" key={id} open={fresh}>
+        <summary><b>{s.name || 'New season'}</b><span>{said(s.from)} to {said(s.to)}</span><span>{usd(s.rate)} a night</span>{over.length > 0 && <span className="small">Overlaps {over.join(' and ')}, which comes first on shared days.</span>}</summary>
+        <div className="f"><label>Name<input required maxLength={40} pattern=".*\S.*" value={s.name} onChange={e => put(id, { name: e.target.value })} /></label><Day label="From" value={s.from} set={from => put(id, { from })} /><Day label="To" value={s.to} set={to => put(id, { to })} />
+          <label>Night, $<input type="number" min="1" required value={s.rate || ''} onChange={e => put(id, { rate: +e.target.value })} /></label><label>Minimum nights<input type="number" min="1" required value={s.minNights || ''} onChange={e => put(id, { minNights: +e.target.value })} /></label></div>
+        <div className="acts">{over.length > 0 && <button type="button" className="ghost" onClick={() => up(i)}>Move up</button>}<button type="button" className="link" onClick={() => setSeasons(l => l.filter(x => x.id !== id))}>Remove this season</button></div>
+      </details>; })}
+      <button type="button" className="ghost" onClick={() => { const id = nextId.current++; setSeasons(l => [...l, { id, fresh: true, s: { name: '', from: '12-20', to: '01-04', rate: S.baseRate, minNights: S.minNights } }]); }}>Add a season</button>
     </div>
     <h2>Booking</h2>
     <div className="card f" style={{ gridTemplateColumns: '1fr' }}>
@@ -51,6 +62,6 @@ function Form({ me, home, settings: S, act }: ViewProps) {
       {me.team ? <label className="sw"><input type="checkbox" name="instantBook" defaultChecked={S.instantBook} />Take payment online without approval (needs Stripe)</label>
         : <p className="small">{S.instantBook ? 'Guests pay online when they book, without waiting for approval.' : 'Guests ask first, and you approve each stay.'} Ask a Superadmin to change this.</p>}
     </div>
-    <button>Save rates</button>
+    <div className="savebar on"><button>Save rates</button></div>
   </form>;
 }

@@ -40,3 +40,5 @@ export function quote(S: Settings, checkin: string, checkout: string, guests: nu
   const cents = Math.round((room + S.cleaningFee) * (1 + S.taxRate) * 100 + 1e-6);
   return { nights: n, groups, room, cleaning: S.cleaningFee, tax: cents / 100 - room - S.cleaningFee, total: cents / 100 };
 }
+/** The first day of a date's year. */
+export const yearOf = (d: string) => d.slice(0, 4) + '-01-01';

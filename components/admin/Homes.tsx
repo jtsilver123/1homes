@@ -10,11 +10,11 @@ import type { HomeRow, Me, Owner } from '@/lib/types';
 import { steps } from './Ready';
 import { Empty, HOME_STATUS, Pill, clashesOf, dates, dueCount, payState, pickHome, requestsOf, sourceOf, sum, type Data, type Tab, type ViewProps } from './shared';
 
-type Props = Data & { me: Me; homes: HomeRow[]; owners: Owner[]; act: ViewProps['act']; open(id: string, tab?: Tab): Promise<void> };
+type Props = Data & { me: Me; homes: HomeRow[]; owners: Owner[]; act: ViewProps['act']; open(id: string, tab?: Tab): Promise<void>; /** Reports in the owners' community. */ reports: number; monitor(): void; answered: ViewProps['answered'] };
 const s = (n: number, w: string) => `${n} ${w}${n === 1 ? '' : 's'}`;
 
 /** The team's first page: what needs doing anywhere, then every home. */
-export function Homes({ homes, owners, act, open, ...all }: Props) {
+export function Homes({ homes, owners, act, open, reports, monitor, answered, ...all }: Props) {
   const now = today();
   const rows = homes.map(h => {
     const d = pickHome(all, h.id), sold = d.bookings.filter(b => b.status === 'confirmed');
@@ -32,21 +32,22 @@ export function Homes({ homes, owners, act, open, ...all }: Props) {
       ...r.bank.length ? [item('bank', 'warm', 'Bank needed', `Guests paid ${usd(sum(r.bank, b => b.card_paid))} here and the owner’s bank is not connected`, 'Payouts')] : [],
       ...r.due ? [item('due', '', 'Checklist', `${s(r.due, 'job')} due now`, 'Checklist')] : [],
     ];
-  }).sort((a, b) => +(b.kind === 'bad') - +(a.kind === 'bad'));
-  const year = now.slice(0, 4), stays = all.bookings.filter(b => b.status === 'confirmed' && b.checkin.startsWith(year)), total = sum(stays, b => b.total), direct = sum(stays.filter(b => !b.channel), b => b.total);
+  }).concat(rows.filter(r => r.h.status === 'draft').map(r => ({ key: r.h.id + 'draft', home: r.h, name: r.name, kind: '', label: 'Draft', text: r.left ? `${s(r.left, 'step')} left before guests can see it` : 'Ready to go live', tab: 'Setup' as Tab }))).sort((a, b) => +(b.kind === 'bad') - +(a.kind === 'bad'));
+  const year = now.slice(0, 4), got = sum(all.payouts.filter(p => p.created_at.startsWith(year)), p => Number(p.our_fee)), done = new Set(all.payouts.map(p => p.booking)), coming = sum(all.bookings.filter(b => b.status === 'confirmed' && b.card_paid > 0 && !done.has(b.id)), ourFee), stays = all.bookings.filter(b => b.status === 'confirmed' && b.checkin.startsWith(year)), total = sum(stays, b => b.total), direct = sum(stays.filter(b => !b.channel), b => b.total);
   return <>
     <h2>Needs attention</h2>
-    {todo.length ? <div className="todo">{todo.map(t => <button key={t.key} className="need" onClick={() => open(t.home.id, t.tab)}><Pill kind={t.kind}>{t.label}</Pill><span>{t.text}</span><span className="small">{t.name}</span></button>)}</div>
+    {todo.length || reports ? <div className="todo">{reports > 0 && <button className="need" onClick={monitor}><Pill kind="bad">Report</Pill><span>{s(reports, 'report')} from owners to look at</span><span className="small">Community</span></button>}{todo.map(t => <button key={t.key} className="need" onClick={() => open(t.home.id, t.tab)}><Pill kind={t.kind}>{t.label}</Pill><span>{t.text}</span><span className="small">{t.name}</span></button>)}</div>
       : <Empty>All caught up. Requests, double bookings and jobs due at any home appear here.</Empty>}
-    <Applications act={act} />
+    <Applications act={act} open={open} answered={answered} />
     <h2>The business in {year}</h2>
     <div className="st">
       <div><b>{usd(total)}</b>booked across all homes</div>
-      <div><b>{usd(sum(stays, ourFee))}</b>our fees on those stays</div>
+      <div><b>{usd(got)}</b>our fees collected</div>
+      <div><b>{usd(coming)}</b>our fees to come, from stays paid here</div>
       <div><b>{stays.length}</b>{stays.length === 1 ? 'stay' : 'stays'} this year</div>
       <div><b>{total ? Math.round(direct / total * 100) : 0}%</b>of that booked direct</div>
     </div>
-    <p className="small">By arrival date. Platform stays count once their price is added.</p>
+    <p className="small">By arrival date. Platform stays count once their price is added.{sum(stays.filter(b => b.channel), ourFee) > 0 && ` Our fee on platform stays comes to ${usd(sum(stays.filter(b => b.channel), ourFee))}. It is not collected here, since platforms pay owners themselves.`}</p>
     <div className="mh"><h2>All homes</h2><span className="small">{s(homes.length, 'home')}, {homes.filter(h => h.status === 'live').length} live</span></div>
     {rows.length ? <div className="homes">{rows.map(({ h, name, next, inside, ...r }) => {
       const cover = homeOf(h.data).photos[0]?.src, mine = owners.filter(o => o.home === h.id);

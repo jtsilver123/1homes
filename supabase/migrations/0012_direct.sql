@@ -5,6 +5,7 @@ alter table public.bookings
   add advisor jsonb not null default '{}', -- the travel advisor who booked it: name, agency
   add advisor_fee numeric(12,2) not null default 0 check (advisor_fee >= 0), -- fixed when booked; the owner pays it after the stay
   add advisor_paid date,
+  add withdrawn boolean not null default false, -- the guest took their own request back
   add gift jsonb not null default '{}', -- a stay an owner gives someone: who from, and a note. Never priced, so it earns and costs nothing
   add constraint gifts_are_free check (gift = '{}' or (total = 0 and channel is null and length(gift->>'from') between 1 and 80 and length(coalesce(gift->>'note', '')) <= 600));
 -- A guest who stayed can pass the home on to a friend. This says whose stay it came from.
@@ -160,6 +161,7 @@ begin
   return jsonb_build_object('status', b.status, 'checkin', b.checkin, 'checkout', b.checkout, 'guests', b.guests, 'today', d,
     'name', case when sure and b.uid is null and b.advisor = '{}' then split_part(trim(b.name), ' ', 1) else '' end,
     'direct', b.channel is null, 'total', case when b.channel is null and b.gift = '{}' then b.total end, 'paid', case when b.channel is null and b.gift = '{}' then b.paid end, 'gift', nullif(b.gift, '{}'),
+    'taxed', coalesce((h.data->>'taxRate')::numeric, 0) > 0, 'withdrawn', b.withdrawn,
     'payable', sure and b.channel is null and b.card_paid = 0 and b.total > b.paid and b.checkout >= d and coalesce((h.data->>'payOnline')::boolean, false) and not coalesce((h.data->>'sample')::boolean, true),
     'trip', case when sure then b.trip else '{}'::jsonb end,
     'slug', case when h.status = 'live' then h.slug end, 'home', h.data->'home', 'email', h.data->>'contactEmail', 'cancellation', h.data->>'cancellation',
@@ -173,7 +175,7 @@ end $$;
 create function public.guest_withdraw(p_key uuid) returns void
 language plpgsql security definer set search_path = public as $$
 begin
-  update bookings set status = 'cancelled' where guest_key = p_key and status = 'request';
+  update bookings set status = 'cancelled', withdrawn = true where guest_key = p_key and status = 'request';
   if not found then raise exception 'This request has already been answered. Write to the owners to change it.'; end if;
 end $$;
 -- A friend's link from a guest who stayed. It opens a page and grants nothing; the only words on it are two names.

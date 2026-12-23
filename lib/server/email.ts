@@ -1,20 +1,25 @@
 import 'server-only';
 import { db, env, row, siteUrl } from './db.ts';
 import { homeOf } from '../site.ts';
-import { confirmation, confirmedSubject, received } from '../messages.ts';
+import { confirmation, confirmedSubject, declined, received } from '../messages.ts';
 import { fmt, usd } from '../format.ts';
 import { firstNames, fullNames, type Asked } from '../joining.ts';
 import type { Advisor, Application, Booking, Channel, HomeRow } from '../types.ts';
 
 export interface Mail { to: string | string[]; subject: string; text: string; replyTo?: string }
 
-/** Cloudflare Email Service. Kept on an object so tests can replace it. */
+/** Resend. Kept on an object so tests can replace it. */
 export const mailer = {
   async send(m: Mail) {
-    const from = env('EMAIL_FROM');
-    if (!from) throw new Error('Email is not set up yet.');
-    const { env: worker } = await import('cloudflare:workers');
-    await worker.EMAIL.send({ ...m, from });
+    const from = env('EMAIL_FROM'), key = env('RESEND_API_KEY');
+    if (!from || !key) throw new Error('Email is not set up yet.');
+    // Resend refuses a request with no User-Agent, and Workers do not send one by themselves.
+    const r = await fetch('https://api.resend.com/emails', {
+      method: 'POST', signal: AbortSignal.timeout(10000),
+      headers: { authorization: `Bearer ${key}`, 'content-type': 'application/json', 'user-agent': 'direct-booking/1.0' },
+      body: JSON.stringify({ from, to: m.to, subject: m.subject, text: m.text, ...(m.replyTo && { reply_to: m.replyTo }) }),
+    });
+    if (!r.ok) { console.error('Resend refused an email:', r.status, (await r.text()).slice(0, 300)); throw new Error('The email could not be sent.'); }
   },
 };
 
@@ -49,12 +54,13 @@ export async function requested(id: string) {
   });
 }
 
-/** Emails a guest that their stay is confirmed. Throws a message the owner can act on. */
+/** Emails a guest that their stay is confirmed, or that the owners cannot take it. Throws a message the owner can act on. */
 export async function confirmed(id: string) {
   const b = await booking(id);
-  if (!b || b.status !== 'confirmed' || !b.email) throw new Error('Only a confirmed stay with an email address can be emailed.');
+  if (!b || !['confirmed', 'declined'].includes(b.status) || !b.email) throw new Error('Only a stay that was answered, with an email address, can be emailed.');
   const { settings, home } = await site(b.home);
   if (!settings.contactEmail) throw new Error('Add a contact email under Rates first, so guests can reply.');
+  if (b.status === 'declined') { await mailer.send({ to: b.email, subject: `Your request for ${home.name}`, text: declined(b, home.name, stayUrl(b.guest_key)), replyTo: settings.contactEmail }); return; }
   await mailer.send({ to: b.email, subject: confirmedSubject(home.name), text: confirmation(b, home.name, home.arrival, stayUrl(b.guest_key), !!settings.payOnline), replyTo: settings.contactEmail });
 }
 

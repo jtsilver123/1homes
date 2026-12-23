@@ -14,7 +14,8 @@ export interface ViewProps {
 }
 /** A post opened from Monitor. */
 export interface Target { id: string; room: string | null }
-export type View = 'Who’s here' | 'Friends' | 'Chat' | 'Events' | 'My profile' | 'Monitor';
+export const VIEWS = ['Who’s here', 'Friends', 'Chat', 'Events', 'My profile', 'Monitor'] as const;
+export type View = typeof VIEWS[number];
 
 const TONES = ['var(--sea)', 'var(--clay)', 'var(--mute)', 'color-mix(in srgb, var(--sea) 55%, var(--clay))', 'color-mix(in srgb, var(--sea) 65%, var(--ink))', 'color-mix(in srgb, var(--clay) 65%, var(--ink))'];
 const tone = (id: string) => TONES[[...id].reduce((n, c) => (n * 31 + c.charCodeAt(0)) >>> 0, 7) % TONES.length];

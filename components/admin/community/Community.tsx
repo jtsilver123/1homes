@@ -14,8 +14,8 @@ import { Monitor } from './Monitor';
 import { Avatar, Icon, type Target, type View, type ViewProps } from './parts';
 
 /** The owners' private circle. See docs/community.md. The database decides what each person receives. */
-export function Community({ homes, me, say }: { homes: HomeRow[]; me: Me; say(message: string, bad?: boolean): void }) {
-  const [club, setClub] = useState<Club | null>(), [problem, setProblem] = useState(''), [view, setView] = useState<View>('Who’s here'), [opened, setOpened] = useState<View[]>(['Who’s here']), [skip, setSkip] = useState<boolean>(), [target, setTarget] = useState<Target>(), turn = useRef(0);
+export function Community({ homes, me, say, view, show }: { view: View; show(v: View): void; homes: HomeRow[]; me: Me; say(message: string, bad?: boolean): void }) {
+  const [club, setClub] = useState<Club | null>(), [problem, setProblem] = useState(''), [skip, setSkip] = useState<boolean>(), [seen, setSeen] = useState<View[]>([]), [target, setTarget] = useState<Target>(), turn = useRef(0);
   const load = useCallback(async () => { const mine = ++turn.current, c = await community.load(); if (mine === turn.current) setClub(c); }, []);
   const start = useCallback(() => { setProblem(''); load().catch(e => setProblem(errorText(e))); }, [load]);
   useEffect(() => {
@@ -24,7 +24,9 @@ export function Community({ homes, me, say }: { homes: HomeRow[]; me: Me; say(me
     return () => { clearInterval(t); document.removeEventListener('visibilitychange', again); };
   }, [start, load]);
   const act = useCallback<ViewProps['act']>(async (f, done) => { try { await f(); await load(); if (done) say(done); return true; } catch (e) { say(errorText(e), true); return false; } }, [load, say]);
-  const go = useCallback((v: View, t?: Target) => { setView(v); setTarget(t); setOpened(l => l.includes(v) ? l : [...l, v]); }, []);
+  const go = useCallback((v: View, t?: Target) => { setTarget(t); show(v); }, [show]);
+  useEffect(() => { setSeen(l => l.includes(view) ? l : [...l, view]); }, [view]);
+  const opened = [...seen, view];
 
   if (problem) return <div className="cm"><p className="err" role="alert">{problem}</p><button onClick={start}>Try again</button></div>;
   if (club === undefined) return <div className="cm"><div className="skel" role="status"><span className="vh">Loading</span><i /><i /><i /></div></div>;

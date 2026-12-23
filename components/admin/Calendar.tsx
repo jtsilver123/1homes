@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { errorText, fmt } from '@/lib/format';
 import { add, addMonths, nights, today } from '@/lib/pricing';
+import { OpenWeeks } from './Advice';
 import { store } from '@/lib/store';
 import type { Booking } from '@/lib/types';
 import { OWNER_STAY } from './Today';
@@ -44,6 +45,7 @@ export function Calendar(p: ViewProps) {
     </div>
     <p className="small key"><span><i className="n-us" />{mine ? 'You are here' : 'Owners are here'}</span><span><i className="n-guest" />Guest, booked direct</span><span><i className="n-ch" />Guest, from another site</span><span><i className="n-held" />Held</span><span><i className="n-shut" />Closed</span><span><i className="k-open" />Open</span></p>
     <p className="small">Tap an open day to close it, or a stay to see it. Every booking, approval and change shows here at once.</p>
+    <OpenWeeks {...p} />
     <Subscribe {...p} />
   </>;
 }

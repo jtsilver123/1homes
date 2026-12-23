@@ -15,9 +15,9 @@ export function signInProblem(): string {
   return text ? `Sign-in did not work: ${text}` : 'Sign-in did not work. Please try again.';
 }
 
-export function SignIn({ problem }: { problem: string }) {
+export function SignIn({ problem, done }: { problem: string; /** The preview signs in at once. */ done(): void }) {
   return <main className="in1"><p className="small brand">{BRAND}</p>
-    <SignInForm problem={problem} title="Sign in to run your home" hint="No password needed. Use the email your home is listed under." google={() => store.signInWithGoogle()} send={e => store.emailLink(e)} />
+    <SignInForm problem={problem} title="Sign in to run your home" hint="No password needed. Use the email your home is listed under." google={async () => { await store.signInWithGoogle(); if (store.demo) done(); }} send={async e => { await store.emailLink(e); if (store.demo) done(); }} />
     <p className="small">Own a home here but not a member yet? <Link href="/join">Apply to join</Link></p>
     <Link href="/">Back to the site</Link></main>;
 }

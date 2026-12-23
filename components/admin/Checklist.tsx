@@ -1,5 +1,5 @@
 import { useState, type FormEvent, type ReactNode } from 'react';
-import { WHEN, dueNow, jobs, whenKey, whenLabel, type Job } from '@/lib/checklist';
+import { WHEN, byStay, dueNow, jobs, whenKey, whenLabel, type Job } from '@/lib/checklist';
 import { fmt } from '@/lib/format';
 import { add, today } from '@/lib/pricing';
 import { store } from '@/lib/store';
@@ -12,7 +12,7 @@ export function Checklist({ home, bookings, channels, tasks, done, act, edit }: 
   const now = today(), all = jobs(bookings, tasks, done), late = dueNow(all, now);
   const soon = all.filter(j => j.due > now && j.due <= add(now, 14)), ticked = all.filter(j => j.done && j.due <= now && j.booking.checkout >= add(now, -14));
   const group = (title: string, list: Job[], empty?: string) => (list.length > 0 || empty) && <><h2>{title}</h2>
-    {list.length ? <div className="todo">{list.map(j => <Item key={j.booking.id + j.task.id} j={j} now={now} act={act} channels={channels} open={() => edit(j.booking)} />)}</div> : <Empty>{empty}</Empty>}</>;
+    {list.length ? <Stays {...{ list, now, act, channels, edit }} /> : <Empty>{empty}</Empty>}</>;
   const addTask = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault(); const f = e.currentTarget, d = new FormData(f), [anchor, days] = String(d.get('when')).split(':');
     if (await act(() => store.addTask({ home: home.id, name: String(d.get('name')).trim(), anchor: anchor as Task['anchor'], days: +days, sort: Math.max(0, ...tasks.map(t => t.sort)) + 1 }), 'Added to every stay')) f.reset();
@@ -20,7 +20,7 @@ export function Checklist({ home, bookings, channels, tasks, done, act, edit }: 
   return <>
     {group('To do now', late, 'Nothing is due. Jobs appear here on the day they are needed.')}
     {group('Next two weeks', soon)}
-    {ticked.length > 0 && <details style={{ marginTop: 20 }}><summary>Done lately ({ticked.length})</summary><div className="todo">{ticked.map(j => <Item key={j.booking.id + j.task.id} j={j} now={now} act={act} channels={channels} open={() => edit(j.booking)} />)}</div></details>}
+    {ticked.length > 0 && <details style={{ marginTop: 20 }}><summary>Done lately ({ticked.length})</summary><Stays list={ticked} {...{ now, act, channels, edit }} /></details>}
     <h2>Jobs for every stay</h2>
     <p className="lead">Each confirmed stay gets this list, whether it was booked here, on Airbnb or anywhere else. If the dates change, the due days move with them.</p>
     <div className="card">
@@ -35,13 +35,13 @@ export function Checklist({ home, bookings, channels, tasks, done, act, edit }: 
   </>;
 }
 
-export function Item({ j, now, act, channels, open }: { j: Job; now: string; open(): void } & Tick) {
-  const late = !j.done && j.due < now;
-  return <div className={`job ${j.done ? 'done' : ''}`}>
-    <Check j={j} act={act}>{j.task.name}</Check>
-    <span className={late ? 'err' : ''}>{j.due === now ? 'Today' : `${late ? 'Was due ' : ''}${fmt(j.due, { weekday: 'short', month: 'short', day: 'numeric' })}`}{j.nextArrival && <><br /><b className="small">Next guest arrives the same day</b></>}</span>
-    <button className="link" onClick={open}><Badge name={sourceOf(j.booking, channels)} /> <span>{j.booking.name || 'Guest'}, {dates(j.booking)}</span></button>
-  </div>;
+/** Jobs under the stay they are for, so a guest is named once. */
+export function Stays({ list, now, act, channels, edit, most = Infinity }: { list: Job[]; now: string; most?: number } & Tick & Pick<ViewProps, 'edit'>) {
+  return byStay(list).slice(0, most).map(l => { const b = l[0].booking, late = l.filter(j => !j.done && j.due < now).length; return <section className="todo by" key={b.id}>
+    <button className="link who" onClick={() => edit(b)}><Badge name={sourceOf(b, channels)} /> <span><b>{b.name || 'Guest'}</b>, {dates(b)}</span></button>
+    {l.map(j => <div className={`job ${j.done ? 'done' : ''}`} key={j.task.id}><Check j={j} act={act}>{j.task.name}{j.nextArrival && <span className="small"> The next guest arrives the same day.</span>}</Check><span className="small">{j.due === now ? 'Today' : fmt(j.due, { weekday: 'short', month: 'short', day: 'numeric' })}</span></div>)}
+    {late > 0 && <p className="small err">{late === 1 ? 'One is' : `${late} are`} past the day set for it.</p>}
+  </section>; });
 }
 
 const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;

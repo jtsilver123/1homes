@@ -22,7 +22,7 @@ function OneCalendar() {
     <p className="small" aria-live="polite">Booked on {at ? WHERE[at] : 'your own page'}, closed on the other two. Other platforms can take a few hours to read our calendar.</p></div>;
 }
 
-const Slip = ({ children, note }: { children: ReactNode; note?: string }) => <div className="o-slip"><div>{children}</div>{note && <p className="small">{note}</p>}</div>;
+const Slip = ({ children, note }: { children: ReactNode; note?: string }) => <div className="o-slip"><small>Example</small><div>{children}</div>{note && <p className="small">{note}</p>}</div>;
 const TOOLS: [string, string, ReactNode][] = [
   ['Know what to charge', 'Suggestions for the seasons and holidays, each with its reason, worked out from your own calendar. You choose; no price ever changes by itself. It also shows what to list on Airbnb or Vrbo to keep the same amount you would direct.',
     <Slip key="1"><b>Thanksgiving week</b><p>No rate of its own yet.</p><p className="o-big"><s>{usd(1450)}</s> {usd(1750)}</p><span className="o-chip">Use {usd(1750)}</span></Slip>],
@@ -33,12 +33,16 @@ const TOOLS: [string, string, ReactNode][] = [
   ['Guests who come back to you', 'Your guests book on your page, not in a list of thousands. After a direct stay they can ask for the same week next year, or pass your home on to a friend.',
     <Slip key="4"><b>The same week, next year</b><p>It’s open. Ask for it now.</p><span className="o-chip">Ask for our week</span></Slip>],
   ['Paid to your bank', 'Guests who book with you pay by card, and the money goes to your US or Canadian bank account after they arrive. Every stay shows what the guest paid, each fee and what you keep.',
-    <Slip key="5"><p className="o-ln"><span>Guest paid</span><span>{usd(7600)}</span></p><p className="o-ln"><span>Fees</span><span>shown line by line</span></p><p className="o-ln o-tot"><span>You keep</span><span>to your bank</span></p></Slip>],
+    <Slip key="5"><p className="o-ln"><span>Guest paid</span><span>{usd(7600)}</span></p><p className="o-ln"><span>Our fee, at 10%</span><span>{usd(760)}</span></p><p className="o-ln"><span>Card charge</span><span>{usd(220)}</span></p><p className="o-ln o-tot"><span>To your bank</span><span>{usd(6620)}</span></p></Slip>],
+  ['See it in your own calendar', 'A private link puts your home’s schedule in Google, Apple or Outlook: when it is open, when guests are in, and when it is yours. It follows every change, and never shows a name or an amount.',
+    <Slip key="7"><p className="o-ln"><span>Feb 1 to 8</span><span>Guests</span></p><p className="o-ln"><span>Feb 8 to 14</span><span>Open</span></p><p className="o-ln"><span>Feb 14 to 21</span><span>You are here</span></p></Slip>],
+  ['Guests who feel expected', 'Each guest has a private page for their stay: the price, how to get in, the Wi-Fi and your favorite places. Door codes show only close to arrival.',
+    <Slip key="8"><b>Welcome, Ana</b><p>4 days to go. Your guide is ready.</p></Slip>],
   ['Nothing forgotten', 'Every stay, wherever it was booked, gets the same checklist, from cleaning to a welcome. Open the app and the first page tells you who is there, what is waiting and what comes next.',
     <Slip key="6"><p className="o-tick">Cleaner booked</p><p className="o-tick">Welcome note sent</p><p className="o-tick o-next">Fridge stocked</p></Slip>],
 ];
 const CLUB: [string, string][] = [
-  ['Know your neighbours', 'A profile for one person or a couple. Owners who know your unit can find you, if you allow it.'],
+  ['Know your neighbors', 'A profile for one person or a couple. Owners who know your unit can find you, if you allow it.'],
   ['See who is in town', 'Share your dates with friends, with every owner, or with nobody.'],
   ['Plan something', 'A dinner, a boat day, a morning walk. Say who can come and see who will.'],
   ['Ask people who know', 'Who fixed the terrace, who to call for a chef. Rooms for local tips, home care and renting.'],
@@ -73,7 +77,7 @@ function Ask() {
 export function Owners({ sites }: { sites?: SiteData[] | null }) {
   const site = useSites(sites)[0], shots = site ? homeOf(site.settings).photos : [], shot = (re: RegExp, n: number) => shots.find(p => re.test(p.name)) ?? shots[n];
   return <>
-    <Demo /><Header clear={shots.length > 0} links={[['/', 'Book a stay'], ['#renting', 'Renting'], ['#community', 'Community']]} />
+    <Demo /><Header clear={shots.length > 0} links={[['/', 'Book a stay'], ['#renting', 'Renting'], ['#community', 'Community']]} signin />
     <main className="owners">
       <section className={`o-hero ${shots.length ? '' : 'o-bare'}`}><div className="o-art"><Photo shot={shot(/terrace/i, 0)} alt="" eager /></div><div className="o-say"><p className="where">For owners at {PROPERTIES.map(p => p.name).join(' and ')}</p><h1>Your home in Cabo, in good company</h1>
         <p>One calm place to rent it, share it and look after it, and a private community of the people who own here too.</p><div className="o-acts"><Link className="btn" href="/join">Ask to join</Link><a className="btn ghost" href="#renting">See what is inside</a></div></div></section>
@@ -82,9 +86,9 @@ export function Owners({ sites }: { sites?: SiteData[] | null }) {
 
       <section className="band o-tools"><div className="in"><h2>Less to do, more to keep</h2>
         {TOOLS.map(([t, d, slip]) => <article key={t}><div><h3>{t}</h3><p>{d}</p></div>{slip}</article>)}
-        <p className="small">Examples, with made-up numbers.</p></div></section>
+        <div className="o-end"><p className="small">Examples, with made-up numbers. Fees are agreed with you first.</p><Link className="btn" href="/join">Ask to join</Link></div></div></section>
 
-      <section className="o-club" id="community"><div className="o-pic"><Photo shot={shot(/pool/i, 1)} alt="" /></div><div className="o-in"><p className="where">Owners only</p><h2>A private community</h2><p>Guests never see it. Every member owns a home here, and has shown us so.</p>
+      <section className="o-club" id="community"><div className="o-pic"><Photo shot={shot(/pool/i, 1)} alt="" /></div><div className="o-in"><p className="where">Owners only</p><h2>A private community</h2><p>Guests never see it. Every owner here has shown us their home is theirs. We run it, and can see and remove what is posted.</p>
         <dl>{CLUB.map(([t, d]) => <div key={t}><dt>{t}</dt><dd>{d}</dd></div>)}</dl>
         <p>Never rent your home? You are just as welcome.</p><Link className="btn" href="/join?wants=community">Join the community only</Link></div></section>
 
@@ -92,6 +96,6 @@ export function Owners({ sites }: { sites?: SiteData[] | null }) {
         <div className="o-end"><p>Fees are agreed with you before anything goes live. There is nothing to pay to ask.</p><Link className="btn" href="/join">Ask to join</Link></div></div></section>
       <Ask />
     </main>
-    <Footer />
+    <Footer note={PROPERTIES.map(p => p.note).join(' ')} />
   </>;
 }

@@ -3,7 +3,7 @@ import { errorText, fmt, usd } from '@/lib/format';
 import { advisorFee, channelFee, kept, ourFee } from '@/lib/money';
 import { store } from '@/lib/store';
 import type { Booking, Channel, Status } from '@/lib/types';
-import { Badge, Empty, Row, active, clashesOf, dates, hasFee, keeps, requestsOf, sourceOf, sum, type ViewProps } from './shared';
+import { Badge, Empty, Row, Sure, active, clashesOf, dates, hasFee, keeps, requestsOf, sourceOf, sum, type ViewProps } from './shared';
 
 export function Bookings(p: ViewProps) {
   const { bookings, channels, home, mine, edit } = p, t = today(), e90 = add(t, 90);
@@ -26,15 +26,20 @@ export function Bookings(p: ViewProps) {
   </>;
 }
 
+const meet = (a: Booking, b: Booking) => a.checkin < b.checkout && b.checkin < a.checkout;
+
 /** Requests and double bookings: whatever is waiting on a decision. Nothing at all when there are none. */
-export function Asks({ bookings, channels, edit, act, say }: ViewProps) {
-  const requests = requestsOf(bookings), clashes = clashesOf(bookings);
+export function Asks({ bookings, channels, home, mine, edit, act, say }: ViewProps) {
+  const requests = requestsOf(bookings), clashes = clashesOf(bookings), first = (b: Booking) => b.name.split(' ')[0] || 'the guest';
+  const others = (b: Booking) => requests.filter(x => x !== b && meet(x, b));
+  const gone = (b: Booking) => bookings.find(x => active(x) && meet(x, b));
   const set = async (b: Booking, status: Status) => {
-    const ok = await act(() => store.update(b.id, { status }), status === 'confirmed' ? 'Approved. The dates are blocked.' : status === 'declined' && b.status === 'request' ? `Declined ${b.name}. Let them know by email.` : 'Dismissed',
-      status === 'declined' ? () => store.update(b.id, { status: b.status }) : undefined);
-    if (!ok || status !== 'confirmed') return;
+    const ok = await act(() => store.update(b.id, { status }), status === 'confirmed' ? 'Approved. The dates are blocked.' : b.status === 'request' ? `Declined ${b.name}.` : 'Dismissed',
+      b.status === 'conflict' ? () => store.update(b.id, { status: b.status }) : undefined);
+    if (!ok || b.status === 'conflict') return;
     let problem = '';
-    try { if (await store.notify(b.id)) { say(`Approved. ${b.name} has a confirmation email.`); return; } } catch (e) { problem = errorText(e); }
+    try { if (await store.notify(b.id)) { say(status === 'confirmed' ? `Approved. ${b.name} has a confirmation email.` : `Declined. ${b.name} has an email.`); return; } } catch (e) { problem = errorText(e); }
+    if (status === 'declined') { say(`Declined, but no email was sent${problem ? `. ${problem}` : ', so let them know yourself'}`, !!problem); return; }
     // Not sent: open the stay, where the owner can email the guest themselves.
     edit({ ...b, status });
     say(problem ? `Approved, but the guest was not emailed. ${problem}` : 'Approved. The dates are blocked; now email the guest.', !!problem);
@@ -45,8 +50,8 @@ export function Asks({ bookings, channels, edit, act, say }: ViewProps) {
       <div><button className="ghost" onClick={() => edit(b)}>Open</button><button onClick={() => set(b, 'declined')}>Dismiss</button></div>
     </div>)}</>}
     {requests.length > 0 && <><h2>Waiting for your reply</h2>{requests.map(b => <div className="rq" key={b.id}>
-      <div><h3>{b.name}, {dates(b)}</h3>{b.guests} guests, {usd(b.total)}{b.message && <><br /><span className="small">“{b.message}”</span></>}{b.advisor?.name && <><br /><span className="small">Through {b.advisor.name}, {b.advisor.agency}{advisorFee(b) > 0 && `. Commission ${usd(advisorFee(b))}`}</span></>}</div>
-      <div><button className="ghost" onClick={() => edit(b)}>Open</button><button className="ghost" onClick={() => set(b, 'declined')}>Decline</button><button onClick={() => set(b, 'confirmed')}>Approve</button></div>
+      <div><h3>{b.name}, {dates(b)}</h3>{b.guests} guests, {usd(b.total)}{kept(b) !== Number(b.total) && `. ${mine ? 'You keep' : 'Owner keeps'} ${usd(kept(b))}`}{b.message && <><br /><span className="small">“{b.message}”</span></>}{b.advisor?.name && <><br /><span className="small">Through {b.advisor.name}, {b.advisor.agency}{advisorFee(b) > 0 && `. Commission ${usd(advisorFee(b))}`}</span></>}{gone(b) ? <><br /><b className="small err">These dates are now taken, so it can only be declined.</b></> : others(b).length > 0 && <><br /><b className="small">Overlaps with {others(b).map(x => `${first(x)}’s request`).join(' and ')}. You can accept one.</b></>}</div>
+      <div><button className="ghost" onClick={() => edit(b)}>Open</button><Sure label="Decline" look="ghost" say={`Decline ${b.name}`} ask={`Decline and email ${first(b)}?`} yes="Decline" no="Not yet" go={() => set(b, 'declined')} />{!gone(b) && <Sure label="Approve" look="" say={`Approve ${b.name}`} ask={`Approve and email ${first(b)}?`} yes="Approve" no="Not yet" go={() => set(b, 'confirmed')} />}</div>
     </div>)}</>}
   </>;
 }

@@ -33,7 +33,7 @@ export interface Booking {
   name: string; email: string; phone: string; message: string; notes: string;
   total: number; paid: number; channel: string | null; uid?: string | null; fee_pct: number; our_pct: number; card_paid: number; created_at: string; alerted_at?: string | null;
   /** Opens the guest's own page. */
-  guest_key: string; trip: Partial<Trip>; invite?: string | null;
+  guest_key: string; trip: Partial<Trip>; invite?: string | null; withdrawn?: boolean;
   /** Dates kept for one invited guest until `hold_until`. */
   held?: boolean; hold_until?: string | null;
   /** Given by the owners, with nothing to pay. */
@@ -52,6 +52,7 @@ export interface GuestStay {
   status: Status; checkin: string; checkout: string; guests: number | null; today: string; name: string; direct: boolean; total: number | null; paid: number | null;
   trip: Partial<Trip>; slug: string | null; home: Partial<Home>; email: string; cancellation: string; opens: string; guide: Guide | null;
   /** They can pay by card here, pass the home on, and come back the same week next year. */
+  /** Taxes are in the price. */ taxed: boolean; /** They took their own request back. */ withdrawn: boolean;
   gift: Gift | null; payable: boolean; share: boolean; again: { in: string; out: string } | null;
 }
 export interface InviteInput { kind: 'guest' | 'owner'; home: string; sender: string; name: string; note: string; checkin: string | null; checkout: string | null; /** The owner's own nightly rate for exactly these dates. */ rate?: number | null }
