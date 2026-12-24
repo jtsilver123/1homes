@@ -1,4 +1,5 @@
+import { notYet } from '@/lib/phase';
 import { env } from 'cloudflare:workers';
-import { handler } from '@/lib/server/profile-photo';
+import { handler } from '@/phase2/server/profile-photo';
 
-export const POST = (req: Request) => handler(req, env.PHOTOS);
+export const POST = (req: Request) => notYet() ?? handler(req, env.PHOTOS);

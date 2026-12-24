@@ -11,7 +11,8 @@ This repo is public. Keep addresses, guest details, keys, real calendar links an
 
 - **Phase 1, now: our own home alone.** The family acts as the owner. Everything about other owners is hidden: `/owners`, `/join`, the community, Hacienda as a place to list or browse, the word Superadmin, fees and applications.
 - **Phase 2, later: other owners join.** We are then both Superadmins and the owners of our home.
-- One switch moves between them: `OPEN` in `lib/phase.ts`, from `NEXT_PUBLIC_OPEN_TO_OWNERS`, which is off unless it says `yes`. Phase 2 stays built, so hide things with the switch and never delete them. Anything new that is about other owners goes behind it. Keep `test/phase.test.js` passing.
+- One switch moves between them: `OPEN` in `lib/phase.ts`, from `NEXT_PUBLIC_OPEN_TO_OWNERS`, which is off unless it says `yes`. Phase 2 stays built, so hide things with the switch and never delete them. Keep `test/phase.test.js` passing.
+- Code only phase 2 uses lives in `phase2/`, with its steps in `phase2/README.md`. Anything new that is about other owners goes there and behind the switch. The test lists the few places phase 1 may use that folder. Code both phases need stays in `components/` and `lib/`. The database is one numbered set of files for both: never split it.
 - Our home is marked `ours` in its settings (`0027_ours.sql`, only we can set it): no fee, no payouts, because card payments are already in our own Stripe account, and its owners see their guests' contact details at once. This stays true in phase 2.
 - The Hacienda spa and gym still show in phase 1, because guests at 1 Homes may use them.
 
@@ -57,7 +58,7 @@ This repo is public. Keep addresses, guest details, keys, real calendar links an
 - Owners are often older, busy and not good with tech. Use plain words, one clear next step and big buttons, for guests too.
 - Never show an owner everything at once. A page opens on the one thing that matters, and the rest waits in a closed row that says what is inside (`More` in `components/admin/shared.tsx`). Today names only the most pressing thing.
 - Stay or rent (`stayOrRent` and `bestWeeks` in `lib/advice.ts`) uses only the home's own rates and calendar, and says so. It never claims to know demand.
-- The savings calculator on `/owners` (`lib/compare.ts`) compares the building's rental program, a booking site and us. Its 10% is our real fee, and 40% for a building program is only a starting point owners change. It must show when we cost more, as we do for direct stays against Vrbo alone. Recheck Airbnb's (16% in Mexico) and Vrbo's (12%) fees now and then.
+- The savings calculator on `/owners` (`phase2/lib/compare.ts`) compares the building's rental program, a booking site and us. Its 10% is our real fee, and 40% for a building program is only a starting point owners change. It must show when we cost more, as we do for direct stays against Vrbo alone. Recheck Airbnb's (16% in Mexico) and Vrbo's (12%) fees now and then.
 - An owner who joins for the community only has `stayOnly` on their home, so nothing asks them to get it ready to rent. One button on Today changes that.
 - `/owners` sells the listing tools and the community. Only claim what is built, and mark made-up numbers as examples.
 - A sold stay on any channel blocks those dates everywhere. Channel calendars import sold stays only; owners block dates in the admin, not on a channel.
@@ -71,14 +72,14 @@ This repo is public. Keep addresses, guest details, keys, real calendar links an
 - A helper is the cleaner or local manager an owner hires. They sign in at `/jobs` and reach only `helper_board()` and `helper_tick()`: dates, guest count and their own jobs. Never names, prices, messages, contact details, door codes or where a stay was booked, and never `my_homes()`. The main owner adds and removes them. Having one is optional.
 - Home checks: a helper or an owner sends photos and a note from `/jobs` or Today (`lib/server/checks.ts`). They live in the private `PROOFS` bucket under `check/`, never under `/photos`. Only the home's owners, the helper who sent them and Superadmins open them. They are deleted after 90 days; a problem nobody has dealt with is kept until they do. Keep `test/checks.test.js` passing.
 - Reviews: only a guest who asked for their stay here, was confirmed and has left can write one, from their stay page, once. Never for stays typed in, from booking sites, gifted or booked by an advisor (`typed` on the stay and `may_review` in `0020_help.sql`). Everyone sees a first name, a month and the words. Owners answer and report, and cannot edit or hide one. We take one down only for breaking the rules, with a reason the owner and guest see. An owner can see the guest's stay link, so taking a review down needs a second key (`review_keys`) that only the guest is emailed. Never write or seed a real-looking review. Keep `test/reviews.test.js` passing.
-- Local help is a list in the community of people owners use themselves. Owners only; we do not vet, hire or earn from anyone on it, and the page says so. Keep `test/local.test.js` passing.
+- Local help is a list in the community of people owners use themselves. Owners only; we do not vet, hire or earn from anyone on it, and the page says so. Keep `phase2/test/local.test.js` passing.
 - The yearly summary (`lib/yearly.ts`) counts a stay in the year it starts, names no guests, and says what is missing. It is a record, not tax advice. Costs are typed in by owners.
 - AI may draft a reply to a guest; only an owner's tap sends it (`lib/server/write.ts`). It goes to direct guests only, is saved in `letters`, and has a daily limit.
 - Setting up leans on AI first (decided): under Home, an owner pastes a listing or answers a few questions and AI drafts the page, rules and guest tips (`lib/server/draft.ts`). It uses only what they said, leaves the rest blank, and saves nothing until they have read it. No door codes, addresses or contact details go in it. Keep `test/draft.test.js` passing.
 - Every booking, channel, job, payout and calendar link belongs to one home, and the database decides who may touch it. `admins` are us, called Superadmins in the admin. `owners` lists each home's owners by sign-in email; only a confirmed email counts. Keep `test/homes.test.js` passing.
 - Only we change a home's status, web address, fees, online payment and Stripe fields. New homes start as drafts, which guests cannot see.
 - We start as the only superadmins with the only home, so one live home is the whole site: `/` is that home and the admin opens straight into it. The browse page, home switcher and all-homes view appear by themselves at two homes.
-- Owners apply at `/join` with proof that the home is theirs, and a Superadmin approves each one. Approval adds a draft home with them as main owner in one database step; that is what opens the community. Proof lives in its own private bucket (`PROOFS`), never under `/photos`, opens only for the applicant and Superadmins, and is deleted once we decide. We keep only who looked and when. Keep `test/joining.test.js` passing.
+- Owners apply at `/join` with proof that the home is theirs, and a Superadmin approves each one. Approval adds a draft home with them as main owner in one database step; that is what opens the community. Proof lives in its own private bucket (`PROOFS`), never under `/photos`, opens only for the applicant and Superadmins, and is deleted once we decide. We keep only who looked and when. Keep `phase2/test/joining.test.js` passing.
 - Owners see us as "our team"; only our own pages say Superadmin.
 - Superadmins can see and remove anything posted in the owners' community, and members are told so. Trip dates an owner has not shared stay private from us too.
 - Sign-in is Google or an emailed link. No passwords.
@@ -129,7 +130,7 @@ This repo is public. Keep addresses, guest details, keys, real calendar links an
 - 1 Homes' own rules (an undated PDF on its site) say owners may rent only through an "approved rental company", that outside property managers are not allowed on the property, that every guest is registered with the concierge first, and that a 3-bedroom sleeps at most 8 with a charge for extra guests. Being software may not settle this, since we take bookings and payments. Ask the building and a lawyer before going live.
 - Our payouts hold back no Mexican tax. Do not turn on card payments for real until a Mexican tax adviser has answered the questions in `docs/money-and-tax.md`.
 - Ask Beds24 in writing, before paying, whether one account may serve homes with different owners and whether its Vrbo connection works in Mexico.
-- Owners' community (profiles, chat, events, who is in Cabo): the plan is in `docs/community.md`.
+- Owners' community (profiles, chat, events, who is in Cabo): the plan is in `phase2/community/plan.md`.
 
 ## Order of work
 

@@ -104,7 +104,7 @@ export interface Payout { booking: string; home: string; gross: number; card_fee
 /** One line of an owner's credit with us: given for bringing an owner in, or taken off our fee on a stay. */
 export interface Credit { id: string; home: string; amount: number; name: string; booking: string | null; /** Empty until the new home's first stay is paid out. */ earned_at: string | null; created_at: string }
 /** An owner asking to list a home or join the community. */
-export interface Application { id: string; name: string; email: string; place: string; wants: 'rent' | 'community' | 'both'; note: string; created_at: string; invited_by: string; /** 'note': a short note from /owners. Anything else is a full application, in lib/joining.ts. */ status?: string }
+export interface Application { id: string; name: string; email: string; place: string; wants: 'rent' | 'community' | 'both'; note: string; created_at: string; invited_by: string; /** 'note': a short note from /owners. Anything else is a full application, in phase2/lib/joining.ts. */ status?: string }
 /** Who is signed in. `team` is us, the superadmins. */
 export interface Me { email: string; team: boolean }
 

@@ -10,12 +10,21 @@ const us = id(1), ana = id(2), D = n => add(today(), n), read = f => fs.readFile
 test('other owners stay hidden until the switch is on', async () => {
   delete process.env.NEXT_PUBLIC_OPEN_TO_OWNERS; const off = await import('../lib/phase.ts?off'); assert.equal(off.OPEN, false); assert.equal(off.notYet().status, 404);
   process.env.NEXT_PUBLIC_OPEN_TO_OWNERS = 'yes'; const on = await import('../lib/phase.ts?on'); assert.equal(on.OPEN, true); assert.equal(on.notYet(), undefined); delete process.env.NEXT_PUBLIC_OPEN_TO_OWNERS;
-  for (const f of ['app/api/apply/route.ts', 'app/api/join/route.ts', 'app/api/join/decide/route.ts', 'app/api/join/proof/route.ts']) for (const line of read(f).split('\n').filter(l => /export const (GET|POST|DELETE)/.test(l))) assert.match(line, /notYet\(\) \?\?/, f);
+  for (const f of ['app/api/apply/route.ts', 'app/api/join/route.ts', 'app/api/join/decide/route.ts', 'app/api/join/proof/route.ts', 'app/api/bank/route.ts', 'app/api/payout/route.ts', 'app/api/profile-photo/route.ts']) for (const line of read(f).split('\n').filter(l => /export const (GET|POST|DELETE)/.test(l))) assert.match(line, /notYet\(\) \?\?/, f);
   for (const f of ['app/owners/page.tsx', 'app/join/page.tsx']) assert.match(read(f), /if \(!OPEN\) notFound\(\)/, f);
   for (const f of ['app/[place]/page.tsx', 'app/[place]/cabo/page.tsx', 'app/[place]/cabo/[guide]/page.tsx']) assert.match(read(f), /OPEN \? PROPERTIES\.find/, f);
   // Links to those two pages are written only where the switch is read. Their own pages, and those only they lead to, are left out.
-  const files = fs.readdirSync(new URL('../', import.meta.url), { recursive: true }).filter(f => /^(app|components)\/.*\.tsx?$/.test(f) && !/^(components\/(join|admin\/community)|app\/(join|owners))\/|guest\/(Owners|Invitation)/.test(f));
+  const files = fs.readdirSync(new URL('../', import.meta.url), { recursive: true }).filter(f => /^(app|components)\/.*\.tsx?$/.test(f) && !/^app\/(join|owners)\/|guest\/Invitation/.test(f));
   for (const f of files) for (const line of read(f).split('\n')) if (/["'`]\/(owners|join)["'`]/.test(line)) assert.match(line, /OPEN/, `${f}: ${line.trim().slice(0, 90)}`);
+});
+
+test('phase 1 meets phase 2 only in the places we know about', () => {
+  // A new place here is fine if it needs phase 2: read the switch there, then add it to this list and to phase2/README.md.
+  const doors = ['app/api/apply/route.ts', 'app/api/bank/route.ts', 'app/api/join/decide/route.ts', 'app/api/join/proof/route.ts', 'app/api/join/route.ts', 'app/api/payout/route.ts', 'app/api/profile-photo/route.ts', 'app/api/sync/route.ts', 'app/join/page.tsx', 'app/owners/page.tsx',
+    'components/admin/AdminApp.tsx', 'components/admin/Payouts.tsx', 'components/admin/Setup.tsx', 'components/admin/Today.tsx', 'lib/server/email.ts'];
+  const files = ['app', 'components', 'lib'].flatMap(d => fs.readdirSync(new URL(`../${d}`, import.meta.url), { recursive: true }).map(f => `${d}/${f}`)).filter(f => /\.tsx?$/.test(f));
+  assert.deepEqual(files.filter(f => /['"][^'"\n]*\/phase2\//.test(read(f))).sort(), doors.sort());
+  const told = read('phase2/README.md'); for (const f of doors) assert.ok(told.includes(f.startsWith('app/api/') ? f.slice(3).replace('/route.ts', '') : f), `phase2/README.md does not mention ${f}`);
 });
 
 test('our own home has no fee, shows its guests at once, and only we can say it is ours', async () => {

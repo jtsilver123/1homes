@@ -8,7 +8,7 @@ create function public.links_ok(l jsonb) returns boolean language sql immutable 
 $$;
 alter table public.profiles add links jsonb not null default '[]' check (links_ok(links));
 
--- As before, with the links the reader may see. Must match cardOf() in lib/community.ts.
+-- As before, with the links the reader may see. Must match cardOf() in phase2/lib/community.ts.
 create or replace function public.profile_card(p public.profiles, p_friend boolean) returns jsonb
 language sql stable security definer set search_path = public as $$
   select jsonb_build_object('id', p.id, 'kind', p.kind, 'name', title_of(p.id),

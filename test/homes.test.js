@@ -5,7 +5,7 @@ import { add, today } from '../lib/pricing.ts';
 import { SAMPLE } from '../lib/site.ts';
 import { mailer } from '../lib/server/email.ts';
 import { handler as invite } from '../lib/server/invite.ts';
-import { bank, pay } from '../lib/server/payouts.ts';
+import { bank, pay } from '../phase2/server/payouts.ts';
 
 Object.assign(process.env, { NEXT_PUBLIC_SUPABASE_URL: 'https://db', NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: 'pub', SUPABASE_SERVICE_ROLE_KEY: 'svc', STRIPE_SECRET_KEY: 'sk', SITE_URL: 'https://site' });
 const D = n => add(today(), n), us = id(1), ana = id(2), ben = id(3), faker = id(4);

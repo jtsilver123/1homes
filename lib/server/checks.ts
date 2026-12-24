@@ -1,7 +1,7 @@
 import 'server-only';
 import { GuestError, UUID, db, failed, reply } from './db.ts';
 import { checked } from './email.ts';
-import { ask, idOf, known, signedOut, type Vault } from './joining.ts';
+import { ask, idOf, known, signedOut, type Vault } from './vault.ts';
 
 const MAX = 8_000_000;
 /** These share the private bucket with owners' documents, under their own prefix. */

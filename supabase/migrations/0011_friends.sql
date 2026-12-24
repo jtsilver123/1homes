@@ -1,4 +1,4 @@
--- Friends among owners (docs/community.md). A private profile is for friends only, a public one for any owner here.
+-- Friends among owners (phase2/community/plan.md). A private profile is for friends only, a public one for any owner here.
 -- As in 0007, nobody reads these tables directly, except a home's own property and unit.
 alter table public.profiles
   add open boolean not null default false,    -- false: friends only. true: any owner here
@@ -81,7 +81,7 @@ language sql stable security definer set search_path = public as $$
     when exists (select 1 from friendships where asker = my_profile() and asked = p_profile and not friends and not withdrawn and asked_at > now() - interval '90 days') then 'asked' else 'none' end
 $$;
 -- How a person appears beside a post, an answer or a trip: their card's name and photo to those who may see the card, and
--- only a first name, with no id, to everyone else. Must match firstOf() in lib/community.ts.
+-- only a first name, with no id, to everyone else. Must match firstOf() in phase2/lib/community.ts.
 drop function public.who(uuid);
 create function public.who(p_profile uuid, p_author uuid default null, p_then text default '') returns jsonb
 language sql stable security definer set search_path = public as $$
@@ -90,7 +90,7 @@ language sql stable security definer set search_path = public as $$
       'name', coalesce(nullif(by_of(p.id, p_author, p_then), ''), (select nullif(string_agg(nullif(m.first, ''), ' & ' order by m.joined, m.person), '') from profile_members m where m.profile = p.id and p.kind = 'couple'), split_part(p.name, ' ', 1))) end
   from profiles p where p.id = p_profile and profile_live(p.id)
 $$;
--- What people see of a profile. Must match cardOf() in lib/community.ts; test/community.test.js compares the two.
+-- What people see of a profile. Must match cardOf() in phase2/lib/community.ts; phase2/test/community.test.js compares the two.
 drop function public.profile_card(public.profiles);
 create function public.profile_card(p public.profiles, p_friend boolean) returns jsonb
 language sql stable security definer set search_path = public as $$

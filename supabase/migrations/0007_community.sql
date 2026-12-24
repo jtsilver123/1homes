@@ -1,4 +1,4 @@
--- The owners' community (docs/community.md). Nobody reads these tables directly: every read and write goes through the
+-- The owners' community (phase2/community/plan.md). Nobody reads these tables directly: every read and write goes through the
 -- functions below, which leave out what a person chose to hide and set who wrote what, and when, themselves.
 create table public.profiles (
   id uuid primary key default gen_random_uuid(),
@@ -118,7 +118,7 @@ create function public.my_profile() returns uuid
 language sql stable security definer set search_path = public as $$ select profile from profile_members where person = auth.uid() and community_member() $$;
 create function public.on_team(p_profile uuid) returns boolean
 language sql stable security definer set search_path = public as $$ select exists (select 1 from profile_members m join admins a on a.user_id = m.person where m.profile = p_profile) $$;
--- "Ana & Alex" once both of a couple have joined; until then, the name they typed. Must match titleOf() in lib/community.ts.
+-- "Ana & Alex" once both of a couple have joined; until then, the name they typed. Must match titleOf() in phase2/lib/community.ts.
 create function public.title_of(p_profile uuid) returns text
 language sql stable security definer set search_path = public as $$
   select case when p.kind = 'couple' and (select count(*) filter (where first <> '') from profile_members where profile = p.id) = 2
@@ -155,7 +155,7 @@ create function public.who(p_profile uuid) returns jsonb
 language sql stable security definer set search_path = public as $$
   select jsonb_build_object('id', id, 'name', title_of(id), 'kind', kind, 'photo', case when 'photo' = any(share) then photo else '' end) from profiles where id = p_profile and profile_open(id)
 $$;
--- What members see of a profile. Must match cardOf() in lib/community.ts; test/community.test.js compares the two.
+-- What members see of a profile. Must match cardOf() in phase2/lib/community.ts; phase2/test/community.test.js compares the two.
 create function public.profile_card(p public.profiles) returns jsonb
 language sql stable security definer set search_path = public as $$
   select jsonb_build_object('id', p.id, 'kind', p.kind, 'name', title_of(p.id),

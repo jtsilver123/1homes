@@ -5,7 +5,7 @@ import { auto, autoSubject, confirmation, confirmedSubject, cancelled, declined,
 import { fmt, people, usd } from '../format.ts';
 import { hidesContact, noContacts } from '../found.ts';
 import { today } from '../pricing.ts';
-import { firstNames, fullNames, type Asked } from '../joining.ts';
+import { firstNames, fullNames, type Asked } from '../../phase2/lib/joining.ts';
 import type { Advisor, Application, AutoMail, Booking, Channel, GuestStay, HomeRow, Settings } from '../types.ts';
 
 export interface Mail { to: string | string[]; subject: string; text: string; replyTo?: string }

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { database, id } from '../testing/db.js';
 import { bestWeeks, matching, openWeeks, owed, rateAdvice, stayOrRent, toThank } from '../lib/advice.ts';
-import { NEW, cardOf, hrefOf, reachOf } from '../lib/community.ts';
+import { NEW, cardOf, hrefOf, reachOf } from '../phase2/lib/community.ts';
 import { add, quote, season, today } from '../lib/pricing.ts';
 import { PROPERTIES } from '../lib/properties.ts';
 import { SAMPLE } from '../lib/site.ts';
@@ -169,7 +169,7 @@ test('every property has its own address and colours, and the switch, pages and 
   assert.equal(new Set(PROPERTIES.map(p => p.id)).size, PROPERTIES.length); assert.equal(new Set(PROPERTIES.map(p => p.path)).size, PROPERTIES.length); assert.equal(PROPERTIES[0].path, '/');
   for (const p of PROPERTIES) { assert.match(p.id, /^[a-z0-9-]{1,30}$/); if (p.path !== '/') { assert.match(p.path, /^\/[a-z0-9-]+$/); assert.ok(!taken.includes(p.path.slice(1)), p.path); } assert.match(p.note, /Not operated by or affiliated/); }
   // Its name or id is written nowhere else in the site's code.
-  const files = fs.readdirSync(new URL('..', import.meta.url), { recursive: true }).filter(f => /^(app|components|lib)\/.*\.(tsx?|css)$/.test(f) && !['lib/properties.ts', 'lib/store/demo.ts', 'lib/store/community.ts', 'lib/site.ts'].includes(f));
+  const files = fs.readdirSync(new URL('..', import.meta.url), { recursive: true }).filter(f => /^(app|components|lib|phase2)\/.*\.(tsx?|css)$/.test(f) && !['lib/properties.ts', 'lib/store/demo.ts', 'phase2/store/community.ts', 'lib/site.ts'].includes(f));
   for (const f of files) assert.doesNotMatch(fs.readFileSync(new URL('../' + f, import.meta.url), 'utf8'), /hacienda/i, f);
 });
 

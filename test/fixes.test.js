@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { database, id } from '../testing/db.js';
-import { bank } from '../lib/server/payouts.ts';
+import { bank } from '../phase2/server/payouts.ts';
 import { clashes } from '../lib/server/email.ts';
 import { handler as sync } from '../lib/server/sync.ts';
 import { confirmation } from '../lib/messages.ts';

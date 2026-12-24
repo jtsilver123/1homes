@@ -3,11 +3,11 @@ import { useEffect, useState, type FormEvent } from 'react';
 import { pct } from '@/lib/format';
 import { store } from '@/lib/store';
 import type { HomeStatus, Link } from '@/lib/types';
-import { Applications } from './Applications';
-import { AddHome, SlugField } from './Homes';
-import { CreditTerms } from './Credit';
+import { Applications } from '@/phase2/admin/Applications';
+import { AddHome } from '@/phase2/admin/Homes';
+import { CreditTerms } from '@/phase2/admin/Credit';
 import { missing, steps } from './Ready';
-import { HOME_STATUS, More, Sure, type ViewProps } from './shared';
+import { SlugField, HOME_STATUS, More, Sure, type ViewProps } from './shared';
 
 const MEANS: Record<HomeStatus, string> = { draft: 'Only Superadmins and the owner see it, here in the admin.', live: 'Guests can see it and ask to book.', paused: 'Hidden from guests for now. Everything is kept.' };
 
