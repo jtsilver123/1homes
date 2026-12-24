@@ -18,7 +18,7 @@ export function HowToPay({ home, say, main, mine }: Pick<ViewProps, 'home' | 'sa
   };
   const flip = (id: keyof Filled) => { setError(''); setOn(o => { const { [id]: had, ...rest } = o; return had ? rest : { ...o, [id]: {} }; }); };
   return <More id="pay-words" title={`How ${mine ? 'your' : 'the owner’s'} own guests pay`} hint={was ? `They pay ${whose} directly` : 'Not set up yet'}>
-    <p>Guests {mine ? 'you send' : 'the owner sends'} pay {whose} directly, and we take nothing. Guests who find the home here pay by card.</p>
+    <p>Guests {mine ? 'you send' : 'the owner sends'} pay {whose} directly{!home.data.ours && ', and we take nothing'}. Guests who find the home here pay by card.</p>
     {main ? <form className="stack ways" style={{ marginTop: 12 }} onSubmit={save}>
       {own === undefined ? <fieldset><legend>How would you like to be paid? Choose one or more.</legend>{WAYS.map(w => <div key={w.id} className={on[w.id] ? 'way on' : 'way'}><label className="ck"><input type="checkbox" checked={!!on[w.id]} onChange={() => flip(w.id)} /><span><b>{w.name}</b><span className="small">{w.about}</span></span></label>
         {on[w.id] && <div className="stack">{w.fields.map(x => <label key={x.label}>{x.label}{!x.need && ' (optional)'}{x.hint && <span className="hint">{x.hint}</span>}<input type={x.link ? 'url' : 'text'} autoComplete="off" maxLength={200} value={on[w.id]![x.label] ?? ''} onChange={e => { const v = e.target.value; setError(''); setOn(o => ({ ...o, [w.id]: { ...o[w.id], [x.label]: v } })); }} /></label>)}</div>}</div>)}</fieldset>

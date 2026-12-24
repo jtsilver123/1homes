@@ -99,7 +99,7 @@ export function EditStay({ b, act, edit, bookings, channels, home: at, mine, me,
         <div className="acts">{direct && <Sure label="Send it" look="" ask={`Email this to ${b.name?.split(' ')[0] || 'the guest'}?`} yes="Yes, send it" no="Not yet" go={send} />}{b.email && <a className={direct ? 'link' : 'btn'} href={mailto(b.email, `Your stay at ${home}`, reply)}>Use my own email</a>}<button type="button" className="ghost" onClick={() => copy(reply)}>Copy</button></div></>}
       {letters.map(l => <details key={l.id} open={l.from_guest && l === letters[0]}><summary>{l.from_guest ? `${b.name?.split(' ')[0] || 'They'} wrote${l.to_team ? ' to our team only' : ''},` : 'Sent'} {day(l.sent_at)}</summary><p className="small" style={{ whiteSpace: 'pre-wrap' }}>{l.body}</p></details>)}
     </div></details>}
-    {asIs && <StayPromise b={asIs} team={team} say={say} />}
+    {asIs && <StayPromise b={asIs} team={team} ours={!!at.data.ours} say={say} />}
     {jobs}
     {b.uid && <p className="small">This stay was booked on another site. To change or cancel it, go there.</p>}
     <p className="err" role="alert">{error}</p>

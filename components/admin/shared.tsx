@@ -74,10 +74,10 @@ export function saveData(id: string, change: (s: Settings) => Settings): Promise
   return next;
 }
 
-export type PayState = 'paid' | 'soon' | 'ready' | 'bank' | 'closed';
+export type PayState = 'paid' | 'soon' | 'ready' | 'bank' | 'closed' | 'kept';
 /** Where the money for a stay paid here has got to. */
 export const payState = (b: Booking, home: HomeRow, payouts: Payout[]): PayState => payouts.some(p => p.booking === b.id) ? 'paid'
-  : b.status !== 'confirmed' ? 'closed' : b.checkin > today() ? 'soon' : home.payouts_on ? 'ready' : 'bank';
+  : b.status !== 'confirmed' ? 'closed' : home.data.ours ? 'kept' : b.checkin > today() ? 'soon' : home.payouts_on ? 'ready' : 'bank';
 
 /** Paid by card here, then called off, and the money is still with us. */
 export const toRefund = (b: Booking) => b.card_paid > 0 && !b.refunded_at && (b.status === 'cancelled' || b.status === 'declined');

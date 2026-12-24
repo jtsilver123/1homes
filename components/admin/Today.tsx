@@ -1,3 +1,4 @@
+import { OPEN } from '@/lib/phase';
 import { Coming4 } from './Calendar';
 import { useEffect, useState, type FormEvent } from 'react';
 import { bestWeeks, stayOrRent, type Week } from '@/lib/advice';
@@ -16,7 +17,7 @@ import { Rule, RuleAgain, WhoseGuest } from './Found';
 import { LastCheck, Wrong, useChecks } from './HomeCheck';
 import { Stays } from './Checklist';
 import { Ready, missing } from './Ready';
-import { More, Sure, clashesOf, requestsOf, sourceOf, sum, thanked, type ViewProps } from './shared';
+import { More, Sure, clashesOf, requestsOf, sourceOf, sum, thanked, type ViewProps, hasFee } from './shared';
 
 export const OWNER_STAY = 'Owner stay';
 const day = (d: string) => fmt(d, { weekday: 'long', month: 'long', day: 'numeric' });
@@ -41,7 +42,7 @@ export function Today(p: ViewProps) {
   return <>
     {cover && <div className={`vista ${wait ? 'busy' : ''}`}><img src={cover.src} alt="" /></div>}
     <section className="now"><div><h2>{own ? us ? 'You are at home in Cabo' : 'Your home is yours alone' : fresh && mine ? 'Welcome. Let’s get your home ready.' : lead ? need.replace(/\.$/, '') : state}</h2>
-      <p>{lead && `${state}. `}{own ? 'Guests do not see it.' : p.home.status !== 'live' ? p.home.status === 'paused' ? 'It is hidden from guests for now. ' : `It is not open to guests yet. ${gaps ? `${gaps} ${gaps === 1 ? 'step' : 'steps'} to go. ` : p.me.team ? 'It is ready to go live, under Setup. ' : 'You have done your part. We look at every home before guests see it, then we open it. '}` : ''}{next ? <>{(inside || us) && 'Next, '}<button className="link" onClick={() => edit(next)}>{inside || us ? who(next).replace(/^(Your|The) /, s => s.toLowerCase()) : who(next)}</button> arrives {soon(next.checkin, now)}{next.guests ? `, ${people(next.guests)}` : ''}.</> : p.home.status === 'live' ? 'No arrivals booked yet.' : ''} {lead ? '' : need ? <b>{need}</b> : gaps && p.home.status !== 'live' ? '' : 'Nothing needs you.'}</p></div>
+      <p>{lead && `${state}. `}{own ? 'Guests do not see it.' : p.home.status !== 'live' ? p.home.status === 'paused' ? 'It is hidden from guests for now. ' : `It is not open to guests yet. ${gaps ? `${gaps} ${gaps === 1 ? 'step' : 'steps'} to go. ` : p.me.team ? `It is ready to go live, under ${OPEN ? 'Setup' : 'Home, then Go live'}. ` : 'You have done your part. We look at every home before guests see it, then we open it. '}` : ''}{next ? <>{(inside || us) && 'Next, '}<button className="link" onClick={() => edit(next)}>{inside || us ? who(next).replace(/^(Your|The) /, s => s.toLowerCase()) : who(next)}</button> arrives {soon(next.checkin, now)}{next.guests ? `, ${people(next.guests)}` : ''}.</> : p.home.status === 'live' ? 'No arrivals booked yet.' : ''} {lead ? '' : need ? <b>{need}</b> : gaps && p.home.status !== 'live' ? '' : 'Nothing needs you.'}</p></div>
       {!fresh && <button className="fig" onClick={() => go('Bookings')}><b>{usd(earned)}</b><span>{mine ? 'you keep' : 'owner keeps'} from {fmt(now, { month: 'long' })} stays, all booking sites</span></button>}</section>
     {fresh && <Ready {...p} />}
     <Rule {...p} />
@@ -59,7 +60,7 @@ export function Today(p: ViewProps) {
     {mine && (own ? <><h2>Your next trip</h2><div className="card"><Coming {...p} /></div></> : <More title="Use it or rent it?" hint="Tell us when you are coming, and see good weeks"><Coming {...p} /></More>)}
     <LastCheck {...p} checks={checks} />
     {club && <More title="The owners’ community" hint="Who is in Cabo, and what is coming up"><Circle open={() => social()} /></More>}
-    {mine && !p.me.team && !own && <RuleAgain />}
+    {mine && !p.me.team && !own && !p.home.data.ours && <RuleAgain />}
     {mine && !fresh && !how && <p className="small"><button className="link" onClick={() => { setHow(true); scrollTo(0, 0); }}>How this works</button></p>}
   </>;
 }
@@ -121,7 +122,7 @@ function Coming({ home, settings: S, bookings, act, say, club, invite }: ViewPro
           {pick.quieter ? <p>{range(pick.quieter.from, pick.quieter.to)} would give up only about <b>{usd(pick.quieter.worth)}</b>. <button type="button" className="link" onClick={() => plan(pick.quieter)}>Use those dates</button></p> : !pick.why && <p>That is as quiet as it gets around then, so it’s a good time to go.</p>}</>}</div>
         {club && known && <label>Who can see you’ll be in Cabo<select name="to" defaultValue="me"><option value="me">Nobody</option><option value="friends">My friends</option><option value="owners">Every owner here</option></select></label>}
         <div className="acts"><button disabled={!!pick && !pick.free}>Keep these dates for me</button><button type="button" className="ghost" onClick={() => setOpen(false)}>Not now</button></div></form>}
-    {priced && (open ? pick?.free : best) && <p className="small">This uses your own rates, less our fee. It assumes a guest books every night on this site. Card charges are not included.</p>}
+    {priced && (open ? pick?.free : best) && <p className="small">This uses your own rates{hasFee(home) && ', less our fee'}. It assumes a guest books every night on this site. Card charges are not included.</p>}
   </div>;
 }
 

@@ -1,3 +1,4 @@
+import { OPEN } from '@/lib/phase';
 import Link from 'next/link';
 import { useState, type FormEvent } from 'react';
 import { errorText } from '@/lib/format';
@@ -18,7 +19,7 @@ export function signInProblem(): string {
 export function SignIn({ problem, done }: { problem: string; /** The preview signs in at once. */ done(): void }) {
   return <main className="in1"><p className="small brand">{BRAND}</p>
     <SignInForm problem={problem} title="Sign in to run your home" hint="No password needed. Use the email your home is listed under." google={async () => { await store.signInWithGoogle(); if (store.demo) done(); }} send={async e => { await store.emailLink(e); if (store.demo) done(); }} />
-    <p className="small">Own a home here but not a member yet? <Link href="/join">Apply to join</Link></p>
+    {OPEN && <p className="small">Own a home here but not a member yet? <Link href="/join">Apply to join</Link></p>}
     <Link href="/">Back to the site</Link></main>;
 }
 
@@ -42,8 +43,8 @@ export function SignInForm({ problem, title, hint, google, send }: { problem: st
 
 export function NoHome({ email, out }: { email: string; out(): void }) {
   return <main className="in1"><p className="small brand">{BRAND}</p><h2>No home here yet</h2>
-    <p>You are signed in as <b>{email}</b>, and this email isn’t on a home yet. If you own one, apply to join or see where your application is. If your home is listed under another email, sign out and use that one.</p>
-    <div className="acts"><Link className="btn" href="/join">Go to your application</Link><button className="ghost" onClick={out}>Sign out</button></div><Link href="/">Back to the site</Link></main>;
+    <p>You are signed in as <b>{email}</b>, and this email isn’t on a home yet. {OPEN ? 'If you own one, apply to join or see where your application is. If your home is listed under another email, sign out and use that one.' : 'Sign out and use the email your home is listed under.'}</p>
+    <div className="acts">{OPEN && <Link className="btn" href="/join">Go to your application</Link>}<button className={OPEN ? 'ghost' : ''} onClick={out}>Sign out</button></div><Link href="/">Back to the site</Link></main>;
 }
 
 const Google = () => <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path fill="#4285F4" d="M17.6 9.2c0-.6 0-1.2-.2-1.7H9v3.3h4.8a4.1 4.1 0 0 1-1.8 2.7v2.2h2.9c1.7-1.6 2.7-3.9 2.7-6.5z" /><path fill="#34A853" d="M9 18c2.4 0 4.5-.8 6-2.3l-3-2.2a5.4 5.4 0 0 1-8-2.9H1v2.3A9 9 0 0 0 9 18z" /><path fill="#FBBC05" d="M4 10.7a5.4 5.4 0 0 1 0-3.4V5H1a9 9 0 0 0 0 8z" /><path fill="#EA4335" d="M9 3.6c1.3 0 2.5.5 3.4 1.3L15 2.3A9 9 0 0 0 1 5l3 2.3a5.4 5.4 0 0 1 5-3.7z" /></svg>;

@@ -1,4 +1,5 @@
 'use client';
+import { OPEN } from '@/lib/phase';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
@@ -50,9 +51,9 @@ export function Header({ mark = BRAND, home = '/', clear, links = [], book, sign
   }, []);
   return <header className={`top ${clear && !down ? '' : 'solid'}`}>
     <nav aria-label="Main">{links.map(([href, name]) => <Link key={href} href={href} aria-current={here === href ? 'page' : undefined}>{name}</Link>)}</nav>
-    {!!links.length && <details className="g-menu" ref={menu} onKeyDown={e => { if (e.key === 'Escape' && menu.current?.open) { menu.current.open = false; menu.current.querySelector('summary')?.focus(); } }}><summary aria-label="Menu"><i /><i /></summary><nav aria-label="Menu" onClick={() => { menu.current!.open = false; }}>{links.map(([href, name]) => <Link key={href} href={href} aria-current={here === href ? 'page' : undefined}>{name}</Link>)}<Link href={signin ? '/admin' : '/owners'}>{signin ? 'Sign in' : 'For owners'}</Link></nav></details>}
+    {!!links.length && <details className="g-menu" ref={menu} onKeyDown={e => { if (e.key === 'Escape' && menu.current?.open) { menu.current.open = false; menu.current.querySelector('summary')?.focus(); } }}><summary aria-label="Menu"><i /><i /></summary><nav aria-label="Menu" onClick={() => { menu.current!.open = false; }}>{links.map(([href, name]) => <Link key={href} href={href} aria-current={here === href ? 'page' : undefined}>{name}</Link>)}{OPEN && <Link href={signin ? '/admin' : '/owners'}>{signin ? 'Sign in' : 'For owners'}</Link>}</nav></details>}
     <Link className="mark" href={home}>{mark}</Link>
-    <div className="g-end">{links.length > 0 && <Link className="own" href={signin ? '/admin' : '/owners'}>{signin ? 'Sign in' : 'For owners'}</Link>}{book && <Link className="btn" href={book}>Book your stay</Link>}</div>
+    <div className="g-end">{OPEN && links.length > 0 && <Link className="own" href={signin ? '/admin' : '/owners'}>{signin ? 'Sign in' : 'For owners'}</Link>}{book && <Link className="btn" href={book}>Book your stay</Link>}</div>
   </header>;
 }
 
@@ -61,7 +62,7 @@ export const Demo = () => store.demo ? <div className="g-demo">Preview: rates an
 export function Footer({ mark = BRAND, place, note, email, cabo = '/cabo' }: { cabo?: string; mark?: string; place?: string; note?: string; email?: string }) {
   return <footer className="g-foot"><div className="in"><div className="mark">{mark}</div><div className="row2">
     <p>{place ? `${place}. Rented to you by the people who own it.` : 'Each home is rented to you by the people who own it.'}{note && ` ${note}`}</p>
-    <nav aria-label="Footer">{email && <a href={`mailto:${email}`}>{email}</a>}<Link href={cabo}>Cabo guides</Link><Link href="/owners">For owners</Link><Link href="/advisors">For travel advisors</Link><Link href="/admin">Owner sign-in</Link></nav>
+    <nav aria-label="Footer">{email && <a href={`mailto:${email}`}>{email}</a>}<Link href={cabo}>Cabo guides</Link>{OPEN && <Link href="/owners">For owners</Link>}<Link href="/advisors">For travel advisors</Link><Link href="/admin">Owner sign-in</Link></nav>
   </div></div></footer>;
 }
 

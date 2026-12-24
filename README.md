@@ -18,6 +18,7 @@ npm run dev
 ## Where things are
 
 - `app/`, `components/`: the pages. `lib/site.ts` holds the site's name, the first home's starting details and the demo settings; owners change their home's details under Home in the admin.
+- `lib/phase.ts`: the switch between phase 1 (your own home alone) and phase 2 (other owners can join)
 - `lib/pricing.ts`: the price a guest sees. It must match `quote()` in `supabase/migrations/0012_direct.sql`.
 - `lib/properties.ts`: each property's name, page, amenities, wording, shape and colours, all in one entry. To add a property, add an entry; the switch, its pages, the owner side and the forms follow
 - `lib/advice.ts`: rate suggestions, matching rates on other sites, open weeks and who to thank
@@ -49,6 +50,12 @@ npm run dev
 - `docs/community.md`: the plan for the owners' community
 - `docs/money-and-tax.md`: how money moves, what we read about Mexican tax, guests we find, and questions for the adviser and lawyer
 
+## Phase 1 and phase 2
+
+The site starts in phase 1: your home alone, with everything for other owners hidden. When you are ready to invite them, set `NEXT_PUBLIC_OPEN_TO_OWNERS=yes` in `.env.production.local` and deploy again. That opens `/owners`, `/join`, the community and the Superadmin pages. Take it out and deploy again to go back.
+
+Before phase 2, connect Stripe for paying owners, and have the lawyer and tax adviser answer `docs/money-and-tax.md`. In phase 1, card payments go straight to your own Stripe account, so skip Paying owners below.
+
 ## Go live
 
 Work down the list in this order: a domain on Cloudflare, Supabase, Turnstile, settings, photos, deploy, Email, first sign-in, then Card payment and Paying owners below, and AI help last. Guests can ask for dates after step 7; the rest can follow.
@@ -60,6 +67,8 @@ Work down the list in this order: a domain on Cloudflare, Supabase, Turnstile, s
 5. **Deploy.** Sign in with `npx cf auth login`, then run `npm run deploy`. Add your domain to the Worker. The calendar sync then runs every 15 minutes.
 6. **Email and first sign-in.** Set up Email below now, or nobody hears about requests. Then sign in at `/admin` and make yourself a Superadmin in Supabase's SQL editor:
    `insert into admins select id from auth.users where email = 'you@example.com';`
+
+   Then open Home, Who can sign in, and add your own email first, so you are the home's main owner. Only the main owner can say how guests pay.
 7. **Rates.** Refresh `/admin`, open the home, then Money, then Rates. Enter real rates, tax, terms and a contact email, and switch on “My prices are right. Let guests book”. Until then the database refuses requests.
 
 ### Card payment

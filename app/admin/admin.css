@@ -355,7 +355,7 @@ dialog{border-radius:calc(var(--r) + 6px)}
 #admin .who button{display:grid;gap:4px;justify-items:start;text-align:left;white-space:normal;padding:18px 22px;border-radius:var(--r);background:#fff;color:var(--ink);border:1px solid var(--line)}
 #admin .who button[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:#fff}
 .who b{font-weight:500;font-size:19px}.who span{font-weight:400;font-size:15px}
-.who+.opts{border:0;padding:0!important;margin:0 0 14px}.who+.opts label{background:#fff;border-radius:var(--r)}
+.opts.send{border:0;padding:0!important;margin:0 0 14px}.opts.send label{background:#fff;border-radius:var(--r)}
 .pays{background:var(--soft);border-radius:var(--r-s);padding:12px 16px}
 @media(max-width:760px){.who{gap:8px}#admin .who button{padding:14px 16px}.who b{font-size:17px}}
 .credit .big{font-size:28px;font-weight:500}.credit progress{width:100%;height:8px;margin:12px 0;appearance:none;border:0;border-radius:99px;overflow:hidden;background:var(--soft)}

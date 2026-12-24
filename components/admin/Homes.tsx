@@ -31,7 +31,7 @@ export function Homes({ homes, owners, act, open, reports, monitor, answered, ..
       ...r.clashes.map(b => item(b.id, 'bad', 'Double booked', `${b.name || 'Guest'} from ${sourceOf(b, d.channels)}, ${dates(b)}`, 'Bookings')),
       ...r.back.map(b => item(b.id, 'bad', 'Refund', `${b.name || 'A guest'} paid ${usd(b.card_paid)} and the stay was cancelled`, 'Payouts')),
       ...flagged.filter(x => x.home === h.id).map(x => item(x.id, 'warm', 'Review', `The owner reported what ${x.first} wrote`, 'Bookings')),
-      ...d.bookings.filter(b => toCheck(b, h.data.payOnline)).map(b => item(b.id + 'who', 'warm', 'Whose guest', `${b.name || 'A guest'}, ${dates(b)}, may be one we found`, 'Today')),
+      ...(+h.direct_pct > 0 ? d.bookings : []).filter(b => toCheck(b, h.data.payOnline)).map(b => item(b.id + 'who', 'warm', 'Whose guest', `${b.name || 'A guest'}, ${dates(b)}, may be one we found`, 'Today')),
       ...r.requests.map(b => item(b.id, 'warm', 'Request', `${b.name}, ${dates(b)}, ${usd(b.total)}`, 'Bookings')),
       ...r.broken.map(c => item(c.id, 'bad', 'Calendar problem', `${c.name} could not be read`, 'Channels')),
       ...r.pay.length ? [item('pay', 'good', 'Pay owner', `${s(r.pay.length, 'stay')} ready to pay out`, 'Payouts')] : [],
@@ -61,7 +61,7 @@ export function Homes({ homes, owners, act, open, reports, monitor, answered, ..
         <h3><button onClick={() => open(h.id)}>{name}</button></h3>
         <p>{inside ? `Guest here until ${fmt(inside.checkout)}. ` : ''}{next ? `Next arrival ${fmt(next.checkin)}` : inside ? '' : 'No stays booked'}</p>
         <ul className="nums"><li className={r.requests.length ? 'on' : ''}><b>{r.requests.length}</b> {r.requests.length === 1 ? 'request' : 'requests'}</li><li className={r.clashes.length ? 'bad' : ''}><b>{r.clashes.length}</b> double booked</li><li className={r.due ? 'on' : ''}><b>{r.due}</b> {r.due === 1 ? 'job' : 'jobs'} due</li></ul>
-        <p className="small">{mine.length ? mine.map(o => o.email).join(', ') : 'No owner added'}<br />{h.payouts_on ? 'Bank connected' : 'Bank not connected'}{r.left > 0 && !h.data.stayOnly && `. ${s(r.left, 'setup step')} left`}</p>
+        <p className="small">{mine.length ? mine.map(o => o.email).join(', ') : 'No owner added'}<br />{h.data.ours ? 'Our own home' : h.payouts_on ? 'Bank connected' : 'Bank not connected'}{r.left > 0 && !h.data.stayOnly && `. ${s(r.left, 'setup step')} left`}</p>
       </article>;
     })}</div> : <Empty>No homes yet. Add the first one below.</Empty>}
     <AddHome act={act} open={open} start={!homes.length} />

@@ -52,6 +52,7 @@ export async function pay(req: Request) {
     const b = await row<Booking & { stripe_session: string | null; real_in: string | null }>('bookings', booking), h = b && await row<HomeRow>('homes', b.home);
     const no = (error: string) => reply({ error }, 409);
     if (!b || !h) return no('That stay was not found.');
+    if (h.data.ours) return no('This money is already in your own Stripe account, so there is nothing to send.');
     if (b.status !== 'confirmed' || !(Number(b.card_paid) > 0) || !b.stripe_session) return no('Only a confirmed stay paid for here can be paid out.');
     if (b.checkin > today()) return no(`This can be paid once the guest arrives on ${fmt(b.checkin)}.`);
     if (b.real_in && b.real_in > today()) return no(`The arrival date was moved to a day that had passed. This can be paid from ${fmt(b.real_in)}, the day first booked.`);

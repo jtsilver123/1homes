@@ -1,11 +1,12 @@
 'use client';
+import { OPEN } from '@/lib/phase';
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
 import { errorText } from '@/lib/format';
 import { store } from '@/lib/store';
 import type { Check } from '@/lib/types';
 import { More, Sure, day, type ViewProps } from './shared';
 
-const MOST = 8, KEPT = 'Photos are private to the owners and our team. We delete them after 90 days, or once a problem has been dealt with if that takes longer.';
+const MOST = 8, KEPT = `Photos are private to the owners${OPEN ? ' and our team' : ''}. We delete them after 90 days, or once a problem has been dealt with if that takes longer.`;
 interface Shot { file: File; src: string }
 
 /** Photos and a note that show how the home is. `send` answers false when it did not work and has said so itself. */

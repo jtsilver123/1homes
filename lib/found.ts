@@ -7,10 +7,10 @@ type Stay = Pick<Booking, 'status' | 'checkin' | 'channel' | 'card_paid'> & Part
 
 /** They found the home here by themselves. */
 export const foundHere = (b: Stay) => !b.channel && !b.sent && !b.typed && !b.held && b.status !== 'blocked' && !b.claim;
-/** Owners do not see how to reach a guest we found until they have paid. Where we take no card, that is once the owner says yes. */
+/** Owners do not see how to reach a guest we found until they have paid. Where we take no card, that is once the owner says yes. With no fee on the stay there is nothing to protect. */
 export const hidesContact = (b: Stay, payOnline: boolean | undefined, today: string) => {
   const in_ = b.real_in && b.real_in > b.checkin ? b.real_in : b.checkin;
-  return !b.channel && !b.sent && !b.typed && !b.held && b.status !== 'blocked' && !(Number(b.card_paid) > 0) && !(b.status === 'confirmed' && (in_ <= today || !payOnline));
+  return Number(b.our_pct) > 0 && !b.channel && !b.sent && !b.typed && !b.held && b.status !== 'blocked' && !(Number(b.card_paid) > 0) && !(b.status === 'confirmed' && (in_ <= today || !payOnline));
 };
 /** Leaves out emails and phone numbers. Dates such as 2027-04-10 stay. */
 export const noContacts = (t: string) => t.replace(/[^\s@]+@[^\s@]+/g, '[email left out]').replace(/(\d{4})-(\d\d)-(\d\d)/g, '$1‧$2‧$3').replace(/\+?\d([\s().-]*\d){9,}/g, '[number left out]').replaceAll('‧', '-');

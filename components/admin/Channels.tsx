@@ -1,3 +1,4 @@
+import { OPEN } from '@/lib/phase';
 import { useEffect, useState, type FormEvent } from 'react';
 import { usd } from '@/lib/format';
 import { channelFee, kept } from '@/lib/money';
@@ -64,7 +65,7 @@ function ChannelCard({ c, total, keeps, act, say }: { c: Channel; total: number;
   const copy = async () => { try { await navigator.clipboard.writeText(link); say('Copied'); } catch { say('Copy was blocked. Select the text instead.', true); } };
   const fee = <>
       {c.note && <p style={{ marginBottom: 12 }}>{c.note}</p>}
-      <p>{c.fee == null ? `Add the fee to see what ${keeps === 'you keep' ? keeps : 'the ' + keeps}.` : `On a 5-night ${usd(stay.total)} stay, the platform takes ${usd(channelFee(stay))}, we take nothing and ${keeps === 'you keep' ? keeps : 'the ' + keeps} ${usd(kept(stay))}.`}</p>
+      <p>{c.fee == null ? `Add the fee to see what ${keeps === 'you keep' ? keeps : 'the ' + keeps}.` : `On a 5-night ${usd(stay.total)} stay, the platform takes ${usd(channelFee(stay))}${OPEN ? ', we take nothing' : ''} and ${keeps === 'you keep' ? keeps : 'the ' + keeps} ${usd(kept(stay))}.`}</p>
       <div className="f"><label>Fee, %<input name="fee" type="number" min="0" max="100" step="0.01" defaultValue={c.fee ?? ''} placeholder="Add the fee" /></label><label>Listing link<input name="listing_url" type="url" defaultValue={c.listing_url} /></label></div>
   </>;
   return <form className="card" onSubmit={save} onInvalidCapture={e => { const d = (e.target as HTMLElement).closest('details'); if (d) d.open = true; }}>

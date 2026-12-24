@@ -1,4 +1,5 @@
 'use client';
+import { OPEN } from '@/lib/phase';
 import Link from 'next/link';
 import { useCallback, useEffect, useRef, useState, type FC } from 'react';
 import { errorText } from '@/lib/format';
@@ -31,7 +32,7 @@ import { HOME_STATUS, clashesOf, dueCount, payState, requestsOf, type Data, type
 const TABS: Record<Tab, FC<ViewProps>> = { Today, Bookings, Calendar, Checklist, Payouts, Rates, Home, Welcome, Channels, People: Access, Setup, Invite, Assistant };
 /** What the person sees along the top, and the pages inside each. */
 const PLACES: [string, Tab[]][] = [['Today', ['Today']], ['Stays', ['Bookings', 'Calendar', 'Checklist']], ['Money', ['Payouts', 'Rates']], ['Home', ['Home', 'Welcome', 'Channels', 'People', 'Setup']], ['Invite', ['Invite']], ['Ask', ['Assistant']]];
-const NAMES: Partial<Record<Tab, string>> = { Home: 'Details and photos', Welcome: 'Door code and emails', Bookings: 'All stays', Payouts: 'Payments', Channels: 'Booking sites', People: 'Who can sign in' };
+const NAMES: Partial<Record<Tab, string>> = { Home: 'Details and photos', Welcome: 'Door code and emails', Bookings: 'All stays', Payouts: 'Payments', Channels: 'Booking sites', People: 'Who can sign in', ...!OPEN && { Setup: 'Go live' } };
 const ALL = 'all', KEY = 'admin-home';
 const recall = () => { try { return localStorage.getItem(KEY); } catch { return null; } };
 const remember = (id: string) => { try { localStorage.setItem(KEY, id); } catch {} };
@@ -39,7 +40,7 @@ const remember = (id: string) => { try { localStorage.setItem(KEY, id); } catch 
 const word = (s: string) => s.toLowerCase().replace(/’/g, '').replace(/ /g, '-');
 const read = (): { tab: Tab; view?: View } | undefined => {
   const [, a, b] = /^#\/?([a-z-]+)(?:\/([a-z-]+))?$/.exec(location.hash) ?? [], tab = (Object.keys(TABS) as Tab[]).find(t => word(t) === a);
-  return a === 'community' ? { tab: 'Today', view: VIEWS.find(v => word(v) === b) ?? VIEWS[0] } : tab && { tab };
+  return a === 'community' ? !OPEN ? { tab: 'Today' } : { tab: 'Today', view: VIEWS.find(v => word(v) === b) ?? VIEWS[0] } : tab && { tab };
 };
 const write = (path: string, home: string, how: 'pushState' | 'replaceState' = 'pushState') => { if (location.hash !== '#/' + path || history.state?.home !== home) history[how]({ home }, '', '#/' + path); };
 interface Loaded extends Data { at: string; club: boolean; homes: HomeRow[]; owners: Owner[] }
@@ -55,7 +56,7 @@ export function AdminApp() {
   const reload = useCallback(async () => {
     const mine = ++turn.current, place = here.current, id = place === ALL ? undefined : place;
     const [club, homes, owners, bookings, channels, tasks, done, payouts] = await Promise.all([store.communityOpen(), store.homes(), store.owners(), store.list(id), store.channels(id), store.tasks(id), store.done(id), store.payouts(id)]);
-    if (mine === turn.current) setData({ at: place, club, homes, owners, bookings: bookings.sort((a, b) => a.checkin < b.checkin ? -1 : 1), channels, tasks, done, payouts });
+    if (mine === turn.current) setData({ at: place, club: club && OPEN, homes, owners, bookings: bookings.sort((a, b) => a.checkin < b.checkin ? -1 : 1), channels, tasks, done, payouts });
   }, []);
   const act = useCallback<ViewProps['act']>(async (f, done, undo) => {
     try { await f(); } catch (e) { say(errorText(e), true); reload().catch(() => {}); return false; } // show how things stand now
@@ -130,7 +131,7 @@ export function AdminApp() {
       {homes.length > 1 || (all && ready) ? <label className="pick"><span className="vh">Home</span><select value={at} onChange={e => open(e.target.value, e.target.value === ALL || all ? 'Today' : tab)}>{me.team && <option value={ALL}>All homes</option>}{homes.map(h => <option key={h.id} value={h.id}>{homeOf(h.data).name}{h.status === 'live' ? '' : ` (${HOME_STATUS[h.status].toLowerCase()})`}</option>)}</select></label>
         : <b>{home ? homeOf(home.data).name : ''}</b>}
       {place && <span className="at wide">{place.name}</span>}
-      {me.team && <span className="demo wide" title={me.email}>Superadmin</span>}
+      {OPEN && me.team && <span className="demo wide" title={me.email}>Superadmin</span>}
       {store.demo && <span className="demo wide">Demo with sample bookings</span>}
       {data?.club && <button className="q" aria-pressed={!!social} aria-label={social ? 'Back from the community' : undefined} onClick={() => social ? go(tab) : circle()}>{social ? 'Back' : 'Community'}{team && !social && reports > 0 && <span className="count" aria-label={`${reports} reported`}>{reports}</span>}</button>}
       {home && !all && <button className="q askme" aria-pressed={!social && tab === 'Assistant'} onClick={() => go('Assistant')}>Ask</button>}
@@ -144,7 +145,7 @@ export function AdminApp() {
     <main className="am" hidden={!!social} onInput={e => { if ((e.target as Element).closest('form')) typed.current = true; }}>
       {me.team && !all && homes.length > 1 && <p className="crumb"><button className="link" onClick={() => open(ALL)}>All homes</button> <span aria-hidden="true">/</span> {home && homeOf(home.data).name}</p>}
       {reply && <Next key={reply.email + reply.what} x={reply} open={open} close={() => setReply(undefined)} />}
-      {me.team && ready && !all && tab === 'Today' && <Waiting go={() => homes.length > 1 ? open(ALL).then(() => find('applications')) : (go('Setup'), find('applications'))} />}
+      {OPEN && me.team && ready && !all && tab === 'Today' && <Waiting go={() => homes.length > 1 ? open(ALL).then(() => find('applications')) : (go('Setup'), find('applications'))} />}
       {!ready ? <Skeleton /> : all ? <Homes {...data} me={me} act={act} open={open} reports={reports} monitor={() => circle('Monitor')} answered={setReply} />
         // Opened sections stay in place while hidden, so half-typed text is still there on return.
         : props ? shown.map(t => { const View = TABS[t]; return <section key={at + t} className="view" hidden={t !== tab} aria-label={t}><View {...props} /></section>; }) : <p className="empty">This home was not found. Choose another above.</p>}

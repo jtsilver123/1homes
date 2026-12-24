@@ -1,3 +1,4 @@
+import { OPEN } from '@/lib/phase';
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { Front, Later } from '@/components/guest/Front';
@@ -10,7 +11,7 @@ import '../guest.css';
 interface Props { params: Promise<{ place: string }> }
 export const dynamic = 'force-dynamic';
 /** The homes at one property, at the address lib/properties.ts gives it. */
-const load = async (p: Props) => { const { place } = await p.params, at = PROPERTIES.find(x => x.path === `/${place}`), sites = at ? await loadSites() : undefined; return { at, sites, here: homesAt(sites ?? [], at) }; };
+const load = async (p: Props) => { const { place } = await p.params, at = OPEN ? PROPERTIES.find(x => x.path === `/${place}`) : undefined, sites = at ? await loadSites() : undefined; return { at, sites, here: homesAt(sites ?? [], at) }; };
 
 export async function generateMetadata(p: Props): Promise<Metadata> {
   const { at, sites, here } = await load(p);

@@ -7,6 +7,14 @@ Luxury homes only, by invitation: we approve each home before guests see it. Wor
 
 This repo is public. Keep addresses, guest details, keys, real calendar links and owner contact details out of it.
 
+## Two phases (decided)
+
+- **Phase 1, now: our own home alone.** The family acts as the owner. Everything about other owners is hidden: `/owners`, `/join`, the community, Hacienda as a place to list or browse, the word Superadmin, fees and applications.
+- **Phase 2, later: other owners join.** We are then both Superadmins and the owners of our home.
+- One switch moves between them: `OPEN` in `lib/phase.ts`, from `NEXT_PUBLIC_OPEN_TO_OWNERS`, which is off unless it says `yes`. Phase 2 stays built, so hide things with the switch and never delete them. Anything new that is about other owners goes behind it. Keep `test/phase.test.js` passing.
+- Our home is marked `ours` in its settings (`0027_ours.sql`, only we can set it): no fee, no payouts, because card payments are already in our own Stripe account, and its owners see their guests' contact details at once. This stays true in phase 2.
+- The Hacienda spa and gym still show in phase 1, because guests at 1 Homes may use them.
+
 ## Stack
 
 - React and Next.js (App Router, TypeScript)
@@ -115,7 +123,8 @@ This repo is public. Keep addresses, guest details, keys, real calendar links an
 - Owners are typically one person or a couple, from the US or Canada. Some only stay in their home and do not rent.
 - Stays from Airbnb, Vrbo and other platforms are free for owners (decided). The database has no fee for them. We only earn on direct stays.
 - Owners type in what a platform paid them, because its calendar shows no prices.
-- A guest who finds the home on our site: 10% of what the guest pays (decided; `0021_our_fee.sql` makes it the default for every home). Guests the owner sends: free (decided), and they pay the owner directly. No setup or monthly fee, and the community is free. We do not sell cleaning or management.
+- Our own home pays no fee (see Two phases).
+- A guest who finds the home on our site: 10% of what the guest pays (decided; `0021_our_fee.sql` makes it the default for every other home). Guests the owner sends: free (decided), and they pay the owner directly. No setup or monthly fee, and the community is free. We do not sell cleaning or management.
 - An owner who brings another in gets a set credit with us (agreed; the amount is ours to choose and starts empty, which means off). For owners who do not rent, something small in Cabo, such as a dinner, is only an idea.
 - 1 Homes' own rules (an undated PDF on its site) say owners may rent only through an "approved rental company", that outside property managers are not allowed on the property, that every guest is registered with the concierge first, and that a 3-bedroom sleeps at most 8 with a charge for extra guests. Being software may not settle this, since we take bookings and payments. Ask the building and a lawyer before going live.
 - Our payouts hold back no Mexican tax. Do not turn on card payments for real until a Mexican tax adviser has answered the questions in `docs/money-and-tax.md`.

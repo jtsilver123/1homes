@@ -1,3 +1,4 @@
+import { OPEN } from '@/lib/phase';
 import { notFound } from 'next/navigation';
 import { CaboPage } from '@/components/guest/CaboPage';
 import { PROPERTIES } from '@/lib/properties';
@@ -8,7 +9,7 @@ import '../../guest.css';
 export { generateMetadata } from '../../cabo/page';
 export const dynamic = 'force-dynamic';
 export default async function Page({ params }: { params: Promise<{ place: string }> }) {
-  const { place } = await params, at = PROPERTIES.find(p => p.path === `/${place}`);
+  const { place } = await params, at = OPEN ? PROPERTIES.find(p => p.path === `/${place}`) : undefined;
   if (!at) notFound();
   return <CaboPage sites={await loadSites()} at={at.id} />;
 }

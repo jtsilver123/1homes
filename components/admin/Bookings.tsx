@@ -77,6 +77,6 @@ function Sources({ sold, channels, keeps, fee }: { sold: Booking[]; channels: Ch
   return <><h3>Where they were booked</h3><div className="src">
     {list.map(s => <div key={s.name}><Badge name={s.name} /><span className="bar" aria-hidden="true"><s style={w(s.kept)} /><u style={w(s.platform)} /><em style={w(s.ours)} /></span><span>{s.n} {s.n > 1 ? 'stays' : 'stay'}, {usd(s.kept)} kept</span></div>)}
     <p className="small key"><span><i className="k1" />{keeps[0].toUpperCase() + keeps.slice(1)}</span><span><i className="k2" />Platform fee</span>{fee && <span><i className="k3" />Our fee</span>}</p>
-    <p className="small">Card fees on stays paid here come off at payout and are not included.</p>
+    <p className="small">Card fees on stays paid here are not included.</p>
   </div></>;
 }

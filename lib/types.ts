@@ -30,6 +30,8 @@ export interface Settings {
   deposit?: number;
   /** The owner joined for the community only, so nothing asks them to get the home ready to rent. */
   stayOnly?: boolean;
+  /** This home belongs to us, so card payments are already ours: no fee and no payouts. Only we can set it. */
+  ours?: boolean;
 }
 export interface Block { start: string; end: string }
 /** A home as any visitor may see it. */
