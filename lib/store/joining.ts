@@ -16,6 +16,9 @@ export interface JoiningStore {
   save(a: JoinInput): Promise<void>;
   upload(file: File): Promise<void>;
   drop(id: string): Promise<void>;
+  /** Whether they have agreed to the rule in lib/rules.ts. */
+  agreed(): Promise<boolean>;
+  agree(): Promise<void>;
   send(): Promise<void>;
   /** Takes the whole application back, with its documents. */
   withdraw(): Promise<void>;
@@ -71,6 +74,7 @@ const remote: JoiningStore = {
   save: a => rpc('save_application', { p: a }),
   async upload(file) { await check(file); await server('/api/join/proof', 'POST', file, { 'x-name': encodeURIComponent(file.name.slice(0, 120)), 'content-type': 'application/octet-stream' }); },
   async drop(id) { await server(`/api/join/proof?id=${id}`, 'DELETE'); },
+  agreed: () => store.agreed(), agree: () => store.agree(),
   async send() { await server('/api/join', 'POST', JSON.stringify({ invite: kept.get() })); kept.clear(); },
   withdraw: () => rpc('withdraw_application'),
   greet: () => rpc('greet'),
@@ -87,7 +91,7 @@ const remote: JoiningStore = {
 };
 
 /** The preview: one made-up applicant at /join, and another already waiting for an answer. Files are never kept, only their names. */
-interface Sample { signed: boolean; list: Asked[]; greeted: string[] }
+interface Sample { signed: boolean; list: Asked[]; greeted: string[]; agreed?: boolean }
 const KEY = 'homes-demo-joining', ME = 'applicant@example.com';
 let mem: Sample | undefined;
 const now = () => new Date().toISOString();
@@ -116,8 +120,9 @@ const demo: JoiningStore = {
     a.proofs.push({ id: String(Date.now()), name: file.name.slice(0, 120), type, size: file.size }); a.seen_at = a.seen_by = null; keep();
   },
   async drop(id) { const a = changing(); a.proofs = a.proofs.filter(p => p.id !== id); keep(); },
+  async agreed() { return !!load().agreed; }, async agree() { load().agreed = true; keep(); },
   async send() { const i = await invitation(), a = changing(); Object.assign(a, { status: 'sent', sent_at: now(), invited_by: a.invited_by || (i?.sender ?? '') }); keep(); kept.clear(); },
-  async withdraw() { const d = load(); d.list = d.list.filter(a => a.email !== ME); keep(); },
+  async withdraw() { const d = load(); d.list = d.list.filter(a => a.email !== ME); d.agreed = false; keep(); },
   async greet() { load().greeted.push(mine()!.id); keep(); },
   async list() { return structuredClone(load().list.filter(a => a.status !== 'draft')); },
   async open(p) { const a = load().list.find(a => a.proofs.some(x => x.id === p.id)); if (a) { a.seen_by = 'you@example.com'; a.seen_at = now(); keep(); } return 'In this preview files are not kept, so there is nothing to open. It is noted as seen.'; },

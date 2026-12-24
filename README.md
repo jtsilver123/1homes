@@ -47,6 +47,7 @@ npm run dev
 - `lib/checklist.ts`: which jobs are due for each stay
 - `supabase/migrations/`: homes, owners, prices, bookings, channels, checklist, payouts and who may see what. `testing/db.js` runs them for the tests.
 - `docs/community.md`: the plan for the owners' community
+- `docs/money-and-tax.md`: how money moves, what we read about Mexican tax, guests we find, and questions for the adviser and lawyer
 
 ## Go live
 

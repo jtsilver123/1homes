@@ -12,6 +12,7 @@ import { community } from '@/lib/store/community';
 import type { Booking } from '@/lib/types';
 import { Moment } from './Advice';
 import { Asks } from './Bookings';
+import { Rule, RuleAgain, WhoseGuest } from './Found';
 import { LastCheck, Wrong, useChecks } from './HomeCheck';
 import { Stays } from './Checklist';
 import { Ready, missing } from './Ready';
@@ -43,7 +44,9 @@ export function Today(p: ViewProps) {
       <p>{lead && `${state}. `}{own ? 'Guests do not see it.' : p.home.status !== 'live' ? p.home.status === 'paused' ? 'It is hidden from guests for now. ' : `It is not open to guests yet. ${gaps ? `${gaps} ${gaps === 1 ? 'step' : 'steps'} to go. ` : p.me.team ? 'It is ready to go live, under Setup. ' : 'You have done your part. We look at every home before guests see it, then we open it. '}` : ''}{next ? <>{(inside || us) && 'Next, '}<button className="link" onClick={() => edit(next)}>{inside || us ? who(next).replace(/^(Your|The) /, s => s.toLowerCase()) : who(next)}</button> arrives {soon(next.checkin, now)}{next.guests ? `, ${people(next.guests)}` : ''}.</> : p.home.status === 'live' ? 'No arrivals booked yet.' : ''} {lead ? '' : need ? <b>{need}</b> : gaps && p.home.status !== 'live' ? '' : 'Nothing needs you.'}</p></div>
       {!fresh && <button className="fig" onClick={() => go('Bookings')}><b>{usd(earned)}</b><span>{mine ? 'you keep' : 'owner keeps'} from {fmt(now, { month: 'long' })} stays, all booking sites</span></button>}</section>
     {fresh && <Ready {...p} />}
+    <Rule {...p} />
     <Asks {...p} />
+    <WhoseGuest {...p} />
     <Wrong {...p} checks={checks} />
     <Unpaid {...p} />
     {p.home.status === 'live' && p.home.data.sample && <article className="card nextup"><div><b>Guests cannot book yet</b><p className="small">Check {mine ? 'your' : 'the'} prices, then turn on booking at the bottom of that page.</p></div><button className="ghost" onClick={() => go('Rates')}>Check {mine ? 'my' : 'the'} prices</button></article>}
@@ -56,6 +59,7 @@ export function Today(p: ViewProps) {
     {mine && (own ? <><h2>Your next trip</h2><div className="card"><Coming {...p} /></div></> : <More title="Use it or rent it?" hint="Tell us when you are coming, and see good weeks"><Coming {...p} /></More>)}
     <LastCheck {...p} checks={checks} />
     {club && <More title="The owners’ community" hint="Who is in Cabo, and what is coming up"><Circle open={() => social()} /></More>}
+    {mine && !p.me.team && !own && <RuleAgain />}
     {mine && !fresh && !how && <p className="small"><button className="link" onClick={() => { setHow(true); scrollTo(0, 0); }}>How this works</button></p>}
   </>;
 }
@@ -82,10 +86,10 @@ function NextGuest({ b, p, who, now }: { b: Booking; p: ViewProps; who: string; 
 }
 /** Guests due within a week who have not paid in full, since they cannot see how to get in until they have. */
 const unpaid = (l: Booking[], now: string) => l.filter(b => b.status === 'confirmed' && !b.channel && Number(b.total) > Number(b.paid) && b.checkin <= add(now, 7) && b.checkout > now);
-function Unpaid({ bookings, mine, act, edit }: ViewProps) {
-  const now = today(), list = unpaid(bookings, now);
-  return <>{list.map(b => { const owes = Number(b.total) - Number(b.paid), first = b.name.split(' ')[0] || 'The guest'; return <article className="card nextup" key={b.id}><div><b>{first} {b.checkin > now ? `arrives ${soon(b.checkin, now)} and` : 'is here but'} has not paid {b.paid > 0 ? `the last ${usd(owes)}` : usd(owes)}</b><p className="small">Until the stay is paid, their page hides what {mine ? 'you wrote' : 'the owner wrote'} under Getting in. {b.sent ? <>They pay {mine ? 'you' : 'the owner'} directly. When the money arrives, tell us here.</> : <>If they paid {mine ? 'you' : 'the owner'} another way, tell us here.</>}</p></div>
-    <div className="acts"><button className="ghost" onClick={() => edit(b)}>Open the stay</button><Sure label="They have paid" look="" say={`${b.name} has paid`} ask={`Mark ${usd(owes)} as paid?`} yes="Yes, it is paid" no="Not yet" go={() => act(() => store.update(b.id, { paid: Number(b.total) }), `Marked as paid. Their page now shows what ${mine ? 'you' : 'the owner'} wrote under Getting in, on the Door code and emails page.`, () => store.update(b.id, { paid: Number(b.paid) }))} /></div></article>; })}</>;
+function Unpaid({ bookings, mine, act, edit, me, settings }: ViewProps) {
+  const now = today(), byCard = (b: Booking) => !b.sent && !!settings.payOnline, list = unpaid(bookings, now);
+  return <>{list.map(b => { const owes = Number(b.total) - Number(b.paid), first = b.name.split(' ')[0] || 'The guest'; return <article className="card nextup" key={b.id}><div><b>{first} {b.checkin > now ? `arrives ${soon(b.checkin, now)} and` : 'is here but'} has not paid {b.paid > 0 ? `the last ${usd(owes)}` : usd(owes)}</b><p className="small">Until the stay is paid, their page hides what {mine ? 'you wrote' : 'the owner wrote'} under Getting in. {b.sent ? <>They pay {mine ? 'you' : 'the owner'} directly. When the money arrives, tell us here.</> : byCard(b) ? <>They found the home here, so they pay by card on their own page.</> : <>If they paid {mine ? 'you' : 'the owner'} another way, tell us here.</>}</p></div>
+    <div className="acts"><button className="ghost" onClick={() => edit(b)}>Open the stay</button>{(me.team || !byCard(b)) && <Sure label="They have paid" look="" say={`${b.name} has paid`} ask={`Mark ${usd(owes)} as paid?`} yes="Yes, it is paid" no="Not yet" go={() => act(() => store.update(b.id, { paid: Number(b.total) }), `Marked as paid. Their page now shows what ${mine ? 'you' : 'the owner'} wrote under Getting in, on the Door code and emails page.`, () => store.update(b.id, { paid: Number(b.paid) }))} />}</div></article>; })}</>;
 }
 export const copyPage = async (b: Pick<Booking, 'guest_key'>, say: ViewProps['say']) => { try { await navigator.clipboard.writeText(`${location.origin}/stay/${b.guest_key}`); say('Copied. Send it to this guest only.'); } catch { say('Copy was blocked by the browser.', true); } };
 

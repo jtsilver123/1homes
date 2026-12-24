@@ -13,7 +13,7 @@ async function world() {
   const { db, as } = await database({ people: { us: [us, 'us@x.com'], ana: [ana, 'ana@x.com'], alex: [alex, 'alex@x.com'], ben: [ben, 'ben@x.com'], cleo: [cleo, 'cleo@x.com'] }, team: [us] });
   const home = (await db.query(`update homes set status = 'live', direct_pct = 10 returning id`)).rows[0].id, other = (await as('authenticated', us, `select add_home('Second', 'second') h`))[0].h;
   for (const [h, e] of [[home, 'ana@x.com'], [home, 'alex@x.com'], [other, 'ben@x.com']]) await as('service_role', null, 'select add_owner($1, $2, true)', [h, e]);
-  const S = (sql, a) => as('service_role', null, sql, a), ask = async (a, b, email = 'sam@x.com', h = home) => (await S(`select request_stay($1, $2, $3, 2, 'Sam Guest', $4) r`, [h, D(a), D(b), email]))[0].r;
+  const S = (sql, a) => as('service_role', null, sql, a), ask = async (a, b, email = 'sam@x.com', h = home) => (await S(`select request_stay($1, $2, $3, 2, $5, $4) r`, [h, D(a), D(b), email, `Guest ${email.split('@')[0]}`]))[0].r;
   const get = async i => (await db.query('select * from bookings where id = $1', [i])).rows[0], fee = async i => { const b = await get(i); return [b.sent, +b.our_pct]; };
   return { db, as, S, home, other, ask, get, fee };
 }
@@ -22,7 +22,7 @@ test('guests an owner brings are free, and guests who find us are not', async ()
   const w = await world(), found = await w.ask(100, 110);
   assert.deepEqual(await w.fee(found.id), [false, 10]);
   const key = (await w.as('authenticated', ana, `insert into invites (kind, home, sender, name) values ('guest', $1, 'Ana', 'Sam') returning key`, [w.home]))[0].key;
-  const linked = await w.ask(120, 130); await w.S('select use_invite($1, $2)', [key, linked.id]); assert.deepEqual(await w.fee(linked.id), [true, 0]);
+  const linked = await w.ask(120, 130, 'linked@x.com'); await w.S('select use_invite($1, $2)', [key, linked.id]); assert.deepEqual(await w.fee(linked.id), [true, 0]);
   const general = await w.ask(140, 150, 'gen@x.com'); await w.S('select sent_by_owner($1)', [general.id]); assert.deepEqual(await w.fee(general.id), [true, 0]);
   const [typed] = await w.as('authenticated', ana, `insert into bookings (home, status, checkin, checkout, total) values ($1, 'confirmed', $2, $3, 900) returning id`, [w.home, D(160), D(165)]);
   assert.deepEqual(await w.fee(typed.id), [true, 0]);
@@ -34,7 +34,7 @@ test('guests an owner brings are free, and guests who find us are not', async ()
 test('an owner cannot make a guest we brought free', async () => {
   const w = await world(), found = await w.ask(100, 110), channel = (await w.db.query(`select id from channels where home = $1 limit 1`, [w.home])).rows[0].id, A = (q, a) => w.as('authenticated', ana, q, a);
   await A('update bookings set sent = true, our_pct = 0 where id = $1', [found.id]); assert.deepEqual(await w.fee(found.id), [false, 10]);
-  await A('update bookings set channel = $2 where id = $1', [found.id, channel]); await A('update bookings set channel = null where id = $1', [found.id]); assert.deepEqual(await w.fee(found.id), [false, 10]);
+  await assert.rejects(A('update bookings set channel = $2 where id = $1', [found.id, channel]), /found the home here/); assert.deepEqual(await w.fee(found.id), [false, 10]);
   for (const f of [`sent_by_owner('${found.id}')`, `use_invite('${id(9)}', '${found.id}')`]) await assert.rejects(A(`select ${f}`), /permission denied/);
 });
 
@@ -58,7 +58,7 @@ test('a helper sees jobs and dates at their homes, and nothing else', async () =
   assert.doesNotMatch(JSON.stringify(b).replace(/[0-9a-f]{8}-[0-9a-f-]{27}/g, 'id'), /secret|dana|9876|555|guest_key|Airbnb/i); assert.deepEqual(Object.keys(b.stays[0]).sort(), ['checkin', 'checkout', 'guests', 'home', 'id', 'owners']);
   assert.ok(b.tasks.length && b.tasks.every(t => !/^(Send|Book|Thank)/.test(t.name)));
   // Asking the database directly gives them nothing either.
-  for (const t of ['bookings', 'homes', 'owners', 'channels', 'guides', 'tasks', 'task_done', 'invites', 'payouts', 'letters', 'helpers']) assert.equal((await C(`select * from ${t}`)).length, 0, t);
+  for (const t of ['my_bookings', 'homes', 'owners', 'channels', 'guides', 'tasks', 'task_done', 'invites', 'payouts', 'letters', 'helpers']) assert.equal((await C(`select * from ${t}`)).length, 0, t);
   const [job] = b.tasks, [stay] = b.stays; await C('select helper_tick($1, $2, true)', [stay.id, job.id]); await C('select helper_tick($1, $2, true)', [stay.id, job.id]);
   assert.deepEqual((await board()).done, [{ booking: stay.id, task: job.id }]);
   const owners = (await w.db.query(`select id from tasks where home = $1 and not helper`, [w.home])).rows[0].id, away = (await w.db.query(`select b.id b, t.id t from bookings b join tasks t on t.home = b.home and t.helper where b.home = $1`, [w.other])).rows[0];
@@ -92,7 +92,7 @@ test('our server checks who is asking before it sends a reply or adds a helper',
   const was = globalThis.fetch, send = mailer.send; mailer.send = async m => { if (bad) throw new Error('down'); sent.push(m); };
   globalThis.fetch = async (u, o = {}) => { const p = String(u).split('/rest/v1/')[1]; calls.push([p, o.method, o.body]);
     if (p === 'rpc/my_homes') return Response.json(mine); if (p === 'rpc/main_homes') return Response.json(leads); if (p === 'rpc/is_admin') return Response.json(false);
-    if (p.startsWith('bookings?')) return Response.json([{ id: STAY, home: HOME, status: 'request', checkin: D(5), checkout: D(9), name: 'Dana', email: 'dana@x.com' }]);
+    if (p.startsWith('bookings?')) return Response.json([{ id: STAY, home: HOME, status: 'request', checkin: D(5), checkout: D(9), name: 'Dana', email: 'dana@x.com', sent: true }]);
     if (p.startsWith('homes?')) return Response.json([{ id: HOME, data: { contactEmail: 'ana@x.com', home: { name: 'Casa' } } }]);
     if (p === 'rpc/write_letter') return Response.json(id(30)); return new Response(''); };
   const post = (h, body) => h(new Request('https://site/x', { method: 'POST', headers: { authorization: 'Bearer t' }, body: JSON.stringify(body) }));

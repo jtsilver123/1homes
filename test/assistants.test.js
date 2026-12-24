@@ -45,7 +45,7 @@ async function world(t, { changes = true, ai } = {}) {
 
 test('an assistant’s token opens nothing but its own four functions', async t => {
   const w = await world(t); await w.stay(3, 6);
-  for (const sql of ['select * from homes', 'select * from bookings', 'select * from channels', 'select * from owners', 'select * from guides', 'select * from payouts', 'select * from assistants', 'select my_homes()', 'select main_homes()']) assert.equal((await w.bot(sql)).length, 0, sql);
+  for (const sql of ['select * from homes', 'select * from my_bookings', 'select * from channels', 'select * from owners', 'select * from guides', 'select * from payouts', 'select * from assistants', 'select my_homes()', 'select main_homes()']) assert.equal((await w.bot(sql)).length, 0, sql);
   for (const table of ['homes', 'bookings', 'channels']) assert.equal((await w.bot(`update ${table} set created_at = created_at returning id`).catch(() => [])).length, 0, table);
   assert.equal((await w.bot('select is_admin() a', [], us))[0].a, false);
   await assert.rejects(w.bot(`insert into assistants (client, name, changes) values ('b', 'Other', true)`), /row-level security/);

@@ -5,6 +5,7 @@ import { fmt, usd } from '@/lib/format';
 import { ourFee } from '@/lib/money';
 import { today } from '@/lib/pricing';
 import { homeOf, slugOf } from '@/lib/site';
+import { toCheck } from '@/lib/found';
 import { store } from '@/lib/store';
 import type { HomeRow, Me, Owner, Review } from '@/lib/types';
 import { missing, steps } from './Ready';
@@ -30,6 +31,7 @@ export function Homes({ homes, owners, act, open, reports, monitor, answered, ..
       ...r.clashes.map(b => item(b.id, 'bad', 'Double booked', `${b.name || 'Guest'} from ${sourceOf(b, d.channels)}, ${dates(b)}`, 'Bookings')),
       ...r.back.map(b => item(b.id, 'bad', 'Refund', `${b.name || 'A guest'} paid ${usd(b.card_paid)} and the stay was cancelled`, 'Payouts')),
       ...flagged.filter(x => x.home === h.id).map(x => item(x.id, 'warm', 'Review', `The owner reported what ${x.first} wrote`, 'Bookings')),
+      ...d.bookings.filter(b => toCheck(b, h.data.payOnline)).map(b => item(b.id + 'who', 'warm', 'Whose guest', `${b.name || 'A guest'}, ${dates(b)}, may be one we found`, 'Today')),
       ...r.requests.map(b => item(b.id, 'warm', 'Request', `${b.name}, ${dates(b)}, ${usd(b.total)}`, 'Bookings')),
       ...r.broken.map(c => item(c.id, 'bad', 'Calendar problem', `${c.name} could not be read`, 'Channels')),
       ...r.pay.length ? [item('pay', 'good', 'Pay owner', `${s(r.pay.length, 'stay')} ready to pay out`, 'Payouts')] : [],

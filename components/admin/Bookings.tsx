@@ -41,7 +41,7 @@ const answer = async (b: Booking, status: 'confirmed' | 'declined', { act, say, 
   if (status === 'declined') { done?.(); say(`Declined, but no email was sent${problem ? `. ${problem}` : ', so let them know yourself'}`, !!problem); return; }
   // Not sent: open the stay, where the owner can email the guest themselves.
   edit({ ...b, status });
-  say(problem ? `Approved, but the guest was not emailed. ${problem}` : 'Approved, but no email was sent. Press “Email the guest” to tell them.', !!problem);
+  say(problem ? `Approved, but the guest was not emailed. ${problem}` : 'Approved, but no email was sent. ' + (b.hidden ? 'Open the stay and write to them.' : 'Press “Email the guest” to tell them.'), !!problem);
 };
 /** Someone else already has these nights. Nights we kept for this very guest are not in their way. */
 const gone = (b: Booking, bookings: Booking[]) => bookings.find(x => x.id !== b.id && (active(x) || (x.status === 'conflict' && x.channel)) && !(x.held && x.invite && x.invite === b.invite) && meet(x, b));

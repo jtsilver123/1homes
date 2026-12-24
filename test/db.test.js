@@ -26,12 +26,12 @@ test('page and database agree on every price', async () => {
 test('visitors cannot read guests, change settings, or call private functions', async () => {
   await ask(D(100), D(110));
   await assert.rejects(as('anon', null, 'select * from bookings'), /permission denied/);
-  assert.equal((await as('authenticated', stranger, 'select * from bookings')).length, 0);
+  assert.equal((await as('authenticated', stranger, 'select * from my_bookings')).length, 0);
   assert.equal((await as('authenticated', stranger, `update homes set data='{}' returning id`)).length, 0);
   await assert.rejects(as('authenticated', stranger, `insert into admins values ('${stranger}')`));
   await assert.rejects(as('anon', null, `select add_stay($1,'confirmed',$2,$3,2,'a','a@b.co','','')`, [home, D(200), D(210)]), /permission/);
   await assert.rejects(as('anon', null, `select confirm_payment(gen_random_uuid(),'x',1)`), /permission/);
-  assert.equal((await as('authenticated', owner, 'select * from bookings')).length, 1);
+  assert.equal((await as('authenticated', owner, 'select * from my_bookings')).length, 1);
 });
 test('approving a request takes the dates, once', async () => {
   await ask(D(105), D(115), 'two@x.com');

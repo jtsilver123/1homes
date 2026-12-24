@@ -27,7 +27,7 @@ test('one owner cannot see or change anything of another’s', async () => {
   const theirs = await stay(second, 10, 14); await stay(first, 10, 14); // the same dates in two homes do not clash
   const A = (sql, args) => as('authenticated', ana, sql, args);
   assert.deepEqual((await A('select id from homes')).map(h => h.id), [first]);
-  for (const t of ['bookings', 'channels', 'tasks', 'owners']) {
+  for (const t of ['my_bookings', 'channels', 'tasks', 'owners']) {
     const rows = await A(`select home from ${t}`);
     assert.ok(rows.length && rows.every(r => r.home === first), t);
   }
@@ -47,7 +47,7 @@ test('one owner cannot see or change anything of another’s', async () => {
   await assert.rejects(A('update bookings set home = $1 where id = $2', [second, mine]), /another home/);
   await assert.rejects(A('update bookings set channel = $1 where id = $2', [channel, mine]), /another home/);
   assert.equal((await as('authenticated', us, 'select * from homes')).length, 2);
-  assert.equal((await as('authenticated', us, 'select * from bookings')).length, 2);
+  assert.equal((await as('authenticated', us, 'select * from my_bookings')).length, 2);
 });
 
 test('an unconfirmed email, or none, opens nothing', async () => {
@@ -69,7 +69,7 @@ test('owners cannot make themselves owners, go live, or touch fees and card mone
   for (const set of [`status = 'paused'`, `slug = 'new'`, 'direct_pct = 0', `stripe_account = 'acct_x'`, 'payouts_on = true', `data = data || '{"instantBook":true}'`]) await assert.rejects(A(`update homes set ${set}`), /Only our team/, set);
   assert.equal((await A(`update homes set data = data || '{"baseRate":999}' returning id`)).length, 1);
   await A(`update bookings set our_pct = 0, card_paid = 5000, stripe_session = 'cs_x' where id = $1`, [b]);
-  const row = (await A('select our_pct, card_paid, stripe_session from bookings where id = $1', [b]))[0];
+  const row = (await as('service_role', null, 'select our_pct, card_paid, stripe_session from bookings where id = $1', [b]))[0];
   assert.deepEqual([+row.our_pct, +row.card_paid, row.stripe_session], [8, 0, null]);
   await A(`insert into bookings (home, status, checkin, checkout, our_pct, card_paid) values ($1, 'confirmed', $2, $3, 0, 900)`, [first, D(40), D(42)]);
   const made = (await A('select our_pct, card_paid from bookings where checkin = $1', [D(40)]))[0];

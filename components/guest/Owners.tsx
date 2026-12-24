@@ -62,8 +62,8 @@ const ALSO: [string, string][] = [
 ];
 /** Everything we charge. The 10% is the default in 0021_our_fee.sql. */
 const COST: [string, string, string][] = [
-  ['A guest finds your home here', '10%', 'They pay by card. The card company’s charge, about 3%, comes off too.'],
-  ['A guest you send', 'Free', 'They pay you directly.'],
+  ['A guest finds your home here', '10%', 'They pay by card. The card company’s charge, about 3%, comes off too. If they come back within 12 months of first asking, it is 10% again. After that they are your guest, and free.'],
+  ['A guest you send', 'Free', 'They pay you directly, by bank transfer, Zelle, Interac or your own card link.'],
   ['Airbnb, Vrbo and other sites', 'Free', 'You pay only what those sites charge.'],
   ['Joining, the tools and the community', 'Free', 'No monthly fee.'],
 ];

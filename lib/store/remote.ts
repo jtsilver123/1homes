@@ -5,6 +5,7 @@ import type { Connected, Made, Said } from '../assistants.ts';
 import { shrink } from '../image.ts';
 import { add, today, yearOf } from '../pricing.ts';
 import { EMPTY_GUIDE, invited } from '../invite.ts';
+import { RULE } from '../rules.ts';
 import type { Store } from './index.ts';
 
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL ?? '', key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ?? '';
@@ -71,6 +72,7 @@ export const remoteStore: Store = {
   pay: async k => (await call<{ url: string }>('/api/pay', {}, { key: k })).url,
   sign: (k, name, words) => ask<void>('sign_stay', { p_key: k, p_name: name, p_words: words }, true),
   addCard: async k => (await call<{ url: string }>('/api/card', {}, { key: k })).url,
+  guestWrite: async (k, text, team = false) => { await call('/api/message', {}, { key: k, text, team }); },
   passOn: (k, sender, name) => ask<string>('pass_on', { p_key: k, p_sender: sender, p_name: name }),
   openInvite: (k, look) => run<OpenInvite | null>(c => c.rpc('open_invite', { p_key: k, p_look: !!look })),
   invites: home => run<Invite[]>(c => c.from('invites').select('*').eq('home', home).order('created_at', { ascending: false }).limit(100)),
@@ -142,7 +144,7 @@ export const remoteStore: Store = {
   async list(home) {
     const all: Booking[] = [];
     for (let page: Booking[] = [], at = 0; at === 0 || page.length === 1000; at += 1000) {
-      page = await run<Booking[]>(c => { const q = c.from('bookings').select('*').order('checkin', { ascending: false }).order('id').range(at, at + 999); return home ? q.eq('home', home) : q.or(`checkin.gte.${yearOf(today())},checkout.gte.${add(today(), -14)},card_paid.gt.0`); });
+      page = await run<Booking[]>(c => { const q = c.from('my_bookings').select('*').order('checkin', { ascending: false }).order('id').range(at, at + 999); return home ? q.eq('home', home) : q.or(`checkin.gte.${yearOf(today())},checkout.gte.${add(today(), -14)},card_paid.gt.0`); });
       all.push(...page);
     }
     return all;
@@ -151,6 +153,9 @@ export const remoteStore: Store = {
     if (!was) return one(c => c.from('bookings').update(p).eq('id', id).select('id'));
     if (!(await run<{ id: string }[]>(c => c.from('bookings').update(p).eq('id', id).eq('status', was).select('id'))).length) throw new Error('This was already answered. Here is how it stands now.');
   },
+  settleGuest: (id, ours) => one(c => c.from('bookings').update({ sent: !ours, claim_ok: new Date().toISOString() }).eq('id', id).select('id')),
+  agreed: () => run<boolean>(c => c.rpc('agreed_rule')),
+  agree: () => run<void>(c => c.rpc('agree_rule', { p_words: RULE })),
   scheduleLink: (home, fresh = false) => run<string>(c => c.rpc('my_schedule_link', { p_home: home, p_fresh: fresh })),
   insert: async b => (await run<{ id: string }[]>(c => c.from('bookings').insert(b).select('id')))[0].id,
   channels: home => run<Channel[]>(c => { const q = c.from('channels').select('*').order('sort').order('name'); return home ? q.eq('home', home) : q; }),
@@ -168,7 +173,7 @@ export const remoteStore: Store = {
   sync: home => asOwner<SyncResult[]>('/api/sync', { home }),
   notify: async id => (await asOwner<{ sent: boolean }>('/api/notify', { id })).sent,
   write: async (id, text) => { await asOwner('/api/write', { id, text }); },
-  letters: id => run<Letter[]>(c => c.from('letters').select('id,body,sent_at').eq('booking', id).order('created_at', { ascending: false })),
+  letters: id => run<Letter[]>(c => c.from('letters').select('id,body,sent_at,from_guest,to_team').eq('booking', id).order('created_at', { ascending: false })),
   assistants: () => run<Connected[]>(c => c.from('assistants').select('client,name,changes,created_at,used_at').order('created_at')),
   assistantChanges: home => run<Made[]>(c => c.from('assistant_asks').select('code,name,says,done_at').eq('home', home).order('done_at', { ascending: false }).limit(10)),
   letChange: (client, changes) => one(c => c.from('assistants').update({ changes }).eq('client', client).select('client')),

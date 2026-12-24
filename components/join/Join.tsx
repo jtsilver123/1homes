@@ -6,6 +6,7 @@ import { Demo, Look } from '@/components/guest/Frame';
 import { errorText } from '@/lib/format';
 import { MAX_PROOFS, firstNames, fullNames, type JoinInput, type Joined, type Joining, type Wants } from '@/lib/joining';
 import { PROPERTIES, propertyOf } from '@/lib/properties';
+import { RULE } from '@/lib/rules';
 import { BRAND } from '@/lib/site';
 import { invitation, joining } from '@/lib/store/joining';
 import type { OpenInvite } from '@/lib/types';
@@ -36,13 +37,13 @@ const viewOf = (a: Joining | null): View => !a ? 'you' : a.status !== 'draft' ? 
 /** How an owner joins. The database decides what they may see and change; this only asks. */
 export function Join() {
   const [me, setMe] = useState<Joined | null>(), [view, setView] = useState<View>('welcome'), [f, setF] = useState(EMPTY), [two, setTwo] = useState(false), [answer, setAnswer] = useState(''), [guest, setGuest] = useState<OpenInvite | null>(null);
-  const [problem, setProblem] = useState(''), [error, setError] = useState(''), [busy, setBusy] = useState(''), [back, setBack] = useState(false), top = useRef<HTMLDivElement>(null), moved = useRef(false);
+  const [problem, setProblem] = useState(''), [error, setError] = useState(''), [busy, setBusy] = useState(''), [back, setBack] = useState(false), [agreed, setAgreed] = useState(false), [tick, setTick] = useState(false), top = useRef<HTMLDivElement>(null), moved = useRef(false);
   const a = me?.application ?? null;
 
   const load = useCallback(async () => {
     const x = await joining.load();
     if (x?.owner && (x.application?.status !== 'approved' || x.application.greeted)) { location.replace('/admin'); return; }
-    setMe(x);
+    setMe(x); if (x) joining.agreed().then(setAgreed, () => {});
     if (x?.application) { setF({ ...inputOf(x.application), wants: x.application.wants || hinted() }); setTwo(!!x.application.partner); }
     return x;
   }, []);
@@ -87,6 +88,8 @@ export function Join() {
   const foot = (label: string, prev?: View, ok = true) => <div className="j-foot">{prev && <button type="button" className="ghost" onClick={() => go(prev)}>Back</button>}<button disabled={!!busy || !ok}>{busy === 'save' ? 'Saving…' : label}</button></div>;
   const withdraw = <Withdraw busy={!!busy} go={() => run('withdraw', async () => { await joining.withdraw(); setF(EMPTY); setTwo(false); }, 'welcome')} />;
   const files = <Files list={a?.proofs ?? []} busy={busy} error={error} add={list => run('file', async () => { for (const x of list) await joining.upload(x); })} drop={id => run('drop', () => joining.drop(id))} />;
+  const rule = !agreed && <details className="j-rule" open><summary>One rule about guests</summary><p>{RULE}</p><label><input type="checkbox" checked={tick} onChange={e => setTick(e.target.checked)} />I have read this and I agree</label></details>;
+  const ask = async () => { if (!agreed) { if (!tick) throw new Error('Please read the rule about guests and tick the box.'); await joining.agree(); } await joining.send(); };
   const said = a?.reply && <blockquote>{a.reply}</blockquote>;
   const enter = async (to: string) => { setBusy('enter'); await joining.greet().catch(() => {}); if (a?.home) try { localStorage.setItem('admin-home', a.home); } catch {} location.assign(to); };
 
@@ -128,15 +131,15 @@ export function Join() {
       <H1>Show us it is yours</H1>
       <p className="j-lead">One document is enough. It should show {two ? 'at least one of your names' : 'your name'} and unit {f.unit}.</p>
       <Papers />{files}
-      <dl className="j-sum">{([['Name', fullNames(a ?? f), 'you'], ['Home', `${place?.full ?? ''}, unit ${f.unit}`, 'home'], ['You would like to', WANTS.find(w => w[0] === f.wants)?.[1].replace(/^./, c => c.toLowerCase()).replace(' my ', ' your '), 'wants']] as [string, string, View][]).map(([k, v, at]) => <div key={k}><dt>{k}</dt><dd>{v}</dd><button className="g-link" aria-label={`Change: ${k}`} onClick={() => go(at)}>Change</button></div>)}</dl>
-      <div className="j-foot"><button className="ghost" onClick={() => go('wants')}>Back</button><Send busy={busy} ready={!!a?.proofs.length} go={() => run('send', () => joining.send(), 'sent')} /></div>
+      <dl className="j-sum">{([['Name', fullNames(a ?? f), 'you'], ['Home', `${place?.full ?? ''}, unit ${f.unit}`, 'home'], ['You would like to', WANTS.find(w => w[0] === f.wants)?.[1].replace(/^./, c => c.toLowerCase()).replace(' my ', ' your '), 'wants']] as [string, string, View][]).map(([k, v, at]) => <div key={k}><dt>{k}</dt><dd>{v}</dd><button className="g-link" aria-label={`Change: ${k}`} onClick={() => go(at)}>Change</button></div>)}</dl>{rule}
+      <div className="j-foot"><button className="ghost" onClick={() => go('wants')}>Back</button><Send busy={busy} ready={!!a?.proofs.length && (agreed || tick)} go={() => run('send', ask, 'sent')} /></div>
     </>,
     more: () => <>
       <p className="where">Your application</p><H1>{first}, one more thing</H1>
       <p className="j-lead">We have read your application and need a little more:</p>{said}
       <label>Your answer<textarea rows={4} maxLength={1000} value={answer} onChange={e => setAnswer(e.target.value)} /></label>
-      <p>If we asked for another document, add it here.</p>{files}
-      <div className="j-foot"><button className="ghost" onClick={() => go('you')}>Change my details</button><Send busy={busy} ready={!!a?.proofs.length} go={() => run('send', async () => { if (answer.trim()) { await joining.save({ ...f, partner: two ? f.partner : '', note: `${f.note.slice(0, 900)}\n\nAnswer: ${answer.trim()}`.trim() }); setAnswer(''); } await joining.send(); }, 'sent')} /></div>
+      <p>If we asked for another document, add it here.</p>{files}{rule}
+      <div className="j-foot"><button className="ghost" onClick={() => go('you')}>Change my details</button><Send busy={busy} ready={!!a?.proofs.length} go={() => run('send', async () => { if (answer.trim()) { await joining.save({ ...f, partner: two ? f.partner : '', note: `${f.note.slice(0, 900)}\n\nAnswer: ${answer.trim()}`.trim() }); setAnswer(''); } await ask(); }, 'sent')} /></div>
       {withdraw}
     </>,
     sent: () => <>

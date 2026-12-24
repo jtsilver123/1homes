@@ -26,6 +26,8 @@ export interface Store {
   sign(key: string, name: string, words: string): Promise<void>;
   /** Adds a card for the damage deposit. Returns the card page to go to, or nothing in the demo. */
   addCard(key: string): Promise<string | undefined>;
+  /** A guest writes to the owners, or with `team` to us alone. */
+  guestWrite(key: string, text: string, team?: boolean): Promise<void>;
   /** A link for a friend, from a guest who has stayed. Returns its key. */
   passOn(key: string, sender: string, name: string): Promise<string>;
   /** null when it was withdrawn or is too old. */
@@ -105,6 +107,11 @@ export interface Store {
   list(home?: string): Promise<Booking[]>;
   /** `was`: only if it still stands this way, so two people cannot answer one request. */
   update(id: string, p: Partial<BookingInput>, was?: Status): Promise<void>;
+  /** Us only. Decides whether we introduced this guest, so our fee stays, or they are the owner's own. */
+  settleGuest(id: string, ours: boolean): Promise<void>;
+  /** Whether the signed-in owner has agreed to the rule in lib/rules.ts as it stands. */
+  agreed(): Promise<boolean>;
+  agree(): Promise<void>;
   /** The signed-in person's private calendar link for a home. `fresh` replaces it and stops the old one. */
   scheduleLink(home: string, fresh?: boolean): Promise<string>;
   /** Returns its id. */

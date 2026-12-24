@@ -13,7 +13,7 @@ async function world() {
   const home = (await db.query(`update homes set status = 'live', direct_pct = 10, data = data || '{"payOnline": true, "instantBook": true}' returning id`)).rows[0].id;
   for (const e of ['ana@x.com', 'alex@x.com']) await as('service_role', null, 'select add_owner($1, $2, true)', [home, e]);
   const S = (sql, a) => as('service_role', null, sql, a), page = async k => (await S('select guest_stay($1) s', [k]))[0].s, get = async i => (await db.query('select * from bookings where id = $1', [i])).rows[0];
-  const ask = async (a, b, email) => (await S(`select request_stay($1, $2, $3, 2, 'Sam Guest', $4) r`, [home, D(a), D(b), email]))[0].r;
+  const ask = async (a, b, email) => (await S(`select request_stay($1, $2, $3, 2, $5, $4) r`, [home, D(a), D(b), email, `Guest ${email.split('@')[0]}`]))[0].r;
   const how = (who, text) => as('authenticated', who, `insert into guides (home, pay) values ($1, $2) on conflict (home) do update set pay = excluded.pay`, [home, text]);
   return { db, as, S, home, page, get, ask, how };
 }

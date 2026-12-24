@@ -48,6 +48,11 @@ export interface Booking {
   sent?: boolean;
   /** Typed in by an owner or read from a booking site, so no guest here can review it. Only the database sets it. */
   typed?: boolean;
+  /** We found this guest and they have not paid yet, so their email and phone are left out for owners. */
+  hidden?: boolean;
+  /** We introduced this guest before. `flag`: only for us to look at, with no fee. Only the database sets it. */
+  claim?: { why: 'email' | 'phone' | 'name' | 'dates'; since: string; until: string; flag?: boolean } | null;
+  /** One of us looked and decided. */ claim_ok?: string | null;
   /** Dates kept for one invited guest until `hold_until`. */
   held?: boolean; hold_until?: string | null;
   /** Given by the owners, with nothing to pay. */
@@ -74,13 +79,14 @@ export interface GuestStay {
   /** Booked here and not paid in full, so how to get in is held back. */ locked: boolean;
   /** To sign when `name` is empty, else as they signed it. */ agreement: { text: string; name: string; at: string | null } | null;
   /** `owner`: the owners arrange it with them. `needed`: they still have to add a card. */ deposit: { amount: number; card: 'owner' | 'needed' | 'saved' | 'gone'; asked: number | null; why: string; taken: number | null; answer: string } | null;
+  /** They write to the owners from their page, since the owners' email waits until they have paid. */ write: boolean; /** They found the home here, and pay by card on their page. */ found: boolean; /** What they wrote from this page, newest first. */ said: { body: string; at: string; team: boolean }[];
   gift: Gift | null; payable: boolean; share: boolean; again: { in: string; out: string } | null;
 }
 export interface InviteInput { kind: 'guest' | 'owner'; home: string; sender: string; name: string; note: string; checkin: string | null; checkout: string | null; /** The owner's own nightly rate for exactly these dates. */ rate?: number | null }
 export interface Invite extends InviteInput { key: string; credit?: number | null; from_stay?: string | null; opened_at: string | null; used_at: string | null; created_at: string }
 /** An invitation as the person invited sees it. */
 export interface OpenInvite { kind: 'guest' | 'owner'; sender: string; name: string; note: string; checkin: string | null; checkout: string | null; rate?: number | null; slug: string; home: { name: string; photo?: string } | null; /** The last day these dates are kept for them. */ held: string | null }
-export type BookingInput = Omit<Booking, 'direct_price' | 'needs_sign' | 'deposit' | 'typed' | 'sent' | 'refunded_at' | 'guest_key' | 'trip' | 'invite' | 'id' | 'uid' | 'message' | 'our_pct' | 'card_paid' | 'created_at' | 'alerted_at'> & { refunded_at?: string | null };
+export type BookingInput = Omit<Booking, 'direct_price' | 'needs_sign' | 'deposit' | 'typed' | 'sent' | 'hidden' | 'claim' | 'claim_ok' | 'refunded_at' | 'guest_key' | 'trip' | 'invite' | 'id' | 'uid' | 'message' | 'our_pct' | 'card_paid' | 'created_at' | 'alerted_at'> & { refunded_at?: string | null };
 
 export type HomeStatus = 'draft' | 'live' | 'paused';
 /** A home as the people who run it see it. Owners cannot change the slug, status, fees or Stripe fields. */
@@ -131,7 +137,7 @@ export interface StayTerms {
   deposit: { saved_at: string; dropped_at: string | null; asked: number | null; why: string; asked_at: string | null; taken: number | null; answer: string; answered_at: string | null } | null;
 }
 /** A reply an owner sent a guest from here. */
-export interface Letter { id: string; body: string; sent_at: string }
+export interface Letter { id: string; body: string; sent_at: string; /** The guest wrote it, from their page. */ from_guest?: boolean; /** For us, not the owner. */ to_team?: boolean }
 
 export interface StayRequest { home: string; checkin: string; checkout: string; guests: number; name: string; email: string; phone: string; message: string; invite?: string; /** They came through the owner's own link to this home. */ sent?: boolean; advisor?: Advisor }
 export interface StayResult { total?: number; url?: string; key?: string }

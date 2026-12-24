@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { database, id, migrate } from '../testing/db.js';
 import { proofType } from '../lib/joining.ts';
+import { RULE } from '../lib/rules.ts';
 import { PROPERTIES } from '../lib/properties.ts';
 import { mailer } from '../lib/server/email.ts';
 import { addProof, decide, dropProof, openProof, send, tidy } from '../lib/server/joining.ts';
@@ -16,6 +17,7 @@ const PDF = new TextEncoder().encode('%PDF-1.7 a deed'), PNG = Uint8Array.of(0x8
 async function world(t) {
   const { db, as } = await database({ people, team: [us, two] }), files = new Map(), sent = [];
   await db.query(`insert into owners (home, email) select id, 'owner@x.com' from homes`);
+  for (const [uid, , ok = true] of Object.values(people)) if (ok) await as('authenticated', uid, 'select agree_rule($1)', [RULE]);
   t.mock.method(console, 'error', () => {});
   t.mock.method(mailer, 'send', async m => { sent.push(m); });
   t.mock.method(globalThis, 'fetch', async (u, o = {}) => {

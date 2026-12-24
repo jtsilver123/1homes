@@ -3,6 +3,7 @@ import Anthropic from '@anthropic-ai/sdk';
 import { db, env, refused, reply, row, runs } from './db.ts';
 import { channelFee, kept as keeps, ourFee } from '../money.ts';
 import { check, change, Locked, run, Told, TOOLS } from './mcp.ts';
+import { hidesContact, noContacts } from '../found.ts';
 import { homeOf } from '../site.ts';
 import { add, nights, today } from '../pricing.ts';
 import type { Booking, Channel, HomeRow, Settings } from '../types.ts';
@@ -27,13 +28,13 @@ export function records(settings: Settings, bookings: Booking[], channels: Chann
   const { photos: _, ...home } = homeOf(settings), { home: __, contactEmail: ___, agreement: ____, ...rates } = settings;
   const byMonth: Record<string, { nightsSold: number; stays: number; total: number; channelFees: number; ourFees: number; kept: number }> = {};
   const stays = bookings.map(b => {
-    const total = Number(b.total), fee = channelFee(b), ours = ourFee(b), kept = keeps(b);
+    const plain = hidesContact(b, settings.payOnline, today()) ? noContacts : (t: string) => t, total = Number(b.total), fee = channelFee(b), ours = ourFee(b), kept = keeps(b);
     if (b.status === 'confirmed') {
       const at = (d: string) => byMonth[d.slice(0, 7)] ??= { nightsSold: 0, stays: 0, total: 0, channelFees: 0, ourFees: 0, kept: 0 };
       for (let d = b.checkin; d < b.checkout; d = add(d, 1)) at(d).nightsSold++;
       const m = at(b.checkin); m.stays++; m.total += total; m.channelFees += fee; m.ourFees += ours; m.kept += kept;
     }
-    return { id: b.id, status: b.status, checkin: b.checkin, checkout: b.checkout, nights: nights(b.checkin, b.checkout), guests: b.guests, name: b.name, message: b.message, ownerNotes: b.notes,
+    return { id: b.id, status: b.status, checkin: b.checkin, checkout: b.checkout, nights: nights(b.checkin, b.checkout), guests: b.guests, name: plain(b.name ?? ''), message: plain(b.message ?? ''), ownerNotes: b.notes,
       source: channels.find(c => c.id === b.channel)?.name ?? 'Direct', total, paid: Number(b.paid), channelFee: fee, ourFee: ours, kept };
   });
   return { today: today(), home, rates, byMonth: { note: 'Money counts in the month of arrival, in US dollars. A total of 0 means the price was not entered.', ...byMonth }, stays,

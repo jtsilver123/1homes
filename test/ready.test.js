@@ -15,7 +15,7 @@ async function world(data = {}) {
   const other = (await db.query(`insert into homes (slug, data) select 'other', data from homes limit 1 returning id`)).rows[0].id;
   await as('service_role', null, 'select add_owner($1, $2, true)', [home, 'ana@x.com']); await as('service_role', null, 'select add_owner($1, $2, true)', [other, 'bo@x.com']);
   const S = (sql, a) => as('service_role', null, sql, a), page = async k => (await as('anon', null, 'select guest_stay($1) s', [k]))[0].s;
-  const ask = async (a, b, email = 'g@x.com') => { const r = (await S(`select request_stay($1, $2, $3, 2, 'Sam Guest', $4) r`, [home, D(a), D(b), email]))[0].r; await db.query(`update bookings set status = 'confirmed' where id = $1`, [r.id]); return r; };
+  const ask = async (a, b, email = 'g@x.com') => { const r = (await S(`select request_stay($1, $2, $3, 2, $5, $4) r`, [home, D(a), D(b), email, email === 'g@x.com' ? 'Sam Guest' : `Guest ${email.split('@')[0]}`]))[0].r; await db.query(`update bookings set status = 'confirmed' where id = $1`, [r.id]); return r; };
   // Dates moved the way time would, without the guard that watches owners move them.
   const move = async (i, a, b) => { await db.exec('alter table bookings disable trigger watch_stay'); await db.query('update bookings set checkin = $2, checkout = $3 where id = $1', [i, D(a), D(b)]); await db.exec('alter table bookings enable trigger watch_stay'); };
   return { db, as, S, home, other, page, ask, move };

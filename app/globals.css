@@ -34,3 +34,8 @@ label > * { margin-top: 4px; }
   *, *::before, *::after { animation: none !important; transition: none !important; }
   html { scroll-behavior: auto; }
 }
+/* How an owner's own guests pay them. */
+.ways fieldset { border: 0; margin: 0; padding: 0; display: grid; gap: 10px; } .ways legend { padding: 0; margin-bottom: 10px; font-weight: 500; }
+.way { border: 1px solid var(--line); border-radius: 18px; padding: 14px 18px; } .way.on { border-color: var(--sea); } .way > .stack { margin-top: 14px; }
+.way .ck { display: flex; gap: 14px; align-items: center; margin: 0; cursor: pointer; } .way .ck input { accent-color: var(--sea); width: 22px; height: 22px; min-height: 0; flex: none; margin: 0; } .way .ck b, .way .ck .small { display: block; }
+.see { background: var(--linen); border-radius: 18px; padding: 16px 20px; } .see p { white-space: pre-line; overflow-wrap: anywhere; margin: 6px 0 0; }

@@ -117,3 +117,5 @@
   .j-files li, .j-new { animation: j-rise .5s var(--ease) backwards; }
   .j-track .now::before { animation: j-ring 3.4s ease-in-out infinite; }
 }
+.j-rule { background: #fff; border: 1px solid var(--line); border-radius: 18px; padding: 8px 22px 18px; margin: 18px 0; max-width: 44em; } .j-rule summary { min-height: 48px; display: flex; align-items: center; cursor: pointer; font-weight: 500; }
+.j-rule p { white-space: pre-line; } .j-rule label { display: flex; gap: 12px; align-items: center; min-height: 48px; } .j-rule input { accent-color: var(--sea); width: 22px; height: 22px; min-height: 0; flex: none; margin: 0; }

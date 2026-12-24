@@ -6,6 +6,7 @@ import { channelFee, kept, ourFee } from '@/lib/money';
 import { homeOf } from '@/lib/site';
 import { store } from '@/lib/store';
 import type { Letter, Status } from '@/lib/types';
+import { whyFee } from './Found';
 import { Reply } from './Bookings';
 import { OWNER_STAY, Told, copyPage } from './Today';
 import { StayPromise } from './Terms';
@@ -18,7 +19,7 @@ export function EditStay({ b, act, edit, bookings, channels, home: at, mine, me,
   const [fee, setFee] = useState(String(b.fee_pct ?? 0)), [total, setTotal] = useState(String(b.total ?? '')), [channel, setChannel] = useState(b.channel ?? ''), id = b.id, home = homeOf(at.data).name;
   // Our rate stays as booked unless the source changes, which is how the database sets it.
   const [comm, setComm] = useState(String(b.advisor_fee ?? 0)), [agent, setAgent] = useState(!!b.advisor?.name);
-  const split = { total: +total || 0, fee_pct: +fee || 0, our_pct: id && channel === (b.channel ?? '') ? b.our_pct ?? 0 : channel || !id || b.sent ? 0 : Number(at.direct_pct), advisor_fee: agent && !channel ? +comm || 0 : 0 }, fixed = !!b.uid || Number(b.card_paid ?? 0) > 0;
+  const split = { total: +total || 0, fee_pct: +fee || 0, our_pct: id && channel === (b.channel ?? '') ? b.our_pct ?? 0 : channel || !id || b.sent ? 0 : Number(at.direct_pct), advisor_fee: agent && !channel ? +comm || 0 : 0 }, ours = !!id && !b.channel && !b.sent && (!b.typed || !!b.claim) && b.status !== 'blocked' && !me.team, fixed = !!b.uid || Number(b.card_paid ?? 0) > 0 || ours;
   useEffect(() => { const d = ref.current!; if (!d.open) { d.showModal(); if (b.id) title.current?.focus(); } }, [b.id]);
 
   const [ask, setAsk] = useState<{ text: string; yes: string; no: string }>(), form = useRef<HTMLFormElement>(null), sure = useRef(''), typed = useRef(false), [leaving, setLeaving] = useState(false);
@@ -30,14 +31,14 @@ export function EditStay({ b, act, edit, bookings, channels, home: at, mine, me,
     const d = new FormData(e.currentTarget), t = (k: string) => String(d.get(k) ?? '');
     if (t('checkout') <= t('checkin')) { setError(shut ? us ? 'The day you leave must be after you arrive.' : 'The day it opens again must be after the first night.' : 'Departure must be after arrival.'); return; }
     const n = {
-      home: at.id, checkin: t('checkin'), checkout: t('checkout'), name: t('name'), status: shut ? 'blocked' as const : t('status') as Status, email: shut ? b.email ?? '' : t('email'), phone: shut ? b.phone ?? '' : t('phone'),
+      home: at.id, checkin: t('checkin'), checkout: t('checkout'), name: t('name'), status: shut ? 'blocked' as const : t('status') as Status, email: shut || b.hidden ? b.email ?? '' : t('email'), phone: shut || b.hidden ? b.phone ?? '' : t('phone'),
       guests: shut ? b.guests ?? null : +t('guests') || null, total: split.total, paid: shut ? b.paid ?? 0 : +t('paid') || 0, fee_pct: split.fee_pct, notes: t('notes'),
       ...(agent || b.advisor?.name) && { advisor: agent && !channel ? { name: t('agent').trim(), agency: t('agency').trim() } : {}, advisor_fee: split.advisor_fee, advisor_paid: agent && !channel ? t('agent_paid') || null : null },
       channel: fixed ? b.channel ?? null : channel || null,
     };
     // Things that are easy to do by mistake are asked about once.
     const off = n.status === 'cancelled' || n.status === 'declined', first = (n.name || 'the guest').split(' ')[0];
-    const mail = !!id && !n.channel && !!n.email && b.status !== n.status && (b.status === 'confirmed' ? off : b.status === 'request' && (n.status === 'confirmed' || n.status === 'declined'));
+    const mail = !!id && !n.channel && (!!n.email || !!b.hidden) && b.status !== n.status && (b.status === 'confirmed' ? off : b.status === 'request' && (n.status === 'confirmed' || n.status === 'declined'));
     const back = !card && off && b.status === 'confirmed' && !b.channel ? Number(b.paid ?? 0) : 0; // paid to the owner, so only they can send it back
     const q = card > 0 && off && b.status !== n.status ? { text: `${b.name || 'The guest'} paid ${usd(card)} here. This does not send it back. ${team ? 'Refund them in Stripe.' : 'Ask us to refund them.'}${mail ? ' We will email them that the stay is cancelled.' : ''}`, yes: 'Cancel the stay', no: 'Keep the stay' }
       : back ? { text: `${b.name || 'The guest'} paid ${usd(back)} directly, not through us. If any of it is owed back, ${mine ? 'please send it to them yourself' : 'the owner sends it'}.${mail ? ' We will email them that the stay is cancelled.' : ''}`, yes: 'Cancel the stay', no: 'Keep the stay' }
@@ -48,12 +49,14 @@ export function EditStay({ b, act, edit, bookings, channels, home: at, mine, me,
     setBusy(true); setError(''); setAsk(undefined);
     // Only what changed is sent, so a payment that arrives while this is open is not written over.
     const was = b as Record<string, unknown>, changed = Object.fromEntries(Object.entries(n).filter(([k, v]) => JSON.stringify(v) !== JSON.stringify(was[k] ?? (typeof v === 'number' ? 0 : typeof v === 'string' ? '' : null))));
-    try { if (!id) await store.insert(n); else if (Object.keys(changed).length) await store.update(id, changed, 'status' in changed ? b.status : undefined); }
+    let made = id;
+    try { if (!id) made = await store.insert(n); else if (Object.keys(changed).length) await store.update(id, changed, 'status' in changed ? b.status : undefined); }
     catch (x) { setError(errorText(x)); setBusy(false); return; }
     let told = false; if (mail) try { told = await store.notify(id!); } catch {}
     const note = shut && /^owner stay/i.test(n.name) ? `Done. ${fmt(n.checkin)} to ${fmt(n.checkout)} is yours.` : shut ? `Closed ${fmt(n.checkin)} to ${fmt(n.checkout)}` : mail ? `${n.status === 'confirmed' ? 'Approved' : off && b.status === 'confirmed' ? 'Cancelled' : 'Declined'}. ${told ? `${first} has an email.` : 'No email was sent, so please tell them yourself.'}${card > 0 && off ? ' They have not been refunded yet.' : ''}` : card > 0 && off ? 'Cancelled. The guest has not been refunded yet.' : 'Saved';
+    const fee = !id && !shut && !n.channel ? await store.list(at.id).then(l => whyFee(l.find(x => x.id === made) ?? {}), () => '') : '';
     close();
-    try { await reload(); say(note, (card > 0 && off) || (mail && !told)); } catch { say('Saved. Refresh the page to see it.'); }
+    try { await reload(); say(fee ? `Saved. ${fee}` : note, (card > 0 && off) || (mail && !told)); } catch { say('Saved. Refresh the page to see it.'); }
   };
   // Closing nights needs dates and nothing else. Opening them again keeps the record as cancelled.
   const reopen = async () => { setBusy(true); setError(''); try { await store.update(id!, { status: 'cancelled' }); await reload(); close(); say('Those nights are open again'); } catch (x) { setError(errorText(x)); setBusy(false); } };
@@ -64,7 +67,7 @@ export function EditStay({ b, act, edit, bookings, channels, home: at, mine, me,
   const draft = async () => { setDrafting(true); setError(''); try { setReply((await store.assist(at.id, { id, note })).text); } catch (x) { setError(errorText(x)); } setDrafting(false); };
 
   // Sent only when the owner taps, and only the words they see here.
-  const direct = !b.channel && !!b.email && !['hold', 'expired'].includes(b.status), [letters, setLetters] = useState<Letter[]>([]);
+  const direct = !b.channel && (!!b.email || !!b.hidden) && !['hold', 'expired'].includes(b.status), [letters, setLetters] = useState<Letter[]>([]);
   useEffect(() => { if (id && direct) store.letters(id).then(setLetters, () => {}); }, [id, direct]);
   const send = async () => {
     setError('');
@@ -75,11 +78,11 @@ export function EditStay({ b, act, edit, bookings, channels, home: at, mine, me,
     <h3 id="edit-title" ref={title} tabIndex={-1}>{id ? b.name || LABEL[b.status] : b.status === 'blocked' ? us ? 'Keep dates for us' : 'Close dates' : 'Add a stay'}</h3>
     {id && !shut && <p className="small">{sourceOf({ channel: b.channel ?? null }, channels)}{b.message ? `: “${b.message}”` : ''}</p>}
     {b.trip && <Told b={{ trip: b.trip }} />}
-    {!open && <dl className="facts"><div><dt>Dates</dt><dd>{fmt(b.checkin!, { weekday: 'short', month: 'short', day: 'numeric' })} to {fmt(b.checkout!, { weekday: 'short', month: 'short', day: 'numeric' })}, {nights(b.checkin!, b.checkout!)} nights</dd></div><div><dt>Status</dt><dd>{LABEL[b.status]}{b.guests ? `, ${b.guests} guests` : ''}</dd></div>{(b.email || b.phone) && <div><dt>Contact</dt><dd>{b.email && <a href={`mailto:${b.email}`}>{b.email}</a>}{b.email && b.phone && <br />}{b.phone && <a href={`tel:${b.phone}`}>{b.phone}</a>}</dd></div>}{b.advisor?.name && <div><dt>Travel advisor</dt><dd>{b.advisor.name}{b.advisor.agency && `, ${b.advisor.agency}`}</dd></div>}{b.notes && <div><dt>Notes</dt><dd>{b.notes}</dd></div>}</dl>}
+    {!open && <dl className="facts"><div><dt>Dates</dt><dd>{fmt(b.checkin!, { weekday: 'short', month: 'short', day: 'numeric' })} to {fmt(b.checkout!, { weekday: 'short', month: 'short', day: 'numeric' })}, {nights(b.checkin!, b.checkout!)} nights</dd></div><div><dt>Status</dt><dd>{LABEL[b.status]}{b.guests ? `, ${b.guests} guests` : ''}</dd></div>{b.hidden && <div><dt>Contact</dt><dd>Their email and phone appear here once {at.data.payOnline ? 'they have paid' : 'you say yes'}. Until then, write to them below.</dd></div>}{(b.email || b.phone) && <div><dt>Contact</dt><dd>{b.email && <a href={`mailto:${b.email}`}>{b.email}</a>}{b.email && b.phone && <br />}{b.phone && <a href={`tel:${b.phone}`}>{b.phone}</a>}</dd></div>}{b.advisor?.name && <div><dt>Travel advisor</dt><dd>{b.advisor.name}{b.advisor.agency && `, ${b.advisor.agency}`}</dd></div>}{b.notes && <div><dt>Notes</dt><dd>{b.notes}</dd></div>}</dl>}
     {open && <><div className="f"><label>{shut ? us ? 'Arriving' : 'First night closed' : 'Arrival'}<input name="checkin" type="date" required min={shut && !id ? today() : undefined} defaultValue={b.checkin} /></label><label>{shut ? us ? 'Leaving' : 'Open again on' : 'Departure'}<input name="checkout" type="date" required defaultValue={b.checkout} /></label></div>
-    <div className="f">{shut ? <label>What for<select name="name" value={why} onChange={e => setWhy(e.target.value)}><option value={OWNER_STAY}>We are staying</option><option value="">Closed for something else</option>{b.name && b.name !== OWNER_STAY && <option>{b.name}</option>}</select></label> : <label>Name<input name="name" required={!b.uid} defaultValue={b.name} /></label>}
+    <div className="f">{shut ? <label>What for<select name="name" value={why} onChange={e => setWhy(e.target.value)}><option value={OWNER_STAY}>We are staying</option><option value="">Closed for something else</option>{b.name && b.name !== OWNER_STAY && <option>{b.name}</option>}</select></label> : <label>Name<input name="name" required={!b.uid} readOnly={b.hidden} defaultValue={b.name} /></label>}
       {!shut && <label>Status<select name="status" defaultValue={b.status}>{(!id ? ['confirmed', 'request'] as Status[] : CHOICES.includes(b.status) ? CHOICES : [...CHOICES, b.status]).map(k => <option key={k} value={k}>{LABEL[k]}</option>)}</select></label>}</div>
-    {!shut && <div className="f"><label>Email<input name="email" type="email" defaultValue={b.email} /></label><label>Phone<input name="phone" type="tel" defaultValue={b.phone} /></label><label>Guests<input name="guests" type="number" min="1" max="20" defaultValue={b.guests ?? ''} /></label></div>}
+    {!shut && <div className="f">{!b.hidden && <><label>Email<input name="email" type="email" defaultValue={b.email} /></label><label>Phone<input name="phone" type="tel" defaultValue={b.phone} /></label></>}<label>Guests<input name="guests" type="number" min="1" max="20" defaultValue={b.guests ?? ''} /></label></div>}
     </>}
     {b.gift?.from && <p className="small">A gift from {b.gift.from}, with nothing to pay.</p>}
     {open && !shut && !b.gift?.from && <><div className="f"><label>Total, $<input name="total" type="number" min="0" step="0.01" value={total} onChange={e => setTotal(e.target.value)} /></label><label>Paid, $<input name="paid" type="number" min="0" step="0.01" defaultValue={b.paid ?? ''} /></label></div>
@@ -87,13 +90,14 @@ export function EditStay({ b, act, edit, bookings, channels, home: at, mine, me,
       {channel && <label>Booking site fee, %<input type="number" min="0" max="100" step="0.01" value={fee} onChange={e => setFee(e.target.value)} /></label>}</div></>}
     {open && !shut && !channel && !b.gift?.from && (agent ? <><div className="f"><label>Travel advisor<input name="agent" required maxLength={120} defaultValue={b.advisor?.name} /></label><label>Agency<input name="agency" maxLength={120} defaultValue={b.advisor?.agency} /></label></div><div className="f"><label>Commission, $<input type="number" min="0" step="0.01" value={comm} onChange={e => setComm(e.target.value)} /></label><label>Paid on<input name="agent_paid" type="date" defaultValue={b.advisor_paid ?? ''} /></label></div><button type="button" className="link" onClick={() => setAgent(false)}>No travel advisor</button></> : <button type="button" className="link" onClick={() => setAgent(true)}>Booked by a travel advisor?</button>)}
     {split.total > 0 && b.status !== 'blocked' && <p className="split"><span>Guest total <b>{usd(split.total)}</b></span>{channelFee(split) > 0 && <span>Booking site fee <b>{usd(channelFee(split))}</b></span>}{hasFee(at, [split]) && !channel && <span>Our fee <b>{split.our_pct ? usd(ourFee(split)) : 'none'}</b>{!split.our_pct && (!id || b.sent) && (mine ? ', your own guest' : ', the owner’s own guest')}</span>}{split.advisor_fee > 0 && <span>Advisor <b>{usd(split.advisor_fee)}</b></span>}<span>{mine ? 'You keep' : 'Owner keeps'} <b>{usd(kept(split))}</b></span></p>}
+    {whyFee(b) && <p className="small">{whyFee(b)}</p>}
     {open && <label>Private notes<textarea name="notes" rows={2} defaultValue={b.notes} /></label>}
-    {id && b.email && <details open={!!asked && !!b.message}><summary>{asked ? 'Reply to' : 'Write to'} {b.name?.split(' ')[0] || 'this guest'}</summary><div className="ai">
+    {id && (b.email || b.hidden) && <details open={(!!asked && !!b.message) || !!letters[0]?.from_guest}><summary>{asked ? 'Reply to' : 'Write to'} {b.name?.split(' ')[0] || 'this guest'}</summary><div className="ai">
       <label>What should it say? (optional)<input value={note} maxLength={1000} placeholder="We have a crib" onChange={e => setNote(e.target.value)} /></label>
       <div className="acts"><button type="button" className="ghost" disabled={drafting} onClick={draft}>{drafting ? 'Writing…' : reply ? 'Write again' : 'Write it for me'}</button>{!reply && direct && <button type="button" className="link" onClick={() => setReply(`Hi ${b.name?.split(' ')[0] ?? ''},\n\n`)}>I’ll write it myself</button>}</div>
       {reply && <><label>Read it and change anything you like<textarea rows={8} maxLength={5000} value={reply} onChange={e => setReply(e.target.value)} /></label>
-        <div className="acts">{direct && <Sure label="Send it" look="" ask={`Email this to ${b.name?.split(' ')[0] || 'the guest'}?`} yes="Yes, send it" no="Not yet" go={send} />}<a className={direct ? 'link' : 'btn'} href={mailto(b.email, `Your stay at ${home}`, reply)}>Use my own email</a><button type="button" className="ghost" onClick={() => copy(reply)}>Copy</button></div></>}
-      {letters.map(l => <details key={l.id}><summary>Sent {day(l.sent_at)}</summary><p className="small" style={{ whiteSpace: 'pre-wrap' }}>{l.body}</p></details>)}
+        <div className="acts">{direct && <Sure label="Send it" look="" ask={`Email this to ${b.name?.split(' ')[0] || 'the guest'}?`} yes="Yes, send it" no="Not yet" go={send} />}{b.email && <a className={direct ? 'link' : 'btn'} href={mailto(b.email, `Your stay at ${home}`, reply)}>Use my own email</a>}<button type="button" className="ghost" onClick={() => copy(reply)}>Copy</button></div></>}
+      {letters.map(l => <details key={l.id} open={l.from_guest && l === letters[0]}><summary>{l.from_guest ? `${b.name?.split(' ')[0] || 'They'} wrote${l.to_team ? ' to our team only' : ''},` : 'Sent'} {day(l.sent_at)}</summary><p className="small" style={{ whiteSpace: 'pre-wrap' }}>{l.body}</p></details>)}
     </div></details>}
     {asIs && <StayPromise b={asIs} team={team} say={say} />}
     {jobs}
