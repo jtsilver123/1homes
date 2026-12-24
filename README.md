@@ -67,6 +67,8 @@ In Stripe, add a webhook to `/api/stripe-webhook` for `checkout.session.complete
 
 Only guests who find the home on the site pay by card. Guests an owner sends pay that owner directly, in the way the main owner writes under Money, Payments. The owner marks those stays as paid.
 
+A damage deposit keeps the guest's card with Stripe while they pay; nothing is held or charged. The owner asks for an amount on the stay, a Superadmin charges it or says no there, and the card is removed two weeks after the stay. After a charge, send the owner their money in Stripe yourself. Guests must have agreed to this in the rental agreement, so have a lawyer check that part.
+
 ### More homes and owners
 
 In the admin, choose All homes, then Add a home. It starts as a draft that guests cannot see, with its own rates, channels, checklist and calendar links. Under Home, choose its property (1 Homes or Hacienda) and add its owners under People; the first is the main owner. Make it live under Setup when it is ready. Guests see the toggle between the two properties once each has a live home. Owners sign in with Google or an emailed link, using that address. Only a Superadmin can change a home's web address, status, fees or online payment.
@@ -104,6 +106,16 @@ Fill in `ANTHROPIC_API_KEY`, turn on its line in `cloudflare.config.ts`, and dep
 
 Each channel card in the admin has its steps. In short: paste the channel's iCal link, then paste your link into the channel. Turning a channel off makes that link show the next two years as taken. Calendar links carry dates only: no prices, guest names or messages. Channels refresh them on their own schedule, so a double booking is still possible in the gap; it appears at the top of Bookings.
 
+### Direct connection (paid, optional)
+
+Calendar links are free. A direct connection through Beds24 also sends prices, minimum stays and taken dates to Airbnb, Vrbo and Booking.com, and brings back each stay with the guest's name, amount and fee, every 15 minutes. In December 2026 Beds24 listed €14.90 a month, plus €3 for each home and €0.65 for each site it is connected to: about €20 for one home on three sites, about €64 for ten. Not tested with a real account.
+
+1. Before paying, ask Beds24 support in writing: may we use one account for homes with different owners, does its Vrbo connection work for homes in Mexico, and can each owner's Vrbo be in the same account?
+2. Open an account in our own name. Add the home as a property with one room, in US dollars.
+3. Under Marketplace, API, make an invite code that can read and write bookings and inventory, and read personal and financial booking details. Trade it for a refresh token within a day: `curl -H "code: <code>" https://api.beds24.com/v2/authentication/setup`. Put the `refreshToken` in `BEDS24_TOKEN`, turn on its line in `cloudflare.config.ts`, and deploy.
+4. In the admin, open the home, then Home, Setup, Direct connection, and follow its steps.
+5. Check one night of each kind on the real listing: free, taken here, and a season price.
+
 ### Get found
 
 Do this last, once the site is on its own domain with real prices.
@@ -116,7 +128,7 @@ Do this last, once the site is on its own domain with real prices.
 
 ## Not built yet
 
-- Pushing prices or listings to channels, which needs a channel manager.
+- Messages from Airbnb, Vrbo and Booking.com guests in the admin, and creating listings there.
 
 ### Owners' own assistants
 

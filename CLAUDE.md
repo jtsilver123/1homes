@@ -84,6 +84,10 @@ This repo is public. Keep addresses, guest details, keys, real calendar links an
 - Saving a booking site's calendar link turns it on, and our own link shows only then. A site that is off shows every date as taken, so an owner must never paste our link first.
 - A booking site's calendar that suddenly comes back empty changes nothing until the second empty read.
 - A failed email must never fail the booking it reports.
+- Two emails go to direct guests by themselves (`mails`, `lib/server/daily.ts`): a week before arrival and the day before they leave. The owner reads the words and turns each on. Each goes once per stay, and never holds a door code.
+- Rental agreement: guests sign the owner's words on their stay page before paying and before they see how to get in. What they signed is kept word for word and nobody can edit it. It cannot go live with [brackets] left in. Whether a stay needs one, and its deposit, are fixed when it is booked (`0024_ready.sql`).
+- Damage deposit: we keep the card, with no charge and no hold, because card holds usually end after about 7 days. Only for guests who find the home here; an owner arranges it with their own guests. The owner asks once with a reason, the guest is told, and only a Superadmin charges, never more than was asked. We take no fee on it. The card is forgotten two weeks after the stay. Keep `test/ready.test.js` passing.
+- Direct connection to Airbnb, Vrbo and Booking.com goes through Beds24 (`lib/server/direct.ts`, `0025_direct_links.sql`), chosen over Channex because it costs about €20 a month for one home, not $130. Off without `BEDS24_TOKEN` and until a Superadmin turns it on for a home. It reads stays before it sends dates, then checks that closed nights really are closed. A stay missing from its list is never treated as cancelled. Do not advertise it on `/owners` until it works with a real account. Keep `test/links.test.js` passing.
 - Until "My prices are right. Let guests book" is switched on under Rates (`sample` in the home's settings), the database refuses every request.
 - When a paid stay is cancelled, we refund it in Stripe and mark it as refunded under Payments (`refunded_at`, which only we can set). The reminder stays until then.
 - A calendar link is private, so a sync error is saved and shown only in our own words, never the raw error.
@@ -97,8 +101,9 @@ This repo is public. Keep addresses, guest details, keys, real calendar links an
 - Placeholders: the site name "Homes in Cabo", the home name "Médano Residence", rates, channel fees, minimum stay, cancellation terms, tax. Owners set the name, photos, beds and amenities under Home in the admin.
 - Confirmed by the owner: it is a private condo in a larger building with hotel-style amenities, so keep what is private and what is shared apart, and never call it a house. 3 bedrooms, 4 beds, 3.5 bathrooms. They own the home and say they are allowed to use its photos from the 1 Homes listing. `public/home/` holds the 11 they picked: two king rooms, a room with two beds, a plunge pool. The listing also shows a second home with turquoise cushions and a firepit; it is not this one, so do not use it.
 - Closing nights: "We are staying" is saved as `Owner stay`, which is how the calendar link knows to say "You are here".
-- Not tested: real Supabase, Google and email sign-in, real Stripe payments, bank forms and payouts, live Airbnb, Vrbo and Booking.com calendars, real emails, AI help with a real key, and the connector with a real assistant. Do not advertise the connector on `/owners` until that works.
-- Not built: pushing prices or listings to channels, which needs a channel manager.
+- Not tested: real Supabase, Google and email sign-in, real Stripe payments, bank forms and payouts, live Airbnb, Vrbo and Booking.com calendars, real emails, AI help with a real key, the connector with a real assistant, keeping and charging a card for damage, and Beds24. Do not advertise the connector on `/owners` until that works.
+- Not built: booking sites' messages in the admin, and creating listings there.
+- The rental agreement in `lib/agreement.ts` is a starting point with [parts] to fill in. A lawyer must read it, and 1 Homes may need its own form.
 
 ## Owners and money
 
@@ -109,7 +114,7 @@ This repo is public. Keep addresses, guest details, keys, real calendar links an
 - An owner who brings another in gets a set credit with us (agreed; the amount is ours to choose and starts empty, which means off). For owners who do not rent, something small in Cabo, such as a dinner, is only an idea.
 - 1 Homes' own rules (an undated PDF on its site) say owners may rent only through an "approved rental company", that outside property managers are not allowed on the property, that every guest is registered with the concierge first, and that a 3-bedroom sleeps at most 8 with a charge for extra guests. Being software may not settle this, since we take bookings and payments. Ask the building and a lawyer before going live.
 - Ask a Mexican tax adviser whether we must withhold tax on owners' payouts.
-- Connecting platforms automatically (prices, messages, listings) needs a channel manager with an API, such as Channex; not chosen yet.
+- Ask Beds24 in writing, before paying, whether one account may serve homes with different owners and whether its Vrbo connection works in Mexico.
 - Owners' community (profiles, chat, events, who is in Cabo): the plan is in `docs/community.md`.
 
 ## Order of work

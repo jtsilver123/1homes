@@ -1,5 +1,6 @@
 import 'server-only';
 import { db, env, refused, reply, runs } from './db.ts';
+import { direct, linked } from './direct.ts';
 import { calendarDown, clashes } from './email.ts';
 import type { Channel, SyncResult } from '../types.ts';
 
@@ -55,8 +56,11 @@ export async function handler(req: Request) {
   let list: Pick<Channel, 'id' | 'home' | 'name' | 'import_url' | 'last_sync' | 'last_error' | 'alerted_at'>[];
   try { list = await db(`channels?import_url=neq.${home ? `&home=eq.${home}` : ''}&select=id,home,name,import_url,last_sync,last_error,alerted_at`, 'GET'); }
   catch (e) { console.error(e); return reply({ error: 'The channel list did not load. Please try again.' }, 502); }
+  // A fault here must not stop the calendars.
+  const links = await linked(home).then(x => x ?? [], e => { console.error('Direct links:', (e as Error).message); return []; });
   const results: SyncResult[] = [];
   for (const c of list) {
+    if (links.some(l => l.home === c.home && l.sites.includes(c.name))) continue; // connected directly, so its calendar would only repeat it
     try {
       if (!c.import_url.startsWith('https://')) throw new Told('The calendar link must start with https.');
       const f = await fetch(c.import_url, { cache: 'no-store', signal: AbortSignal.timeout(15000) }).catch(() => { throw new Told('We could not reach that link. If this goes on, copy it again from the booking site and save it here.'); });
@@ -75,6 +79,7 @@ export async function handler(req: Request) {
       results.push({ name: c.name, ok: false, error });
     }
   }
+  results.push(...await direct(links));
   await clashes();
   return reply(results);
 }

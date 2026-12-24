@@ -1,5 +1,6 @@
 import 'server-only';
 import { GuestError, UUID, db, failed, reply, row } from './db.ts';
+import { cardKept } from './deposit.ts';
 import { stayUrl } from './email.ts';
 import { people } from '../format.ts';
 import { stripe } from './stripe.ts';
@@ -26,11 +27,11 @@ export async function handler(req: Request) {
     const slot = Math.floor(Date.now() / 1000 / HALF);
     const r = await stripe<{ id: string; url: string }>('checkout/sessions', {
       mode: 'payment', ...(b.email && { customer_email: b.email }), client_reference_id: b.id, success_url: `${stayUrl(b.guest_key)}?paid=1`, cancel_url: stayUrl(b.guest_key),
-      expires_at: String((slot + 1) * HALF + 31 * 60), 'payment_method_types[0]': 'card', 'line_items[0][quantity]': '1',
+      ...cardKept(Number(b.deposit)), expires_at: String((slot + 1) * HALF + 31 * 60), 'payment_method_types[0]': 'card', 'line_items[0][quantity]': '1',
       'line_items[0][price_data][currency]': 'usd', 'line_items[0][price_data][unit_amount]': String(due),
       'line_items[0][price_data][product_data][name]': `${homeOf(home!.data).name}, ${b.checkin} to ${b.checkout}`,
       'line_items[0][price_data][product_data][description]': [b.guests && `${people(b.guests)}.`, home!.data.cancellation].filter(Boolean).join(' ') || 'Your stay',
-    }, `pay-${b.id}-${due}-${slot}-${b.open_session ?? 'first'}` /* `slot`, because Stripe refuses a key reused with another closing time */);
+    }, `pay-${b.id}-${due}-${slot}-${b.open_session ?? 'first'}${Number(b.deposit) > 0 ? '-kept' : ''}` /* `slot`, because Stripe refuses a key reused with another closing time */);
     await db(`bookings?id=eq.${b.id}`, 'PATCH', { open_session: r.id });
     return reply({ url: r.url });
   } catch (e) { return failed(e, 'Card payment is not available right now. You have not been charged.'); }

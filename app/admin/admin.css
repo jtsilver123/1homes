@@ -456,3 +456,4 @@ dialog.big{width:auto;max-width:calc(100vw - 24px);background:#1d1c1a;overflow:h
 .c-not{color:#96351f}
 body:has(dialog[open]) #msg{bottom:auto;top:12px}
 #admin .subs button{min-width:44px}
+.mail{border-top:1px solid var(--line);padding:18px 0 6px;display:grid;gap:12px}.promise .ask{display:grid;gap:12px}.promise details summary{min-height:44px;display:flex;align-items:center}

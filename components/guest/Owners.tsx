@@ -53,6 +53,8 @@ const ALSO: [string, string][] = [
   ['A page for each guest', 'The price, the Wi-Fi and your favorite places. Door codes show only once they have paid, close to arrival.'],
   ['Guests who come back', 'After a direct stay they can ask for the same week next year, or pass your home on to a friend.'],
   ['One checklist', 'Every stay gets the same jobs, wherever it was booked. Your cleaner or local manager gets a simple page with only their dates and jobs.'],
+  ['Emails that send themselves', 'One before guests arrive and one before they leave, in your words. You read them once and turn them on.'],
+  ['An agreement and a deposit', 'If you want them. Guests who book here sign your rental agreement on their page. When a guest finds you here and pays by card, we can keep that card for damage.'],
   ['Your own calendar', 'See your home’s schedule in Google, Apple or Outlook. It never shows a name or an amount.'],
   ['Real reviews', 'Only someone who booked here and stayed can write one. You can answer each one.'],
   ['Travel advisors', 'They can book for their clients. You decide the commission, if any.'],

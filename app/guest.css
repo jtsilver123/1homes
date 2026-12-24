@@ -435,3 +435,4 @@ figcaption a { text-underline-offset: 3px; text-decoration-color: #9a9184; }
 .cabo + .guides { padding-top: 0; }
 @media (max-width: 600px) { .guide .frame { aspect-ratio: 4 / 3; } .months { font-size: 16px; } .months small { display: block; } }
 @media (prefers-reduced-motion: reduce) { .guides i { transition: none; } }
+.g-terms summary { cursor: pointer; font-weight: 600; min-height: 44px; display: flex; align-items: center; } .g-words { white-space: pre-wrap; max-height: 320px; overflow: auto; }

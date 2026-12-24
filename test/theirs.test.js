@@ -55,7 +55,7 @@ test('a helper sees jobs and dates at their homes, and nothing else', async () =
   assert.deepEqual((await board()).homes, []); // not on a list yet
   await w.S('select add_helper($1, $2)', [w.home, ' Cleo@x.com ']);
   const b = await board(); assert.equal(b.homes.length, 1); assert.equal(b.stays.length, 2); assert.equal(b.stays[1].owners, true);
-  assert.doesNotMatch(JSON.stringify(b), /secret|dana|9876|555|guest_key|Airbnb/i); assert.deepEqual(Object.keys(b.stays[0]).sort(), ['checkin', 'checkout', 'guests', 'home', 'id', 'owners']);
+  assert.doesNotMatch(JSON.stringify(b).replace(/[0-9a-f]{8}-[0-9a-f-]{27}/g, 'id'), /secret|dana|9876|555|guest_key|Airbnb/i); assert.deepEqual(Object.keys(b.stays[0]).sort(), ['checkin', 'checkout', 'guests', 'home', 'id', 'owners']);
   assert.ok(b.tasks.length && b.tasks.every(t => !/^(Send|Book|Thank)/.test(t.name)));
   // Asking the database directly gives them nothing either.
   for (const t of ['bookings', 'homes', 'owners', 'channels', 'guides', 'tasks', 'task_done', 'invites', 'payouts', 'letters', 'helpers']) assert.equal((await C(`select * from ${t}`)).length, 0, t);

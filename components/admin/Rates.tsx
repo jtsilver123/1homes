@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { fmt, usd } from '@/lib/format';
 import type { Season } from '@/lib/types';
 import { RateHelp } from './Advice';
+import { Terms } from './Terms';
 import { More, saveData, type ViewProps } from './shared';
 
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'], two = (n: number) => String(n).padStart(2, '0');
@@ -17,8 +18,8 @@ function Day({ label, value, set }: { label: string; value: string; set(v: strin
 
 /** The form starts again whenever saved rates change, so it always shows what guests see. */
 export function Rates(p: ViewProps) {
-  const { home: _, ...rates } = p.settings, key = JSON.stringify(rates), [dirty, setDirty] = useState('');
-  return <><Form key={key} {...p} dirty={dirty === key} touch={() => setDirty(key)} />{p.home.status === 'live' && <RateHelp {...p} dirty={dirty === key} />}</>;
+  const { home: _, agreement: __, deposit: ___, ...rates } = p.settings, key = JSON.stringify(rates), [dirty, setDirty] = useState('');
+  return <><Form key={key} {...p} dirty={dirty === key} touch={() => setDirty(key)} />{p.home.status === 'live' && <RateHelp {...p} dirty={dirty === key} />}<Terms home={p.home} act={p.act} /></>;
 }
 
 function Form({ me, home, settings: S, act, dirty, touch }: ViewProps & { dirty: boolean; touch(): void }) {

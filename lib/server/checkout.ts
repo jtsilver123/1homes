@@ -1,5 +1,6 @@
 import 'server-only';
 import { UUID, db, failed, reply, row } from './db.ts';
+import { cardKept } from './deposit.ts';
 import { requested, stayUrl, viaAdvisor, viaInvite, viaOwner } from './email.ts';
 import { people } from '../format.ts';
 import { stripe } from './stripe.ts';
@@ -30,6 +31,7 @@ export async function handler(req: Request) {
       const s = await stripe<{ id: string; url: string }>('checkout/sessions', {
         mode: 'payment', customer_email: stay.email, client_reference_id: stay.id,
         success_url: `${stayUrl(stay.guest_key)}?paid=1`, cancel_url: stayUrl(stay.guest_key), // where they can carry on, since these dates are now held for them
+        ...cardKept(Number(stay.deposit)),
         expires_at: String(Math.floor(Date.now() / 1000) + 31 * 60),
         'payment_method_types[0]': 'card',
         'line_items[0][quantity]': '1',

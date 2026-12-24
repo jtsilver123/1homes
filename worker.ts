@@ -12,6 +12,8 @@ export default {
     const text = await r.text();
     if (!r.ok) throw new Error(`Calendar sync answered ${r.status}: ${text}`);
     console.log('Calendar sync', text);
+    // From 9am in Cabo, four tries an hour: emails owners turned on, and cards no longer needed.
+    if (new Date(event.scheduledTime).getUTCHours() === 16) console.log('Daily', await (await run('daily')).text());
     // Once a day, at 3am in Cabo: photos nobody uses any more.
     const at = new Date(event.scheduledTime);
     if (at.getUTCHours() === 10 && at.getUTCMinutes() < 15) console.log('Photos', await (await run('tidy')).text());

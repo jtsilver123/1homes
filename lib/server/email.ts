@@ -1,10 +1,10 @@
 import 'server-only';
 import { db, env, row, siteUrl } from './db.ts';
 import { homeOf } from '../site.ts';
-import { confirmation, confirmedSubject, cancelled, declined, received } from '../messages.ts';
+import { auto, autoSubject, confirmation, confirmedSubject, cancelled, declined, received } from '../messages.ts';
 import { fmt, people, usd } from '../format.ts';
 import { firstNames, fullNames, type Asked } from '../joining.ts';
-import type { Advisor, Application, Booking, Channel, HomeRow } from '../types.ts';
+import type { Advisor, Application, AutoMail, Booking, Channel, GuestStay, HomeRow } from '../types.ts';
 
 export interface Mail { to: string | string[]; subject: string; text: string; replyTo?: string }
 
@@ -78,7 +78,7 @@ export async function checked(id: string) {
   });
 }
 
-const done = (table: string, id: string) => db(`${table}?id=eq.${id}`, 'PATCH', { alerted_at: new Date().toISOString() });
+const done = (table: string, id: string) => db(`${table}?${table === 'links' ? 'home' : 'id'}=eq.${id}`, 'PATCH', { alerted_at: new Date().toISOString() });
 
 /** Stripe can report one payment several times; alerted_at keeps it to one email. */
 export async function paid(id: string) {
@@ -113,10 +113,10 @@ export async function clashes() {
 }
 
 /** A calendar that has been unreadable for hours, so new bookings there are not reaching us. */
-export async function calendarDown(c: Pick<Channel, 'id' | 'home' | 'name'>, error: string) {
+export async function calendarDown(c: Pick<Channel, 'id' | 'home' | 'name'>, error: string, table = 'channels') {
   await quietly('Calendar', async () => {
-    await owners(c.home, `${c.name} calendar needs a look`, `We have not been able to read the ${c.name} calendar for over 3 hours, so two guests could book the same nights.\n\nReason: ${error}\n\nSign in, choose Home, then Booking sites, and check the link:`);
-    await done('channels', c.id);
+    await owners(c.home, `${c.name} ${table === 'links' ? 'need a look' : 'calendar needs a look'}`, `${table === 'links' ? `The direct connection to ${c.name} is not working` : `We have not been able to read the ${c.name} calendar for over 3 hours`}, so two guests could book the same nights.\n\nReason: ${error}\n\nSign in, choose Home, then Booking sites${table === 'links' ? '' : ', and check the link'}:`);
+    await done(table, c.id);
   });
 }
 
@@ -143,6 +143,39 @@ export async function letter(b: Booking, text: string) {
   const { settings, home } = await site(b.home);
   if (!settings.contactEmail) throw new Error('Add a contact email under Rates first, so guests can reply.');
   await mailer.send({ to: b.email, subject: `Your stay at ${home.name}`, text, replyTo: settings.contactEmail });
+}
+
+/** An email the owner wrote once and turned on. What is still to pay or sign is added, and never a door code. */
+export async function automatic(m: { booking: string; kind: AutoMail['kind']; body: string }) {
+  const b = await booking(m.booking);
+  if (!b?.email || b.status !== 'confirmed') return;
+  const { settings, home } = await site(b.home), s = await db<GuestStay | null>('rpc/guest_stay', 'POST', { p_key: b.guest_key });
+  const left = m.kind === 'arrival' && s?.locked ? 'One thing first: how to get in appears on your page once everything there is done. Please open it and finish what it asks.' : '';
+  await mailer.send({ to: b.email, subject: autoSubject(m.kind, home.name), text: auto(m.kind, b, home.name, m.body, stayUrl(b.guest_key), home.arrival, left), ...(settings.contactEmail && { replyTo: settings.contactEmail }) });
+}
+
+interface Asking { asked: number; why: string; taken: number | null; answer: string }
+/** An owner asks for part of a damage deposit: the guest and our team hear why, before anything is charged. */
+export async function askedDeposit(id: string) {
+  try {
+    const b = await booking(id), [d] = await db<Asking[]>(`deposits?booking=eq.${id}&select=asked,why,taken,answer`, 'GET');
+    if (!b || !d?.asked) return false;
+    const { settings, home } = await site(b.home), team = await db<string[]>('rpc/team_emails', 'POST', {});
+    if (team?.length) await quietly('Deposit', () => mailer.send({ to: team, subject: `Damage at ${home.name}: ${usd(Number(d.asked))} asked`, text: `The owners of ${home.name} ask for ${usd(Number(d.asked))} of the ${usd(Number(b.deposit))} deposit for ${b.name}, ${dates(b)}.\n\n“${d.why}”\n\nThe guest has been told and asked to answer. Give them a few days, then open the stay to charge the card or say no:\n${admin()}` }));
+    if (b.email) await mailer.send({ to: b.email, subject: `About your stay at ${home.name}`, text: `Hello,\n\nThe owners of ${home.name} have told us about damage during your stay and ask for ${usd(Number(d.asked))} of your damage deposit. They wrote:\n\n“${d.why}”\n\nNothing has been charged. Our team looks at it first. If you see it differently, please reply within 3 days.\n\n${stayUrl(b.guest_key)}`, replyTo: team?.[0] ?? settings.contactEmail });
+    return !!b.email;
+  } catch (e) { console.error('Deposit email not sent:', (e as Error).message); return false; }
+}
+/** What we decided, to the guest and the owners. */
+export async function closedDeposit(id: string) {
+  try {
+    const b = await booking(id), [d] = await db<Asking[]>(`deposits?booking=eq.${id}&select=asked,why,taken,answer`, 'GET');
+    if (!b || d?.taken == null) return false;
+    const { settings, home } = await site(b.home), took = Number(d.taken), what = took ? `${usd(took)} was charged to the card kept for damage` : 'Nothing was charged';
+    await quietly('Deposit', () => owners(b.home, 'about the damage you told us of', `${b.name}, ${dates(b)}. ${what}.\n\n“${d.answer}”${took ? '\n\nWe will send it on to you.' : ''}`));
+    if (b.email) await mailer.send({ to: b.email, subject: `About your stay at ${home.name}`, text: `Hello,\n\nWe have looked at what the owners of ${home.name} told us. ${what}.\n\n“${d.answer}”\n\n${took ? 'Your card is no longer kept.' : 'Your card is no longer kept, and there is nothing more for you to do.'}`, ...(settings.contactEmail && { replyTo: settings.contactEmail }) });
+    return !!b.email;
+  } catch (e) { console.error('Deposit email not sent:', (e as Error).message); return false; }
 }
 
 /** An owner asked to join. The site keeps their details even if this email fails. */

@@ -1,6 +1,7 @@
 'use client';
 import Link from 'next/link';
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from 'react';
+import { agreed } from '@/lib/agreement';
 import { dated, errorText, fmt, people, usd } from '@/lib/format';
 import { add, addMonths, nights, overlaps, quote, season, today } from '@/lib/pricing';
 import { advising, invited, ownLink } from '@/lib/invite';
@@ -88,7 +89,7 @@ export function Booking() {
     : hint.text ? hint.text : !a ? `Choose the day you arrive. ${S.minNights > 1 ? `Stays are ${S.minNights} nights or more. ` : ''}Crossed-out nights are taken.` : q && !good ? `${q.error} ${from ? `Leave on ${fmt(from)} or later.` : 'Choose another day to arrive.'}` : !b ? end ? `${fmt(a)} to ${fmt(end)}, ${count(nights(a, end))}` : stop && room < least(a) ? `Only ${count(room)} ${room === 1 ? 'is' : 'are'} free from ${fmt(a)}, and stays then are ${least(a)} nights or more. Please choose another day to arrive.` : `Arriving ${dated(a)}. Now choose the day you leave${least(a) > 1 ? `, at least ${least(a)} nights later` : ''}.`
     : `${dated(a, { weekday: 'short', month: 'short', day: 'numeric' })} to ${dated(b, { weekday: 'short', month: 'short', day: 'numeric' })}, ${count(nights(a, b))}${good ? `, ${usd(good.total)}` : ''}`;
 
-  const terms = S.cancellation && <div className="terms"><b>If your plans change</b><p>{S.cancellation}</p></div>;
+  const words = agreed(S), terms = (S.cancellation || words || !!S.deposit) && <>{S.cancellation && <div className="terms"><b>If your plans change</b><p>{S.cancellation}</p></div>}{!!S.deposit && <div className="terms"><b>Damage deposit, up to {usd(S.deposit)}</b><p>Not part of the price. {own || !S.payOnline ? 'The owners arrange it with you.' : 'We keep your card for it. Nothing is charged unless something is damaged.'}</p></div>}{words && <details className="terms g-terms"><summary>Rental agreement</summary><p>{S.instantBook && !own ? 'You sign this after you pay, so please read it first.' : 'You sign this once the owners say yes. You can read it now.'}</p><p className="g-words">{words}</p></details>}</>;
   // aria-disabled, so keyboard focus stays on a button that has just reached its limit.
   const step = (off: boolean, go: () => void) => ({ 'aria-disabled': off, onClick: () => { if (!off) go(); } });
   return <section className="band" id="book"><div className="in"><h2 className="g-vh">Book your stay</h2>{kept && kept.in >= today() && (kept.until || kept.rate) && <p className="g-kept">{gone ? `${dated(kept.in)} to ${dated(kept.out)} has now been taken. Ask ${kept.from} about other dates.` : kept.until ? `${dated(kept.in)} to ${dated(kept.out)} is held for you until ${fmt(kept.until)}${kept.rate ? `, at ${usd(kept.rate)} a night` : ''}.` : `From ${kept.from}: ${dated(kept.in)} to ${dated(kept.out)} at ${usd(kept.rate!)} a night.`} {!theirs && !gone && <button type="button" className="g-link" onClick={() => { setA(kept.in); setB(kept.out); setMonth(kept.in.slice(0, 7) + '-01'); }}>Use these dates</button>}</p>}<p className="g-lead">Choose your dates to see the price. The owners will answer you themselves.</p><div className="bk">

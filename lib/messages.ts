@@ -1,5 +1,5 @@
 import { dated, people, usd } from './format.ts';
-import type { Booking } from './types.ts';
+import type { AutoMail, Booking } from './types.ts';
 
 const long = (d: string) => dated(d, { weekday: 'long', month: 'long', day: 'numeric' });
 type Stay = Pick<Booking, 'checkin' | 'checkout'> & Partial<Booking>;
@@ -24,6 +24,16 @@ export const declined = (b: Stay, home: string, page = '') =>
 /** Sent when a confirmed stay is called off. */
 export const cancelled = (b: Stay, home: string, page = '') =>
   `Hi ${(b.advisor?.name || b.name || '').split(' ')[0]},\n\nWe are sorry. Your stay at ${home}, ${long(b.checkin)} to ${long(b.checkout)}, has been cancelled.${Number(b.paid ?? 0) > 0 ? ` You paid ${usd(Number(b.paid))}. ${b.sent ? 'You paid the owners directly, so they will write to you about it.' : 'We will write to you about your payment.'}` : ''}\n\nReply to this email if you have a question${page ? `, or see your page:\n${page}` : '.'}`;
+
+/** What the emails that go by themselves start as. The owner changes them, and nothing goes until they turn them on. */
+export const AUTO: Record<AutoMail['kind'], string> = {
+  arrival: 'We are looking forward to having you. Your private page now has the address, the Wi-Fi and whom to call.\n\nPlease tell us there when you land, so we are ready for you.',
+  leaving: 'We hope you have loved your stay. Before you go, please close the terrace doors and leave the keys where you found them.\n\nIf you need anything before you leave, just reply.',
+};
+/** One of those emails, exactly as the guest gets it. `left`: what is still to do before they can get in. */
+export const auto = (kind: AutoMail['kind'], b: Stay, home: string, body: string, page: string, arrival = '', left = '') =>
+  `Hi ${(b.advisor?.name || b.name || '').split(' ')[0]},\n\n${kind === 'arrival' ? `${b.advisor?.name ? 'Your client’s stay' : 'Your stay'} at ${home} starts on ${long(b.checkin)}.` : `${b.advisor?.name ? 'Your client leaves' : 'You leave'} ${home} on ${long(b.checkout)}.`}${arrival ? ` ${arrival}` : ''}\n\n${body.trim()}${left ? `\n\n${left}` : ''}\n\n${page}`;
+export const autoSubject = (kind: AutoMail['kind'], home: string) => kind === 'arrival' ? `Getting ready for your stay at ${home}` : `Before you leave ${home}`;
 
 /** A thank-you after a stay booked direct, for the owner to send in their own words. */
 export const thanks = (b: Stay, home: string, page: string) =>

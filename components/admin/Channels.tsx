@@ -1,22 +1,24 @@
-import { useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import { usd } from '@/lib/format';
 import { channelFee, kept } from '@/lib/money';
 import { exportUrl, store } from '@/lib/store';
-import type { Channel, ChannelInput } from '@/lib/types';
+import type { Channel, ChannelInput, Link } from '@/lib/types';
 import { GENERAL, GUIDES } from './guides';
 import { Badge, More, keeps, type ViewProps } from './shared';
 
 export function Channels({ home, mine, channels, settings, act, say }: ViewProps) {
   const [more, setMore] = useState(false), [first] = useState(() => { const on = channels.filter(c => c.live || c.import_url); return (on.length ? on : channels.filter(c => c.name === 'Airbnb' || c.name === 'Vrbo')).map(c => c.id); }), linked = channels.some(c => c.import_url);
   // A card keeps its place until the page is opened again, so turning one on never loses a link just pasted into it.
-  const using = channels.filter(c => first.includes(c.id)), rest = channels.filter(c => !using.includes(c)), card = (c: Channel) => <ChannelCard key={c.id} c={c} total={settings.baseRate * 5} keeps={keeps(mine)} act={act} say={say} />;
-  const [busy, setBusy] = useState(false);
+  const [link, setLink] = useState<Link>(); useEffect(() => { store.link(home.id).then(setLink, () => {}); }, [home.id, channels]);
+  const via = link?.live ? link.sites : [], calendars = channels.filter(c => !via.includes(c.name));
+  const using = calendars.filter(c => first.includes(c.id)), rest = calendars.filter(c => !using.includes(c)), card = (c: Channel) => <ChannelCard key={c.id} c={c} total={settings.baseRate * 5} keeps={keeps(mine)} act={act} say={say} />;
+  const [busy, setBusy] = useState(false), any = linked || !!link?.live;
   const sync = async () => {
     setBusy(true);
     let r: Awaited<ReturnType<typeof store.sync>> = [];
     if (await act(async () => { r = await store.sync(home.id); })) {
       const bad = r.filter(x => !x.ok);
-      say(!r.length ? 'No booking site is connected yet. Open one below and follow the steps.' : bad.length ? `We could not read ${bad.map(x => x.name).join(', ')}. Check the calendar link you saved for it below.` : 'Done. Everything is up to date.', bad.length > 0);
+      say(!r.length ? 'No booking site is connected yet. Open one below and follow the steps.' : bad.length ? `We could not read ${bad.map(x => x.name).join(', ')}. The reason is shown below.` : 'Done. Everything is up to date.', bad.length > 0);
     }
     setBusy(false);
   };
@@ -25,8 +27,12 @@ export function Channels({ home, mine, channels, settings, act, say }: ViewProps
     if (await act(() => store.addChannel(home.id, String(new FormData(f).get('name')).trim()), 'Added')) f.reset();
   };
   return <>
-    <div className="mh"><h2>Booking sites</h2>{linked && <button onClick={sync} disabled={busy}>{busy ? 'Checking…' : 'Check for new bookings'}</button>}</div>
-    <p className="lead">{!linked && 'Connect the sites you use. '}A stay booked on one site closes those dates on the rest. It can take a few hours.</p>
+    <div className="mh"><h2>Booking sites</h2>{any && <button onClick={sync} disabled={busy}>{busy ? 'Checking…' : 'Check for new bookings'}</button>}</div>
+    <p className="lead">{!any && 'Connect the sites you use. '}A stay booked on one site closes those dates on the rest. It can take a few hours.</p>
+    {link?.live && <section className="card"><h3>{link.sites.join(' and ')}: connected directly</h3>
+      <p>Change prices and dates here. We send them on, and stays booked there arrive here with the guest’s name and what it pays. It takes up to 15 minutes.</p>
+      <p className={link.last_error ? 'err' : 'small'} role={link.last_error ? 'alert' : undefined}>{link.last_error || (link.last_sync ? 'Everything matches. Last checked ' + new Date(link.last_sync).toLocaleString() : 'Not checked yet.')}</p>
+      <details className="fold"><summary>What stays on those sites</summary><p>Photos, cleaning fees, house rules and messages with those guests. Do not change prices or dates there, because ours replace them.</p></details></section>}
     {using.map(card)}
     <More title="Other booking sites" hint={rest.length ? rest.slice(0, 3).map(c => c.name).join(', ') + (rest.length > 3 ? ' and more' : '') : 'Add one you use'}>{rest.map(card)}{!more ? <button className="ghost" onClick={() => setMore(true)}>Add another booking site</button> :
     <form className="card" onSubmit={addChannel}><h3>Add a booking site</h3><div className="f" style={{ marginTop: 12 }}><label>Name<input name="name" maxLength={60} required placeholder="Booking.com" /></label></div><div className="acts" style={{ marginTop: 12 }}><button>Add</button></div></form>}</More>

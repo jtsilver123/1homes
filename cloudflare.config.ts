@@ -25,6 +25,7 @@ export default defineConfig({
       // EMAIL_FROM: bindings.secret(),
       // RESEND_API_KEY: bindings.secret(),
       // ANTHROPIC_API_KEY: bindings.secret(),
+      // BEDS24_TOKEN: bindings.secret(),
       // Turn these on when Stripe is set up. Until then, card payment stays refused.
       // STRIPE_SECRET_KEY: bindings.secret(),
       // STRIPE_WEBHOOK_SECRET: bindings.secret(),

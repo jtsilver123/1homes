@@ -1,5 +1,8 @@
 import 'server-only';
-import { db, env } from './db.ts';
+import { db, env, row } from './db.ts';
+import type { Booking } from '../types.ts';
+import { push } from './direct.ts';
+import { keep } from './deposit.ts';
 import { clashes, paid, stray } from './email.ts';
 
 async function signed(raw: string, header: string) {
@@ -21,6 +24,10 @@ export async function handler(req: Request) {
   const raw = await req.text();
   if (!(await signed(raw, req.headers.get('stripe-signature') ?? ''))) return new Response('Bad signature', { status: 400 });
   const { type, data } = JSON.parse(raw), s = data.object;
+  // The card kept for damage, saved alone or while paying. If this fails, Stripe tells us again.
+  if (type === 'checkout.session.completed' && s.client_reference_id && s.customer && s.metadata?.deposit) {
+    try { await keep(s); } catch (e) { console.error('Card not kept:', (e as Error).message); return new Response('Card not kept', { status: 500 }); }
+  }
   if (type === 'checkout.session.completed' && s.payment_status === 'paid' && s.client_reference_id) {
     let r: string | null = null;
     try {
@@ -31,6 +38,7 @@ export async function handler(req: Request) {
     }
     if (r === null || r === 'twice') await stray(s.client_reference_id, s.amount_total / 100, r === 'twice');
     await paid(s.client_reference_id);
+    const stay = await row<Booking>('bookings', s.client_reference_id).catch(() => undefined); if (stay) await push(stay.home);
     await clashes();
   }
   return new Response('ok');

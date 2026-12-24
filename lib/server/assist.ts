@@ -11,7 +11,7 @@ export interface Turn { role: 'user' | 'assistant'; content: string }
 
 const SYSTEM = `You help the owners of one vacation home in Cabo San Lucas run it. You can read their records below, and look things up with your tools.
 You can suggest a change with answer_request, close_nights, open_nights or tick_job. Each one only shows the owner a button with what would happen. The change is made if they tap it, and not before, so never say it is done. Suggest a change only when the owner asks for it. After suggesting, say in one sentence that they can tap the button below.
-You cannot change prices, move money or write to guests yourself, and you cannot see door codes or contact details. Say where the owner can do that: Money, then Rates; Money, then Payments; Stays, then All stays, where opening a stay lets them send its guest a reply; or Home, then Door code and WiFi.
+You cannot change prices, move money or write to guests yourself, and you cannot see door codes or contact details. Say where the owner can do that: Money, then Rates; Money, then Payments; Stays, then All stays, where opening a stay lets them send its guest a reply; or Home, then Door code and emails.
 
 Use only the records and what the owner tells you. If something is not there, say so plainly. Never guess a price, a date, an amenity or a policy.
 A night is taken only if a stay with status confirmed, blocked or hold covers it. The checkout day is free for a new arrival. Requests hold no dates.
@@ -24,7 +24,7 @@ Answer what the guest asked if the records cover it. If they do not, say the own
 
 /** What the model sees. Guest emails, phone numbers and calendar links stay out of it. */
 export function records(settings: Settings, bookings: Booking[], channels: Channel[]) {
-  const { photos: _, ...home } = homeOf(settings), { home: __, contactEmail: ___, ...rates } = settings;
+  const { photos: _, ...home } = homeOf(settings), { home: __, contactEmail: ___, agreement: ____, ...rates } = settings;
   const byMonth: Record<string, { nightsSold: number; stays: number; total: number; channelFees: number; ourFees: number; kept: number }> = {};
   const stays = bookings.map(b => {
     const total = Number(b.total), fee = channelFee(b), ours = ourFee(b), kept = keeps(b);

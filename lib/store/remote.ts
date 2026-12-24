@@ -1,5 +1,5 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
-import type { Application, Board, Booking, Channel, Check, Cost, Credit, Done, GuestStay, Guide, Helper, HomeRow, Invite, Letter, MyReview, OpenInvite, Owner, Payout, Review, SiteData, StayResult, SyncResult, Task } from '../types.ts';
+import type { Link, AutoMail, StayTerms, Application, Board, Booking, Channel, Check, Cost, Credit, Done, GuestStay, Guide, Helper, HomeRow, Invite, Letter, MyReview, OpenInvite, Owner, Payout, Review, SiteData, StayResult, SyncResult, Task } from '../types.ts';
 import type { Draft } from '../draft.ts';
 import type { Connected, Made, Said } from '../assistants.ts';
 import { shrink } from '../image.ts';
@@ -69,6 +69,8 @@ export const remoteStore: Store = {
   guestNote: (k, t) => ask<void>('guest_note', { p_key: k, p_trip: t }, true),
   guestWithdraw: k => ask<void>('guest_withdraw', { p_key: k }, true),
   pay: async k => (await call<{ url: string }>('/api/pay', {}, { key: k })).url,
+  sign: (k, name, words) => ask<void>('sign_stay', { p_key: k, p_name: name, p_words: words }, true),
+  addCard: async k => (await call<{ url: string }>('/api/card', {}, { key: k })).url,
   passOn: (k, sender, name) => ask<string>('pass_on', { p_key: k, p_sender: sender, p_name: name }),
   openInvite: (k, look) => run<OpenInvite | null>(c => c.rpc('open_invite', { p_key: k, p_look: !!look })),
   invites: home => run<Invite[]>(c => c.from('invites').select('*').eq('home', home).order('created_at', { ascending: false }).limit(100)),
@@ -82,6 +84,15 @@ export const remoteStore: Store = {
   withdraw: k => one(c => c.from('invites').delete().eq('key', k).select('key')),
   guide: async home => (await run<Guide[]>(c => c.from('guides').select('address,entry,wifi,help,tips,pay').eq('home', home)))[0] ?? EMPTY_GUIDE,
   saveGuide: (home, g) => one(c => c.from('guides').upsert({ home, ...g }).select('home')),
+  mails: home => run<AutoMail[]>(c => c.from('mails').select('kind,body,live').eq('home', home)),
+  saveMail: (home, m) => one(c => c.from('mails').upsert({ home, ...m }).select('kind')),
+  async stayTerms(id) {
+    const [signed, mailed, deposit] = await Promise.all([run<NonNullable<StayTerms['signed']>[]>(c => c.from('signed').select('name,words,at').eq('booking', id)), run<StayTerms['mailed']>(c => c.from('mailed').select('kind,at').eq('booking', id)),
+      run<NonNullable<StayTerms['deposit']>[]>(c => c.from('deposits').select('saved_at,dropped_at,asked,why,asked_at,taken,answer,answered_at').eq('booking', id))]);
+    return { signed: signed[0] ?? null, mailed, deposit: deposit[0] ?? null };
+  },
+  async askDeposit(id, amount, why) { await run(c => c.rpc('ask_deposit', { p_booking: id, p_amount: amount, p_why: why })); return (await asOwner<{ sent: boolean }>('/api/deposit', { id }).catch(() => ({ sent: false }))).sent; },
+  closeDeposit: async (id, amount, answer) => (await asOwner<{ sent: boolean }>('/api/deposit/close', { id, amount, answer })).sent,
   applications: () => run<Application[]>(c => c.from('applications').select('*').order('created_at')),
   clearApplication: id => one(c => c.from('applications').delete().eq('id', id).select('id')),
   async me() {
@@ -152,6 +163,8 @@ export const remoteStore: Store = {
   removeTask: id => one(c => c.from('tasks').delete().eq('id', id).select('id')),
   // Ticking twice, or unticking what is already clear, is fine: both leave it as asked.
   tick: async (booking, task, on) => { await run(c => on ? c.from('task_done').upsert({ booking, task }, { ignoreDuplicates: true }) : c.from('task_done').delete().eq('booking', booking).eq('task', task)); },
+  link: async home => (await run<Link[]>(c => c.from('links').select('home,property,room,sites,live,last_sync,last_error').eq('home', home)))[0],
+  setLink: l => run<void>(c => c.rpc('set_link', { p_home: l.home, p_property: l.property, p_room: l.room, p_sites: l.sites, p_live: l.live })),
   sync: home => asOwner<SyncResult[]>('/api/sync', { home }),
   notify: async id => (await asOwner<{ sent: boolean }>('/api/notify', { id })).sent,
   write: async (id, text) => { await asOwner('/api/write', { id, text }); },

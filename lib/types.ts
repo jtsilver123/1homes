@@ -24,6 +24,10 @@ export interface Settings {
   payOnline?: boolean;
   /** Commission for travel advisors, as a share of the nights. None when blank or 0. */
   advisorPct?: number;
+  /** What a guest signs before they pay and arrive. */
+  agreement?: { text: string; live: boolean };
+  /** The most a guest's card may be charged for damage. None when blank or 0. */
+  deposit?: number;
   /** The owner joined for the community only, so nothing asks them to get the home ready to rent. */
   stayOnly?: boolean;
 }
@@ -49,6 +53,9 @@ export interface Booking {
   /** Given by the owners, with nothing to pay. */
   gift?: Partial<Gift>;
   advisor?: Partial<Advisor>; advisor_fee?: number; advisor_paid?: string | null;
+  /** Both fixed when they booked. */
+  needs_sign?: boolean; deposit?: number;
+  /** What the booking site said it was worth. */ direct_price?: number | null;
 }
 export interface Gift { from: string; note: string }
 /** A travel advisor booking for a client. */
@@ -65,13 +72,15 @@ export interface GuestStay {
   /** They can pay by card here, pass the home on, and come back the same week next year. */
   /** Taxes are in the price. */ taxed: boolean; /** They took their own request back. */ withdrawn: boolean;
   /** Booked here and not paid in full, so how to get in is held back. */ locked: boolean;
+  /** To sign when `name` is empty, else as they signed it. */ agreement: { text: string; name: string; at: string | null } | null;
+  /** `owner`: the owners arrange it with them. `needed`: they still have to add a card. */ deposit: { amount: number; card: 'owner' | 'needed' | 'saved' | 'gone'; asked: number | null; why: string; taken: number | null; answer: string } | null;
   gift: Gift | null; payable: boolean; share: boolean; again: { in: string; out: string } | null;
 }
 export interface InviteInput { kind: 'guest' | 'owner'; home: string; sender: string; name: string; note: string; checkin: string | null; checkout: string | null; /** The owner's own nightly rate for exactly these dates. */ rate?: number | null }
 export interface Invite extends InviteInput { key: string; credit?: number | null; from_stay?: string | null; opened_at: string | null; used_at: string | null; created_at: string }
 /** An invitation as the person invited sees it. */
 export interface OpenInvite { kind: 'guest' | 'owner'; sender: string; name: string; note: string; checkin: string | null; checkout: string | null; rate?: number | null; slug: string; home: { name: string; photo?: string } | null; /** The last day these dates are kept for them. */ held: string | null }
-export type BookingInput = Omit<Booking, 'typed' | 'sent' | 'refunded_at' | 'guest_key' | 'trip' | 'invite' | 'id' | 'uid' | 'message' | 'our_pct' | 'card_paid' | 'created_at' | 'alerted_at'> & { refunded_at?: string | null };
+export type BookingInput = Omit<Booking, 'direct_price' | 'needs_sign' | 'deposit' | 'typed' | 'sent' | 'refunded_at' | 'guest_key' | 'trip' | 'invite' | 'id' | 'uid' | 'message' | 'our_pct' | 'card_paid' | 'created_at' | 'alerted_at'> & { refunded_at?: string | null };
 
 export type HomeStatus = 'draft' | 'live' | 'paused';
 /** A home as the people who run it see it. Owners cannot change the slug, status, fees or Stripe fields. */
@@ -95,6 +104,8 @@ export interface Channel {
   id: string; home: string; name: string; kind: 'calendar' | 'manual'; live: boolean; fee: number | null;
   listing_url: string; import_url: string; export_key: string; last_sync: string | null; last_error: string; note: string; sort: number; alerted_at?: string | null;
 }
+/** A home connected straight to its booking sites through Beds24. */
+export interface Link { home: string; property: number; room: number; sites: string[]; live: boolean; last_sync: string | null; last_error: string }
 export type ChannelInput = Partial<Pick<Channel, 'live' | 'fee' | 'listing_url' | 'import_url'>>;
 
 /** A job every sold stay needs, due some days before or after arrival or departure. */
@@ -112,6 +123,13 @@ export interface Review { id: string; booking: string; home: string; first: stri
 export interface MyReview { first: string; words: string; reply: string; removed: string }
 /** Something the home cost, typed in by its owners. */
 export interface Cost { id: string; home: string; paid_on: string; kind: string; what: string; amount: number }
+/** An email that goes by itself: a week before arrival, or the day before they leave. */
+export interface AutoMail { kind: 'arrival' | 'leaving'; body: string; live: boolean }
+/** What a guest signed, and the card kept for damage. */
+export interface StayTerms {
+  signed: { name: string; words: string; at: string } | null; mailed: { kind: AutoMail['kind']; at: string }[];
+  deposit: { saved_at: string; dropped_at: string | null; asked: number | null; why: string; asked_at: string | null; taken: number | null; answer: string; answered_at: string | null } | null;
+}
 /** A reply an owner sent a guest from here. */
 export interface Letter { id: string; body: string; sent_at: string }
 

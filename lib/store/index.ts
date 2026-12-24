@@ -1,5 +1,5 @@
 // One data interface for the site and admin: Supabase when connected, this browser when not.
-import type { Application, Board, Booking, BookingInput, Channel, Check, Cost, Credit, ChannelInput, Done, GuestStay, Guide, Helper, HomePatch, HomeRow, Invite, InviteInput, Letter, Me, MyReview, OpenInvite, Owner, Payout, Review, SiteData, StayRequest, Status, StayResult, SyncResult, Task, Trip } from '../types.ts';
+import type { Link, AutoMail, StayTerms, Application, Board, Booking, BookingInput, Channel, Check, Cost, Credit, ChannelInput, Done, GuestStay, Guide, Helper, HomePatch, HomeRow, Invite, InviteInput, Letter, Me, MyReview, OpenInvite, Owner, Payout, Review, SiteData, StayRequest, Status, StayResult, SyncResult, Task, Trip } from '../types.ts';
 import type { Draft } from '../draft.ts';
 import type { Connected, Knock, Made, Said } from '../assistants.ts';
 import { demoStore } from './demo.ts';
@@ -22,6 +22,10 @@ export interface Store {
   guestWithdraw(key: string): Promise<void>;
   /** Pays what is due on an approved stay. Returns the card page to go to, or nothing in the demo, where it is simply marked paid. */
   pay(key: string): Promise<string | undefined>;
+  /** Signs the agreement. `words` is what they read, so a change in between is caught. */
+  sign(key: string, name: string, words: string): Promise<void>;
+  /** Adds a card for the damage deposit. Returns the card page to go to, or nothing in the demo. */
+  addCard(key: string): Promise<string | undefined>;
   /** A link for a friend, from a guest who has stayed. Returns its key. */
   passOn(key: string, sender: string, name: string): Promise<string>;
   /** null when it was withdrawn or is too old. */
@@ -36,6 +40,14 @@ export interface Store {
   guide(home: string): Promise<Guide>;
   /** Only what is given changes. */
   saveGuide(home: string, g: Partial<Guide>): Promise<void>;
+  /** The emails that go by themselves. Ones never written are left out. */
+  mails(home: string): Promise<AutoMail[]>;
+  saveMail(home: string, m: AutoMail): Promise<void>;
+  stayTerms(booking: string): Promise<StayTerms>;
+  /** An owner asks for part of the deposit. False when the guest could not be emailed. */
+  askDeposit(booking: string, amount: number, why: string): Promise<boolean>;
+  /** Us only. Charges the kept card, or says no with 0. False when the guest could not be emailed. */
+  closeDeposit(booking: string, amount: number, answer: string): Promise<boolean>;
   /** Us only. */
   applications(): Promise<Application[]>;
   clearApplication(id: string): Promise<void>;
@@ -108,6 +120,10 @@ export interface Store {
   removeTask(id: string): Promise<void>;
   tick(booking: string, task: string, on: boolean): Promise<void>;
   sync(home: string): Promise<SyncResult[]>;
+  /** The direct connection to booking sites, if this home has one. */
+  link(home: string): Promise<Link | undefined>;
+  /** Us only. */
+  setLink(l: Pick<Link, 'home' | 'property' | 'room' | 'sites' | 'live'>): Promise<void>;
   /** Emails the guest that their stay is confirmed. False when there is nothing to send it with. */
   notify(id: string): Promise<boolean>;
   /** Emails a guest exactly these words. */

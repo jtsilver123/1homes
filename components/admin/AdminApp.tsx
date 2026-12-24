@@ -31,7 +31,7 @@ import { HOME_STATUS, clashesOf, dueCount, payState, requestsOf, type Data, type
 const TABS: Record<Tab, FC<ViewProps>> = { Today, Bookings, Calendar, Checklist, Payouts, Rates, Home, Welcome, Channels, People: Access, Setup, Invite, Assistant };
 /** What the person sees along the top, and the pages inside each. */
 const PLACES: [string, Tab[]][] = [['Today', ['Today']], ['Stays', ['Bookings', 'Calendar', 'Checklist']], ['Money', ['Payouts', 'Rates']], ['Home', ['Home', 'Welcome', 'Channels', 'People', 'Setup']], ['Invite', ['Invite']], ['Ask', ['Assistant']]];
-const NAMES: Partial<Record<Tab, string>> = { Home: 'Details and photos', Welcome: 'Door code and WiFi', Bookings: 'All stays', Payouts: 'Payments', Channels: 'Booking sites', People: 'Who can sign in' };
+const NAMES: Partial<Record<Tab, string>> = { Home: 'Details and photos', Welcome: 'Door code and emails', Bookings: 'All stays', Payouts: 'Payments', Channels: 'Booking sites', People: 'Who can sign in' };
 const ALL = 'all', KEY = 'admin-home';
 const recall = () => { try { return localStorage.getItem(KEY); } catch { return null; } };
 const remember = (id: string) => { try { localStorage.setItem(KEY, id); } catch {} };

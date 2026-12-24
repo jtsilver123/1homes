@@ -8,6 +8,7 @@ import { store } from '@/lib/store';
 import type { Letter, Status } from '@/lib/types';
 import { Reply } from './Bookings';
 import { OWNER_STAY, Told, copyPage } from './Today';
+import { StayPromise } from './Terms';
 import { LABEL, Sure, day, hasFee, sourceOf, type Draft, type ViewProps } from './shared';
 
 const CHOICES: Status[] = ['request', 'confirmed', 'blocked', 'declined', 'cancelled'];
@@ -22,6 +23,7 @@ export function EditStay({ b, act, edit, bookings, channels, home: at, mine, me,
 
   const [ask, setAsk] = useState<{ text: string; yes: string; no: string }>(), form = useRef<HTMLFormElement>(null), sure = useRef(''), typed = useRef(false), [leaving, setLeaving] = useState(false);
   const [why, setWhy] = useState(id ? b.name ?? '' : mine ? OWNER_STAY : ''), us = why === OWNER_STAY, asked = !!id && b.status === 'request' && bookings.find(x => x.id === id);
+  const asIs = id ? bookings.find(x => x.id === id) : undefined;
   const shut = b.status === 'blocked', team = me.team, card = Number(b.card_paid ?? 0);
   const save = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -93,6 +95,7 @@ export function EditStay({ b, act, edit, bookings, channels, home: at, mine, me,
         <div className="acts">{direct && <Sure label="Send it" look="" ask={`Email this to ${b.name?.split(' ')[0] || 'the guest'}?`} yes="Yes, send it" no="Not yet" go={send} />}<a className={direct ? 'link' : 'btn'} href={mailto(b.email, `Your stay at ${home}`, reply)}>Use my own email</a><button type="button" className="ghost" onClick={() => copy(reply)}>Copy</button></div></>}
       {letters.map(l => <details key={l.id}><summary>Sent {day(l.sent_at)}</summary><p className="small" style={{ whiteSpace: 'pre-wrap' }}>{l.body}</p></details>)}
     </div></details>}
+    {asIs && <StayPromise b={asIs} team={team} say={say} />}
     {jobs}
     {b.uid && <p className="small">This stay was booked on another site. To change or cancel it, go there.</p>}
     <p className="err" role="alert">{error}</p>

@@ -10,7 +10,7 @@ export function steps(home: HomeRow, channels: Channel[], owners: Owner[]): { na
     { name: 'Add photos', why: 'Five or more, best one first', tab: 'Home', must: true, done: h.photos.length >= 5 },
     { name: 'Set your nightly price', why: 'Then switch on “Let guests book”', tab: 'Rates', must: true, done: !home.data.sample },
     { name: 'Add a contact email', why: 'So guests can write to you', tab: 'Rates', must: true, done: !!home.data.contactEmail },
-    { name: 'Link your Airbnb or Vrbo, if you use them', why: 'A stay booked there then closes those dates here', tab: 'Channels', done: channels.some(c => c.live && c.import_url && c.last_sync && !c.last_error) },
+    { name: 'Link your Airbnb or Vrbo, if you use them', why: 'A stay booked there then closes those dates here', tab: 'Channels', done: channels.some(c => c.live && c.last_sync && !c.last_error) },
     { name: 'Add the owner', why: 'They sign in with that email', tab: 'People', done: owners.some(o => o.home === home.id) },
     { name: 'Add your bank, so we can pay you', why: 'For stays booked here', tab: 'Payouts', done: home.payouts_on },
     { name: 'Set our fee', why: 'It is 0% now, and each stay keeps the fee it was booked at', tab: 'Setup', done: +home.direct_pct > 0 },

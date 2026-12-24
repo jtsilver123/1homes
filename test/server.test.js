@@ -86,6 +86,6 @@ test('sync runs for the schedule or an owner, and one bad calendar does not stop
     const r = await (await sync(post(h, JSON.stringify({ home: HOME })))).json();
     assert.deepEqual(r.map(x => [x.name, x.ok]), [['Bad', false], ['Good', true]]);
   }
-  assert.equal(calls.filter(([u]) => u.includes(`&home=eq.${HOME}`)).length, 1); // the schedule covers every home, the button just theirs
+  assert.equal(calls.filter(([u]) => u.includes('channels?import') && u.includes(`&home=eq.${HOME}`)).length, 1); // the schedule covers every home, the button just theirs
   assert.ok(calls.some(([u, o]) => u.includes('channels?id=eq.1') && /not a calendar link/.test(o.body)));
 });
