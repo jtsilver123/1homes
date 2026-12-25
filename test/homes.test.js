@@ -118,6 +118,7 @@ function server(t, { home = {}, booking = {}, charge = {}, payouts = [], transfe
     u = String(u); const method = o.method ?? 'GET', body = String(o.body ?? ''), who = new Headers(o.headers).get('authorization'); calls.push([`${method} ${u}`, body, o]);
     if (u.endsWith('is_admin')) return Response.json(who === 'Bearer us');
     if (u.endsWith('my_homes')) return Response.json(['Bearer us', 'Bearer ana', 'Bearer alex'].includes(who) ? [HOME] : []);
+    if (u.endsWith('waiting_owners')) return Response.json([{ home: HOME, email: 'partner@x.com' }]);
     if (u.endsWith('main_homes')) return Response.json(who === 'Bearer us' || who === 'Bearer ana' ? [HOME] : []); // Alex is the second owner
     if (u.endsWith('rpc/add_owner') && body.includes('third@x.com')) return Response.json({ code: 'P0001', message: 'This home already has two owners.' }, { status: 400 });
     if (u.includes('/homes?id=eq') && method === 'GET') return Response.json([{ id: HOME, data: SAMPLE, stripe_account: 'acct_1', payouts_on: true, ...home }]);
@@ -193,6 +194,17 @@ test('only we and a home’s main owner can add owners, and a failed email still
   assert.deepEqual(JSON.parse(w.calls.filter(([c]) => c.endsWith('rpc/add_owner')).at(-1)[1]), { p_home: HOME, p_email: 'new@x.com', p_team: true });
   mailer.send.mock.mockImplementation(async () => { throw new Error('down'); });
   assert.deepEqual(await (await invite(post('us', { home: HOME, email: 'b@x.com' }))).json(), { sent: false });
+});
+
+test('someone added but not signed in yet shows as waiting, and only then can the email go again', async t => {
+  const w = server(t), again = (who, email) => invite(post(who, { home: HOME, email, again: true }));
+  assert.equal((await again('alex', 'partner@x.com')).status, 403); assert.equal((await again('ana', 'ana@x.com')).status, 409);
+  assert.deepEqual(await (await again('ana', 'partner@x.com')).json(), { sent: true });
+  assert.ok(!w.calls.some(([c]) => c.endsWith('rpc/add_owner')));
+  const { db, as } = await database({ people: { ana: [id(2), 'ana@x.com'], bo: [id(3), 'bo@x.com'] } }), home = (await db.query('select id from homes')).rows[0].id, list = who => as('authenticated', who, 'select email from waiting_owners()');
+  await as('service_role', null, 'select add_owner($1, $2, true)', [home, 'ana@x.com']); await as('service_role', null, 'select add_owner($1, $2, true)', [home, 'new@x.com']);
+  assert.deepEqual((await list(id(2))).map(o => o.email), ['new@x.com']); assert.deepEqual(await list(id(3)), []);
+  await assert.rejects(as('anon', null, 'select * from waiting_owners()'), /permission denied/);
 });
 
 test('owners who ask to join reach us and nobody else', async () => {

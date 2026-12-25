@@ -7,7 +7,7 @@ export const supabase = () => ({ url: process.env.NEXT_PUBLIC_SUPABASE_URL ?? ''
 export const reply = (body: unknown, status = 200) => Response.json(body, { status, headers: { 'cache-control': 'no-store' } });
 
 /** Asks the database something as the signed-in person, with their own token and never the service role key. */
-async function asThem(req: Request, fn: 'is_admin' | 'my_homes' | 'main_homes'): Promise<unknown> {
+async function asThem(req: Request, fn: 'is_admin' | 'my_homes' | 'main_homes' | 'waiting_owners'): Promise<unknown> {
   const token = (req.headers.get('authorization') ?? '').replace(/^Bearer /, '');
   if (!token) return null;
   const r = await fetch(`${supabase().url}/rest/v1/rpc/${fn}`, {
@@ -27,6 +27,11 @@ export const runs = async (req: Request, home: unknown) => {
 export const leads = async (req: Request, home: unknown) => {
   const mine = await asThem(req, 'main_homes');
   return typeof home === 'string' && Array.isArray(mine) && mine.includes(home);
+};
+/** Has this owner been added to the home without signing in yet? */
+export const waits = async (req: Request, home: unknown, email: string) => {
+  const list = await asThem(req, 'waiting_owners');
+  return Array.isArray(list) && list.some((w: { home?: string; email?: string }) => w.home === home && w.email === email);
 };
 export const refused = () => reply({ error: 'Sign in as an owner of this home first.' }, 403);
 export const siteUrl = () => env('SITE_URL').replace(/\/$/, '');

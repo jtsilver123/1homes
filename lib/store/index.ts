@@ -67,6 +67,8 @@ export interface Store {
   owners(): Promise<Owner[]>;
   /** Adds an owner and emails them. A main owner may add one other person. False when the email could not be sent. */
   addOwner(o: Omit<Owner, 'main'>): Promise<boolean>;
+  /** Emails someone who has not signed in yet once more. */
+  askAgain(o: Omit<Owner, 'main'>): Promise<boolean>;
   makeMain(o: Owner): Promise<void>;
   removeOwner(o: Owner): Promise<void>;
   helpers(home: string): Promise<Helper[]>;

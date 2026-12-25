@@ -236,8 +236,9 @@ export const demoStore: Store = {
   async addOwner(o) {
     const d = load(), email = o.email.trim().toLowerCase();
     if (d.owners.some(x => x.home === o.home && x.email === email)) throw new Error('That person is already an owner of this home.');
-    d.owners.push({ home: o.home, email, main: !d.owners.some(x => x.home === o.home) }); save(); return false;
+    d.owners.push({ home: o.home, email, main: !d.owners.some(x => x.home === o.home), waiting: true }); save(); return false;
   },
+  async askAgain() { return false; },
   async makeMain(o) { for (const x of load().owners) if (x.home === o.home) x.main = x.email === o.email; save(); },
   async removeOwner(o) { const d = load(); d.owners = d.owners.filter(x => x.home !== o.home || x.email !== o.email); save(); },
   async helpers(home) { return structuredClone(load().helpers.filter(h => h.home === home)); },

@@ -107,8 +107,12 @@ export const remoteStore: Store = {
   homes: () => run<HomeRow[]>(c => c.from('homes').select('*').order('created_at')),
   saveHome: (id, p) => one(c => c.from('homes').update(p).eq('id', id).select('id')),
   addHome: (name, slug) => run<string>(c => c.rpc('add_home', { p_name: name, p_slug: slug })),
-  owners: () => run<Owner[]>(c => c.from('owners').select('home,email,main').order('main', { ascending: false }).order('email')),
+  owners: async () => {
+    const [list, waiting] = await Promise.all([run<Owner[]>(c => c.from('owners').select('home,email,main').order('main', { ascending: false }).order('email')), run<Pick<Owner, 'home' | 'email'>[]>(c => c.rpc('waiting_owners')).catch(() => [])]);
+    return list.map(o => ({ ...o, waiting: waiting.some(w => w.home === o.home && w.email === o.email) }));
+  },
   addOwner: async o => (await asOwner<{ sent: boolean }>('/api/invite', o)).sent,
+  askAgain: async ({ home, email }) => (await asOwner<{ sent: boolean }>('/api/invite', { home, email, again: true })).sent,
   makeMain: o => run<void>(c => c.rpc('make_main', { p_home: o.home, p_email: o.email })),
   removeOwner: o => one(c => c.from('owners').delete().eq('home', o.home).eq('email', o.email).select('email')),
   helpers: home => run<Helper[]>(c => c.from('helpers').select('home,email').eq('home', home).order('created_at')),

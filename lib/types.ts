@@ -98,7 +98,7 @@ export interface HomeRow {
 }
 export type HomePatch = Partial<Pick<HomeRow, 'slug' | 'status' | 'data' | 'direct_pct'>>;
 /** `main`: looks after the bank and who has access. One for each home. */
-export interface Owner { home: string; email: string; main: boolean }
+export interface Owner { home: string; email: string; main: boolean; /** Added, but has not signed in yet. */ waiting?: boolean }
 /** One stay's payout. net = gross - card_fee - our_fee. */
 export interface Payout { booking: string; home: string; gross: number; card_fee: number; our_fee: number; /** Our fee that their credit covered. */ credit?: number; net: number; transfer: string; created_at: string }
 /** One line of an owner's credit with us: given for bringing an owner in, or taken off our fee on a stay. */
