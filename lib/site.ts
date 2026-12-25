@@ -1,7 +1,7 @@
 import type { Home, Settings } from './types.ts';
 
 /** The site's own name. A plain working name until the owners choose one. */
-export const BRAND = 'Homes in Cabo';
+export const BRAND = 'Cabo Private Stays';
 /** Logos for the admin, only with permission, e.g. { Airbnb: '/logos/airbnb.svg' }. Colored initials show otherwise. */
 export const LOGOS: Record<string, string> = {};
 

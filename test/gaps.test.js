@@ -91,3 +91,10 @@ test('phase 1 never shows the word Superadmin', () => {
   for (const f of files) for (const line of read(f).split('\n')) if (/Superadmin/.test(line.replace(/\/\*.*?\*\/|\/\/ .*|^\s*(\/?\*).*/g, ''))) assert.match(line, /OPEN/, `${f}: ${line.trim().slice(0, 100)}`);
   assert.match(read('components/admin/Setup.tsx'), /draft: OPEN \? '[^']*Superadmins[^']*' : '[^']*'/);
 });
+
+test('nobody signed in can empty a table, even with the rights Supabase gives by default', async () => {
+  const { db } = await database({ upTo: '0031' });
+  await db.exec('grant truncate, references, trigger on all tables in schema public to anon, authenticated'); await migrate(db, '0031', '0032'); await db.exec('create table later (id int)');
+  const left = await db.query(`select c.relname, r, p from pg_class c, unnest(array['anon', 'authenticated']) r, unnest(array['truncate', 'references', 'trigger']) p where c.relnamespace = 'public'::regnamespace and c.relkind in ('r', 'v') and has_table_privilege(r, c.oid, p)`);
+  assert.deepEqual(left.rows, []);
+});

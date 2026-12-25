@@ -117,9 +117,11 @@ This repo is public. Keep addresses, guest details, keys, real calendar links an
 - Use only accounts the owners connect for this project, never a work account.
 - Never use another company's name as ours, or its photos or logos without permission. Permission covers this home's own photos and the shared places at the two properties (see above).
 
+- The name is Cabo Private Stays, at `caboprivatestays.com` without `www` (decided). Its Supabase and Cloudflare accounts are the owner's personal ones, made for this. Never a work account.
+
 ## Still open
 
-- Placeholders: the site name "Homes in Cabo", the home name "Médano Residence", rates, channel fees, minimum stay, cancellation terms, tax. Owners set the name, photos, beds and amenities under Home in the admin.
+- Placeholders: the home name "Médano Residence", rates, channel fees, minimum stay, cancellation terms, tax. Owners set the name, photos, beds and amenities under Home in the admin.
 - Confirmed by the owner: it is a private condo in a larger building with hotel-style amenities, so keep what is private and what is shared apart, and never call it a house. 3 bedrooms, 4 beds, 3.5 bathrooms, up to 8 guests. They own the home and say they are allowed to use its photos from the 1 Homes listing. `public/home/` holds the 11 they picked: two king rooms, a room with two beds, a plunge pool. The listing also shows a second home with turquoise cushions and a firepit; it is not this one, so do not use it.
 - Closing nights: "We are staying" is saved as `Owner stay`, which is how the calendar link knows to say "You are here".
 - Not tested: real Supabase, Google and email sign-in, real Stripe payments, bank forms and payouts, live Airbnb, Vrbo and Booking.com calendars, real emails, AI help with a real key, the connector with a real assistant, keeping and charging a card for damage, and Beds24. Do not advertise the connector on `/owners` until that works.
@@ -142,4 +144,4 @@ This repo is public. Keep addresses, guest details, keys, real calendar links an
 ## Order of work
 
 Built: the site, admin, emails, calendar sync and card payment. Left, in order, with the steps in `README.md`:
-1. The name and domain, and answers from the building, a tax adviser and a lawyer (including a privacy notice). 2. Connect Supabase and test owner sign-in. 3. Turnstile, photo storage and deploy. 4. Resend, with real emails. 5. Real rates and terms. 6. How guests pay us (phase 1A), and one real stay from request to "It has arrived". 7. One real booking site calendar. 8. Phase 1B: Stripe in test mode, then for real.
+1. Answers from the building, a tax adviser and a lawyer (including a privacy notice). 2. Connect Supabase and test owner sign-in. 3. Turnstile, photo storage and deploy. 4. Resend, with real emails. 5. Real rates and terms. 6. How guests pay us (phase 1A), and one real stay from request to "It has arrived". 7. One real booking site calendar. 8. Phase 1B: Stripe in test mode, then for real.

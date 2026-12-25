@@ -72,7 +72,7 @@ Do these in order. Guests can ask for dates after step 7. Card payment, AI help 
 | AI help, later | An Anthropic API key |
 
 0. **Answers first.** Have these before real guests can book:
-   - **Name and domain.** Choose them now, because the sign-in, email and spam-check steps all use the domain. The site's name is `BRAND` in `lib/site.ts`; the home's own name is under Home in the admin.
+   - **Name and domain.** Chosen: Cabo Private Stays, at `caboprivatestays.com`, registered at Cloudflare. The site's name is `BRAND` in `lib/site.ts`; the home's own name is under Home in the admin.
    - **The building.** May you rent your home yourself, and what must each guest do on arrival?
    - **A Mexican tax adviser.** What do you owe on your own home, including the 4% lodging tax? The questions are in `docs/money-and-tax.md`. Being paid by Zelle or Venmo does not change what is due.
    - **A lawyer.** Have them write a privacy notice for the site and read the rental agreement. The site asks guests for a name, email and phone. It has no privacy page yet: once you have the lawyer's words, the page must be added and linked in the footer before you open.
@@ -80,8 +80,8 @@ Do these in order. Guests can ask for dates after step 7. Card payment, AI help 
 2. **Turnstile, the spam check.** Create a widget for your domain in the Cloudflare dashboard. It gives you two keys: a site key and a secret key.
 3. **Settings.** Copy `.env.example` to `.env.production.local` and fill it in with real values. Use a long random value for `SYNC_KEY`. Leave the Stripe lines empty for now. Two lines need care:
    - `NEXT_PUBLIC_TURNSTILE_SITE_KEY` and `TURNSTILE_SECRET_KEY` start as Cloudflare's test keys, which let anyone through. Put your own two in. Test keys start with `1x`, `2x` or `3x`, and the real site refuses every request while the secret is one of them.
-   - `SITE_URL` must be your site's exact address, such as `https://your-domain`. The spam check is refused on any other address, `www` included.
-4. **Photos.** Create an R2 bucket named `cabo-direct-photos` in the dashboard. Create a second one named `cabo-direct-proofs` for the photos your cleaner sends you, and never give that one a public address. After you deploy, add your photos under Home in the admin.
+   - `SITE_URL` must be your site's exact address, such as `https://caboprivatestays.com`. The spam check is refused on any other address, `www` included.
+4. **Photos.** Turn on R2 in the dashboard, then create a bucket named `cabo-direct-photos` in the dashboard. Create a second one named `cabo-direct-proofs` for the photos your cleaner sends you, and never give that one a public address. After you deploy, add your photos under Home in the admin.
 5. **Deploy.** Sign in with `npx cf auth login`, then run `npm run deploy`. Add your domain to the Worker. The calendar sync then runs every 15 minutes. Once booking is on, send one test request on the real site to see that the spam check passes.
 6. **Email and first sign-in.** Set up Email below now, or nobody hears about requests. Then sign in at `/admin` and give yourself full access in Supabase's SQL editor:
    `insert into admins select id from auth.users where email = 'you@example.com';`
@@ -112,7 +112,7 @@ A damage deposit keeps the guest's card with Stripe while they pay; nothing is h
 Guests and owners both get email, sent through Resend.
 
 1. Make a Resend account just for this, add your domain there and copy the DNS records it gives you into Cloudflare. Wait until Resend says the domain is verified.
-2. Create an API key. Fill in `RESEND_API_KEY` and `EMAIL_FROM` (such as `Homes in Cabo <hello@your-domain>`), turn on their lines in `cloudflare.config.ts`, and deploy.
+2. Create an API key. Fill in `RESEND_API_KEY` and `EMAIL_FROM` (such as `Cabo Private Stays <hello@caboprivatestays.com>`), turn on their lines in `cloudflare.config.ts`, and deploy.
 3. In each home, add a contact email under Rates. Guests' replies go there, and guests are not emailed without it.
 4. Sign-in links: in Supabase, open Authentication, Email, SMTP Settings and enter host `smtp.resend.com`, port `465`, username `resend`, the API key as the password, and the same sender.
 
@@ -140,7 +140,7 @@ Calendar links are free. A direct connection through Beds24 also sends prices, m
 
 Do this last, once the site is on its own domain with real prices.
 
-1. Add the domain in [Google Search Console](https://search.google.com/search-console) and submit `https://your-domain/sitemap.xml`. Check there that the site is included in Google's AI search features.
+1. Add the domain in [Google Search Console](https://search.google.com/search-console) and submit `https://caboprivatestays.com/sitemap.xml`. Check there that the site is included in Google's AI search features.
 2. Import it from there into [Bing Webmaster Tools](https://www.bing.com/webmasters). Other search tools use Bing's results too.
 3. In Cloudflare, under Security, Settings, "AI Crawler and Agent access policies", keep Search and Agents on Allow.
 4. Ask for the front page and two guides to be indexed. New sites can take weeks to appear, and nobody can promise a position.
