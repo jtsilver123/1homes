@@ -71,7 +71,10 @@ test('a guest’s “I have sent it” names the amount, so a part payment bring
 test('the email says who to pay, and never where to send the money', () => {
   const b = { name: 'Bo', checkin: D(5), checkout: D(9), guests: 2, total: 500, paid: 0 }, say = (x, here) => confirmation({ ...b, ...x }, 'H', '', 'https://p', here);
   assert.equal(OPEN, false); // our own home, so the words are ours
-  assert.match(say({ sent: true }, true), /You pay us directly\. How to pay is on your private page/); assert.match(say({ sent: true }, false), /Reply to this email to ask how to pay/); assert.match(say({}, true), /pay by card/);
+  const yes = say({ sent: true, pay_by: '2027-01-01' }, true);
+  assert.match(yes, /on your private page:\nhttps:\/\/p\n\n1\. Pay us directly: \$500 by Friday, January 1, 2027\. How to pay is on the page\.\n2\. Tap “I have sent it”[^]*\n3\. /); assert.doesNotMatch(yes, /zelle|venmo|send to|by card|the owners/i);
+  assert.match(say({ sent: true, needs_sign: true, paid: 200 }, true), /Still to pay: \$300[^]*1\. Read and sign the rental agreement\.\n2\. Pay us directly: \$300/); assert.doesNotMatch(say({ sent: true, paid: 500 }, true), /Pay us/);
+  assert.match(say({ sent: true }, false), /Reply to this email to ask how to pay/); assert.match(say({}, true), /pay by card/);
 });
 
 test('a cancelled guest is told who has their money', () => {
