@@ -1,5 +1,6 @@
 'use client';
 import Link from 'next/link';
+import { sampleNote } from '@/lib/site';
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { agreed } from '@/lib/agreement';
 import { dated, errorText, fmt, people, usd } from '@/lib/format';
@@ -112,12 +113,12 @@ export function Booking() {
       {done ? <Done>{done}</Done> : <>
         <div className="g"><span>Guests, up to {S.maxGuests}</span><div><button className="ghost" aria-label="Fewer guests" {...step(guests < 2, () => setGuests(guests - 1))}>−</button><b key={guests}>{guests}</b><button className="ghost" aria-label="More guests" {...step(guests >= S.maxGuests, () => setGuests(guests + 1))}>+</button></div></div>
         <div aria-live="polite">
-          {!ready ? null : !q ? <p className="small">From {usd(fromRate(S))} a night{S.cleaningFee > 0 && ', plus cleaning'}. Choose your dates to see the total.</p>
+          {!ready ? null : !q ? <p className="small">From {usd(fromRate(S))} a night{S.cleaningFee > 0 && ', plus cleaning'}.{sampleNote(S)} Choose your dates to see the total.</p>
             : !good ? <p className="err">{q.error}</p> : <>
               {good.groups.map(g => <Line key={g.name + g.rate} l={`${g.nights} ${g.nights > 1 ? 'nights' : 'night'} at ${usd(g.rate)}`} v={usd(g.rate * g.nights)} />)}
               <Line l="Cleaning" v={usd(good.cleaning)} />{S.taxRate > 0 && <Line l="Taxes" v={usd(good.tax)} />}<Line l="Total" v={usd(good.total)} c="tot" key={good.total} />
               {theirs && kept!.rate && <p className="small">Your rate, set by {kept!.from}. Other dates are at the usual rate.</p>}
-              <p className="small">Prices are in US dollars.{!S.taxRate && ' Taxes are not included. Ask the owners about them.'}</p>{S.sample && <p className="small">Sample rates.</p>}
+              <p className="small">Prices are in US dollars.{!S.taxRate && ' Taxes are not included. Ask the owners about them.'}</p>{S.sample && <p className="small">{sampleNote(S).trim()}</p>}
             </>}
         </div>
         {good && !soon ? <button className="btn g-tell" onClick={() => named.current?.focus()}>Next: your details</button> : terms}

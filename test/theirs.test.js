@@ -27,7 +27,7 @@ test('guests an owner brings are free, and guests who find us are not', async ()
   const [typed] = await w.as('authenticated', ana, `insert into bookings (home, status, checkin, checkout, total) values ($1, 'confirmed', $2, $3, 900) returning id`, [w.home, D(160), D(165)]);
   assert.deepEqual(await w.fee(typed.id), [true, 0]);
   // One home's link never makes a stay at another home free.
-  await w.db.query(`update homes set status = 'live', data = data || '{"sample":false}' where id = $1`, [w.other]); await w.db.query('update homes set direct_pct = 10');
+  await w.db.query(`update homes set status = 'live', data = data || '{"sample":false,"cancellation":"Test terms: write to us."}' where id = $1`, [w.other]); await w.db.query('update homes set direct_pct = 10');
   const away = await w.ask(100, 110, 'x@x.com', w.other); await w.S('select use_invite($1, $2)', [key, away.id]); assert.deepEqual(await w.fee(away.id), [false, 10]);
 });
 

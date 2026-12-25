@@ -132,7 +132,7 @@ test('a calendar that suddenly comes back empty is believed only the second time
 test('AI help: owners only, and contact details and calendar links never leave', async t => {
   const ask = JSON.stringify({ home: HOME, turns: [{ role: 'user', content: 'How is March?' }] });
   let body, headers, answer = () => Response.json({ id: 'm', type: 'message', role: 'assistant', model: 'x', stop_reason: 'end_turn', stop_sequence: null, usage: {}, content: [{ type: 'thinking', thinking: '', signature: 's' }, { type: 'text', text: 'Busy.' }] });
-  const w = world(t, { other: (u, o) => { assert.match(u, /^https:\/\/api\.anthropic\.com\/v1\/messages/); body = String(o.body); headers = new Headers(o.headers); return answer(); } });
+  const w = world(t, { other: (u, o) => { if (u.endsWith('/rpc/use_ai')) return Response.json(true); assert.match(u, /^https:\/\/api\.anthropic\.com\/v1\/messages/); body = String(o.body); headers = new Headers(o.headers); return answer(); } });
   delete process.env.ANTHROPIC_API_KEY;
   assert.equal((await assist(post(OWNER, ask))).status, 503);
   process.env.ANTHROPIC_API_KEY = 'key';

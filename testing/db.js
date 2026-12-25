@@ -15,7 +15,7 @@ export async function database({ people = {}, team = [], upTo = '9' } = {}) {
     create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('app.uid', true), '')::uuid $$;
     grant usage on schema auth, public, extensions to anon, authenticated, service_role;`);
   await migrate(db, '0', upTo);
-  if (upTo === '9') await db.exec(`update homes set data = data || '{"sample": false}'`); // the first home opens for booking once its rates are real
+  if (upTo === '9') await db.exec(`update homes set data = data || '{"sample": false, "cancellation": "Test terms: write to us."}'`); // the first home opens for booking once its rates and terms are real
   for (const [uid, email, confirmed = true] of Object.values(people)) await db.query('insert into auth.users values ($1, $2, $3)', [uid, email, confirmed ? new Date() : null]);
   for (const uid of team) await db.query('insert into admins values ($1)', [uid]);
   const as = async (role, uid, sql, args) => {

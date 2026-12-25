@@ -9,7 +9,7 @@ import { CreditTerms } from '@/phase2/admin/Credit';
 import { missing, steps } from './Ready';
 import { SlugField, HOME_STATUS, More, Sure, type ViewProps } from './shared';
 
-const MEANS: Record<HomeStatus, string> = { draft: 'Only Superadmins and the owner see it, here in the admin.', live: 'Guests can see it and ask to book.', paused: 'Hidden from guests for now. Everything is kept.' };
+const MEANS: Record<HomeStatus, string> = { draft: OPEN ? 'Only Superadmins and the owner see it, here in the admin.' : 'Only you see it, here in the admin.', live: 'Guests can see it and ask to book.', paused: 'Hidden from guests for now. Everything is kept.' };
 
 /** For us only. The database refuses these changes from owners too. */
 export function Setup(p: ViewProps) {

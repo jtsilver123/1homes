@@ -4,7 +4,7 @@ import { shrink } from '../image.ts';
 import { add, overlaps, quote, today, yearOf } from '../pricing.ts';
 import { fmt } from '../format.ts';
 import { ourFee } from '../money.ts';
-import { SAMPLE, homeOf } from '../site.ts';
+import { SAMPLE, homeOf, ownTerms } from '../site.ts';
 import type { Link, AutoMail, StayTerms, Application, Check, Cost, Official, Gift, Review, Guide, Helper, Letter, Invite, Booking, Channel, Credit, Done, HomeRow, Owner, Payout, SiteData, Status, Task } from '../types.ts';
 import { agreed } from '../agreement.ts';
 import { EMPTY_GUIDE, invited } from '../invite.ts';
@@ -219,7 +219,9 @@ export const demoStore: Store = {
   async saveHome(id, p) {
     const d = load();
     if (p.slug && d.homes.some(h => h.id !== id && h.slug === p.slug)) throw new Error('Another home already uses that web address.');
-    Object.assign(d.homes.find(h => h.id === id)!, structuredClone(p)); save();
+    const h = d.homes.find(h => h.id === id)!, n = structuredClone(p);
+    if (n.data && !n.data.sample && !ownTerms(n.data.cancellation)) { if (h.data.sample) throw new Error('Write your own cancellation terms first. Guests cannot book on empty or sample terms.'); n.data.sample = true; } // as the database does
+    Object.assign(h, n); save();
   },
   async addHome(name, slug) {
     const d = load(), id = uid(), from = (x: { home: string }) => x.home === 'h2';

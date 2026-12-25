@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { fmt, usd } from '@/lib/format';
+import { ownTerms } from '@/lib/site';
 import type { Season } from '@/lib/types';
 import { RateHelp } from './Advice';
 import { Terms } from './Terms';
@@ -23,7 +24,7 @@ export function Rates(p: ViewProps) {
 }
 
 function Form({ me, home, settings: S, act, dirty, touch }: ViewProps & { dirty: boolean; touch(): void }) {
-  const [out, setOut] = useState<{ i: number; x: { id: number; s: Season } }>(), [ask, setAsk] = useState(''), sure = useRef('');
+  const [out, setOut] = useState<{ i: number; x: { id: number; s: Season } }>(), [ask, setAsk] = useState(''), [need, setNeed] = useState(false), sure = useRef('');
   const nextId = useRef(S.seasons.length), form = useRef<HTMLFormElement>(null);
   const [seasons, setSeasons] = useState<{ id: number; s: Season; fresh?: boolean }[]>(() => S.seasons.map((s, id) => ({ id, s })));
   const put = (id: number, s: Partial<Season>) => setSeasons(l => l.map(x => x.id === id ? { ...x, s: { ...x.s, ...s } } : x));
@@ -31,6 +32,7 @@ function Form({ me, home, settings: S, act, dirty, touch }: ViewProps & { dirty:
   const save = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     const d = new FormData(e.currentTarget), text = (k: string) => String(d.get(k)), num = (k: string) => +text(k);
+    if (d.has('real') && !ownTerms(text('cancellation'))) { setNeed(true); setAsk(''); const t = e.currentTarget.elements.namedItem('cancellation') as HTMLTextAreaElement; t.closest('details')!.open = true; t.focus(); return; }
     // A slip of the finger, such as 150 for 1500, is asked about once.
     const pairs: [string, number, number][] = [['Your usual price', S.baseRate, num('baseRate')], ...seasons.flatMap(({ s }) => { const was = S.seasons.find(x => x.name === s.name.trim()); return was ? [[s.name, was.rate, s.rate] as [string, number, number]] : []; })];
     const odd = S.sample ? undefined : pairs.find(([, a, b]) => b < a / 2 || b > a * 2), first = S.sample && d.has('real') ? `Guests will see ${usd(num('baseRate'))} a night, plus ${usd(num('cleaningFee'))} for cleaning. Is that right?` : '', q = first ? first : odd ? `${odd[0]} goes from ${usd(odd[1])} to ${usd(odd[2])} a night. Is that right?` : '';
@@ -47,7 +49,7 @@ function Form({ me, home, settings: S, act, dirty, touch }: ViewProps & { dirty:
   useEffect(() => { if (!dirty) return; const stay = (e: BeforeUnloadEvent) => e.preventDefault(); addEventListener('beforeunload', stay); return () => removeEventListener('beforeunload', stay); }, [dirty]);
   const num = (name: string, label: string, value: number, step = 1, min = 0) => <label>{label}<input name={name} type="number" min={min} step={step} defaultValue={value} required /></label>;
   // A closed season with something missing is opened, so the browser can point at it.
-  return <form ref={form} onSubmit={save} onChange={() => { touch(); setAsk(''); }} onInvalidCapture={e => { const d = (e.target as HTMLElement).closest('details'); if (d) d.open = true; }}>
+  return <form ref={form} onSubmit={save} onChange={() => { touch(); setAsk(''); setNeed(false); }} onInvalidCapture={e => { const d = (e.target as HTMLElement).closest('details'); if (d) d.open = true; }}>
     <h2>Rates</h2>
     <div className="card"><div className="f">
       {num('baseRate', 'Usual price a night, $', S.baseRate, 1, 1)}{num('cleaningFee', 'Cleaning, $', S.cleaningFee)}
@@ -66,7 +68,8 @@ function Form({ me, home, settings: S, act, dirty, touch }: ViewProps & { dirty:
     </div>
     <More title="Tax, cancellation and other rules" hint="Set once, and change them when you need to"><div className="stack">
       <div className="f">{num('taxRate', 'Tax, %', +(S.taxRate * 100).toFixed(4), 0.01)}{num('maxGuests', 'Most guests', S.maxGuests, 1, 1)}{num('maxAdvanceDays', 'How many days ahead guests can book', S.maxAdvanceDays)}</div>
-      <label>Cancellation terms<textarea name="cancellation" rows={2} maxLength={300} defaultValue={S.cancellation} /></label>
+      <label>Cancellation terms{!ownTerms(S.cancellation) && <span className="hint">{S.cancellation ? 'These are sample words. Write your own.' : 'Guests see these before they book.'}</span>}<textarea name="cancellation" rows={2} maxLength={300} defaultValue={S.cancellation} aria-describedby={need ? 'need-terms' : undefined} /></label>
+      {need && <p className="err" id="need-terms" role="alert">Write your own cancellation terms here first. Guests cannot book on empty or sample terms.</p>}
       {num('advisorPct', 'Travel advisor commission, % of the nights (0 for none)', S.advisorPct ?? 0, 0.5)}
     </div></More>
     <h2>Taking bookings</h2>
@@ -78,7 +81,7 @@ function Form({ me, home, settings: S, act, dirty, touch }: ViewProps & { dirty:
         ['instant', 'By card, straight away', 'Needs Stripe. Guests book without waiting for your yes'],
       ] as const).map(([k, t, hint]) => <label key={k} className="sw tick"><input type="radio" name="pays" value={k} defaultChecked={k === (S.instantBook ? 'instant' : S.payOnline ? 'card' : 'direct')} /><span>{t}<span className="hint">{hint}</span></span></label>)}</fieldset>
         : <p className="small">{S.instantBook ? 'Guests pay online when they book, without waiting for approval.' : 'Guests ask first, and you approve each stay.'} Ask our team to change this.</p>}
-      <label className="sw tick"><input type="checkbox" name="real" defaultChecked={!S.sample} /><span>My prices are right. Let guests book<span className="hint">It starts when you press Save rates</span></span></label>
+      <label className="sw tick"><input type="checkbox" name="real" defaultChecked={!S.sample} /><span>My prices are right. Let guests book<span className="hint">{ownTerms(S.cancellation) ? 'It starts when you press Save rates' : 'First write your own cancellation terms, under Tax, cancellation and other rules'}</span></span></label>
     </div>
     {ask && <div className="ask" role="alert"><p>{ask}</p><div className="acts"><button type="button" onClick={() => { sure.current = ask; form.current?.requestSubmit(); }}>Yes, save it</button><button type="button" className="ghost" onClick={() => setAsk('')}>Let me change it</button></div></div>}
     <div className="savebar on"><button>Save rates</button><span className="small" role="status">{dirty ? 'You have changes to save' : ''}</span></div>

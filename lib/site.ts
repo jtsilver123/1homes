@@ -50,6 +50,14 @@ const FIRST: Home = {
   ],
 };
 
+/** Terms that came with the site. Booking stays closed on these; the database has the same two in own_terms() (0030_safety_gaps.sql). */
+const SAMPLE_TERMS = ['Full refund up to 60 days before arrival, half up to 30 days, none after that.', 'Cancel 60 days or more before you arrive for a full refund. Cancel 30 to 59 days before and you get half back. After that, there is no refund.'];
+const words = (s?: string | null) => (s ?? '').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+/** Has the owner written their own cancellation terms? Spaces, capitals and punctuation do not count. */
+export const ownTerms = (s?: string | null) => !!words(s) && !SAMPLE_TERMS.some(x => words(x) === words(s));
+/** Goes beside every price until the owner says the prices are real. */
+export const sampleNote = (S: Pick<Settings, 'sample'>) => S.sample ? ' Sample rates.' : '';
+
 /** Sample settings: demo mode, and what the price tests compare against the database's starting row. */
 export const SAMPLE: Settings = {
   baseRate: 1450, cleaningFee: 350, taxRate: 0, minNights: 4, maxGuests: 8, maxAdvanceDays: 540,
@@ -57,6 +65,6 @@ export const SAMPLE: Settings = {
     { name: 'Festive', from: '12-20', to: '01-04', rate: 3200, minNights: 7 },
     { name: 'High season', from: '01-05', to: '04-30', rate: 1950, minNights: 4 },
   ],
-  cancellation: 'Cancel 60 days or more before you arrive for a full refund. Cancel 30 to 59 days before and you get half back. After that, there is no refund.',
+  cancellation: SAMPLE_TERMS[1],
   contactEmail: '', instantBook: false, sample: true, home: FIRST,
 };

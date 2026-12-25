@@ -69,7 +69,7 @@ test('pay online: hold, charge the database price, confirm on a signed webhook',
   };
   const go = () => checkout(new Request('https://f', { method: 'POST', body: JSON.stringify({ home, checkin: D(300), checkout: D(308), guests: 4, name: 'A', email: 'a@b.co' }) }));
   assert.equal((await go()).status, 503);
-  await db.exec(`update homes set data = data || '{"instantBook":true,"sample":false}'`);
+  await db.exec(`update homes set data = data || '{"instantBook":true,"sample":false,"cancellation":"Test terms: write to us."}'`);
   const r = (await Promise.all([go(), go()])).map(x => x.status).sort();
   assert.deepEqual(r, [200, 409]);
   assert.equal(+charged.get('line_items[0][price_data][unit_amount]'), P.quote(SAMPLE, D(300), D(308), 4).total * 100);

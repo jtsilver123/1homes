@@ -7,8 +7,8 @@ Object.assign(process.env, { NEXT_PUBLIC_SUPABASE_URL: 'https://db', NEXT_PUBLIC
 const HOME = '00000000-0000-0000-0000-000000000001', TEXT = 'A three-bedroom condo above the beach, with a covered terrace and a full kitchen.';
 const none = Object.fromEntries([...PIECES.map(([k]) => [k, '']), ...COUNTS.map(([k]) => [k, 0])]);
 const answer = (x, stop_reason = 'end_turn') => ({ id: 'm', type: 'message', role: 'assistant', model: 'x', content: [{ type: 'text', text: typeof x === 'string' ? x : JSON.stringify({ ...none, ...x }) }], stop_reason, usage: { input_tokens: 1, output_tokens: 1 } });
-const world = (t, ai, homes = [HOME]) => { const asked = [], other = []; t.mock.method(console, 'error', () => {});
-  t.mock.method(globalThis, 'fetch', async (u, o = {}) => { if (new URL(u).host === 'api.anthropic.com') { asked.push(JSON.parse(o.body)); return Response.json(ai); } other.push([String(u), o.method]); return Response.json(homes); });
+const world = (t, ai, homes = [HOME], room = true) => { const asked = [], other = []; t.mock.method(console, 'error', () => {});
+  t.mock.method(globalThis, 'fetch', async (u, o = {}) => { if (new URL(u).host === 'api.anthropic.com') { asked.push(JSON.parse(o.body)); return Response.json(ai); } other.push([String(u), o.method]); return Response.json(String(u).endsWith('/use_ai') ? room : homes); });
   return { asked, other, go: async (text, home = HOME) => { const r = await handler(new Request('https://site/api/draft', { method: 'POST', headers: { authorization: 'Bearer me' }, body: JSON.stringify({ home, text }) })); return [r.status, await r.json()]; } }; };
 
 test('a draft comes back tidy, and nothing is saved', async t => {

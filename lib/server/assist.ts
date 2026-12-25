@@ -1,6 +1,7 @@
 import 'server-only';
 import Anthropic from '@anthropic-ai/sdk';
 import { db, env, refused, reply, row, runs } from './db.ts';
+import { aiLimit } from './limit.ts';
 import { channelFee, kept as keeps, ourFee } from '../money.ts';
 import { check, change, Locked, run, Told, TOOLS } from './mcp.ts';
 import { hidesContact, noContacts } from '../found.ts';
@@ -66,6 +67,7 @@ export async function handler(req: Request) {
     const messages = b.id ? [{ role: 'user' as const, content: `${DRAFT}\n\nThe stay: ${b.id}${b.note ? `\nThe owner wants it to say: ${String(b.note).slice(0, 1000)}` : ''}` }] : turns;
     if (!messages.length) return reply({ error: 'Type a question first.' }, 400);
 
+    const full = await aiLimit(b.home); if (full) return full;
     const ai = new Anthropic({ apiKey: env('ANTHROPIC_API_KEY'), timeout: 60_000, maxRetries: 1 }), talk: Anthropic.Beta.BetaMessageParam[] = [...messages], changes: { code: string; says: string }[] = [], mine = { changes: true, homes: [{ id: home.id, name: homeOf(home.data).name, status: home.status }] };
     let text = '';
     for (let round = 0; ; round++) {

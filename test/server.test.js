@@ -28,7 +28,7 @@ test('Turnstile refuses when it is unset, missing, failing or down', async t => 
   delete process.env.TURNSTILE_SECRET_KEY;
   t.mock.method(console, 'error', () => {});
   assert.equal((await refuseBots(post({ 'x-turnstile-token': 'x' }))).status, 503);
-  process.env.TURNSTILE_SECRET_KEY = 'secret';
+  process.env.TURNSTILE_SECRET_KEY = 'secret'; const was = process.env.SITE_URL; process.env.SITE_URL = 'https://our.site'; t.after(() => { process.env.SITE_URL = was; });
   let answer = () => Response.json({ success: false });
   const f = stub(t, () => answer());
   assert.equal((await refuseBots(post())).status, 403);
@@ -36,7 +36,7 @@ test('Turnstile refuses when it is unset, missing, failing or down', async t => 
   assert.equal((await refuseBots(post({ 'x-turnstile-token': 'x' }))).status, 403);
   answer = () => { throw new Error('down'); };
   assert.equal((await refuseBots(post({ 'x-turnstile-token': 'x' }))).status, 403);
-  answer = () => Response.json({ success: true });
+  answer = () => Response.json({ success: true, hostname: 'our.site' });
   assert.equal(await refuseBots(post({ 'x-turnstile-token': 'x' })), null);
 });
 

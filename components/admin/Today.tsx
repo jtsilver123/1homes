@@ -53,7 +53,7 @@ export function Today(p: ViewProps) {
     <WhoseGuest {...p} />
     <Wrong {...p} checks={checks} />
     <Unpaid {...p} />
-    {p.home.status === 'live' && p.home.data.sample && <article className="card nextup"><div><b>Guests cannot book yet</b><p className="small">Check {mine ? 'your' : 'the'} prices, then turn on booking at the bottom of that page.</p></div><button className="ghost" onClick={() => go('Rates')}>Check {mine ? 'my' : 'the'} prices</button></article>}
+    {p.home.status === 'live' && p.home.data.sample && <article className="card nextup"><div><b>Guests cannot book yet</b><p className="small">Check {mine ? 'your' : 'the'} prices and cancellation terms, then turn on booking at the bottom of that page.</p></div><button className="ghost" onClick={() => go('Rates')}>Check {mine ? 'my' : 'the'} prices</button></article>}
     {mine && !fresh && how && <How done={() => setHow(knows())} />}
     {due.length > 0 && <><h2>To do now</h2><Stays list={few} {...{ now, act, channels, edit }} />{due.length > few.length && <button className="link" onClick={() => go('Checklist')}>See all {due.length} jobs</button>}</>}
     {!fresh && <Coming4 {...p} />}

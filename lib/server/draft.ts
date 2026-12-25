@@ -1,6 +1,7 @@
 import 'server-only';
 import Anthropic from '@anthropic-ai/sdk';
 import { env, refused, reply, runs } from './db.ts';
+import { aiLimit } from './limit.ts';
 import { COUNTS, MOST, PIECES, fit, plain, type Draft } from '../draft.ts';
 
 const SYSTEM = `You help the owner of a private home in Cabo San Lucas set up its page on a site where guests book direct. The owner gives you their old listing, or answers to a few questions. Sort what they said into the fields, in clean, simple words.
@@ -26,6 +27,7 @@ export async function handler(req: Request) {
   if (text.length < 40) return reply({ error: 'Please add a little more. If you pasted a link, open it, copy the words and paste those.' }, 400);
   if (text.length > MOST) return reply({ error: 'That is a bit too long. Please paste only the description of the home.' }, 400);
   if (!env('ANTHROPIC_API_KEY')) return reply({ error: 'This is not turned on yet. Please ask us to turn it on, or fill in the form below.' }, 503);
+  const full = await aiLimit(b.home); if (full) return full;
   try {
     const ai = new Anthropic({ apiKey: env('ANTHROPIC_API_KEY'), timeout: 60_000, maxRetries: 1 });
     const r = await ai.beta.messages.create({

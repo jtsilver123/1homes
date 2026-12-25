@@ -26,6 +26,7 @@ async function world(t, { changes = true, ai } = {}) {
     const u = new URL(url), body = o.body ? JSON.parse(o.body) : {}, token = (o.headers?.authorization ?? '').replace('Bearer ', '');
     if (u.host === 'api.anthropic.com') return ai(body);
     if (u.host === 'api.resend.com') { mail.push(body); return Response.json({}); }
+    if (u.pathname.endsWith('/rpc/use_ai')) { assert.equal(token, 'svc'); return Response.json((await as('service_role', null, 'select use_ai($1) r', [body.p_home]))[0].r); }
     if (u.pathname.startsWith('/rest/v1/rpc/')) {
       const c = JSON.parse(Buffer.from(token.split('.')[1] ?? '', 'base64url').toString() || '{}'), k = Object.keys(body);
       if (token.endsWith('.forged')) return Response.json({ code: 'PGRST301' }, { status: 401 });
