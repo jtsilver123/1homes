@@ -12,7 +12,7 @@ const FEED = 'https://1hotels.dolli.cloud/api', AGENT = 'CaboPrivateStays-RateCh
 export interface Dates { checkin: string; checkout: string }
 export interface Price { nightly: number; /** Their service charge a night. */ service: number; /** All a guest pays a night, tax included. */ full: number }
 export interface Found extends Dates, Price {}
-interface Rate { roomTypeCode?: string; rates?: { total?: { amountBeforeTax?: number; amountAfterTax?: number; currencyCode?: string; decimals?: number; taxes?: { tax?: { type?: string; amount?: number }[] } } }[] }
+interface Rate { roomTypeCode?: string; rates?: { total?: { amountBeforeTax?: number; amountAfterTax?: number; currencyCode?: string; decimals?: number; taxes?: { tax?: { type?: string; amount?: number; effectiveDate?: string; expireDate?: string }[] } } }[] }
 
 /** Dates to ask about: up to three stays inside each of the owner's seasons, over the next year. */
 export function toAsk(S: Settings, now: string): Dates[][] {
@@ -28,11 +28,11 @@ export function toAsk(S: Settings, now: string): Dates[][] {
 /** Their code for a service charge, which is listed among the taxes. */
 const SERVICE = '14';
 /** The lowest price a night before tax, in US dollars, for the first of these rooms that is free, with what they add to it. Null when none is.
-    Each tax is given for one night. */
+    Each tax is an amount a night, for the nights from its first date to its last, so a stay with two prices has two of each. */
 export function lowest(answer: unknown, rooms: readonly string[], n: number): Price | null {
   const list = (Array.isArray(answer) ? answer : []).flatMap(x => (x as { roomRates?: Rate[] })?.roomRates ?? []);
   for (const room of rooms) {
-    const l = list.filter(r => r.roomTypeCode === room).flatMap(r => r.rates ?? []).flatMap(({ total: t }) => t?.currencyCode === 'USD' && Number(t.amountBeforeTax) > 0 ? [((unit: number) => ({ nightly: round(Number(t.amountBeforeTax) / unit / n), service: round((t.taxes?.tax ?? []).reduce((a, x) => a + (x.type === SERVICE ? Number(x.amount) || 0 : 0), 0) / unit), full: round(Math.max(Number(t.amountAfterTax) || 0, Number(t.amountBeforeTax)) / unit / n) }))(10 ** (t.decimals ?? 2))] : []);
+    const l = list.filter(r => r.roomTypeCode === room).flatMap(r => r.rates ?? []).flatMap(({ total: t }) => t?.currencyCode === 'USD' && Number(t.amountBeforeTax) > 0 ? [((unit: number) => ({ nightly: round(Number(t.amountBeforeTax) / unit / n), service: round((t.taxes?.tax ?? []).reduce((a, x) => a + (x.type === SERVICE ? (Number(x.amount) || 0) * (x.effectiveDate && x.expireDate ? nights(x.effectiveDate, x.expireDate) + 1 : n) : 0), 0) / unit / n), full: round(Math.max(Number(t.amountAfterTax) || 0, Number(t.amountBeforeTax)) / unit / n) }))(10 ** (t.decimals ?? 2))] : []);
     if (l.length) return l.sort((a, b) => a.nightly - b.nightly)[0];
   }
   return null;

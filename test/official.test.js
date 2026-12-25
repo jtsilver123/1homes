@@ -42,7 +42,11 @@ test('the lowest price for the closest room is used, a night, before tax, in dol
   const answer = [{ roomRates: [rate('B', 400000), rate('A', 800000), rate('A', 675524), rate('A', 100, 'MXN'), rate('C', 100)] }];
   assert.deepEqual(lowest(answer, ['A', 'B'], 4), { nightly: 1688.81, service: 0, full: 1688.81 }); assert.equal(lowest(answer, ['X', 'B'], 4).nightly, 1000);
   answer[0].roomRates[2].rates[0].total = { ...answer[0].roomRates[2].rates[0].total, amountAfterTax: 912632, taxes: { tax: [{ type: '19', amount: 27021 }, { type: '14', amount: 25332 }] } }; // as the building sends it
-  assert.deepEqual(lowest(answer, ['A'], 4), { nightly: 1688.81, service: 253.32, full: 2281.58 }); assert.equal(lowest(answer, ['X'], 4), null); assert.equal(lowest(null, ['A'], 4), null);
+  assert.deepEqual(lowest(answer, ['A'], 4), { nightly: 1688.81, service: 253.32, full: 2281.58 }); 
+  const night = (from, to, amount) => ({ type: '14', amount, effectiveDate: from, expireDate: to }); // two prices in one stay: three nights at one, one at the other
+  answer[0].roomRates[2].rates[0].total.taxes.tax = [night('2027-07-06', '2027-07-08', 25000), night('2027-07-09', '2027-07-09', 29000), { type: '19', amount: 1, effectiveDate: '2027-07-06', expireDate: '2027-07-09' }];
+  assert.equal(lowest(answer, ['A'], 4).service, 260);
+  assert.equal(lowest(answer, ['X'], 4), null); assert.equal(lowest(null, ['A'], 4), null);
   assert.ok(officialRooms({ property: 'one', bedrooms: 3 })); assert.equal(officialRooms({ property: 'one', bedrooms: 9 }), undefined); assert.equal(officialRooms({ property: 'hacienda', bedrooms: 3 }), undefined);
 });
 test('only our server saves a price as looked up, and old ones are cleared', async () => {
