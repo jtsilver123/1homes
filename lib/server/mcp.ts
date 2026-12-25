@@ -1,6 +1,7 @@
 import 'server-only';
 import { db, env, row, supabase } from './db.ts';
 import { confirmed, letter, mailer, moneyCame } from './email.ts';
+import { keep } from './write.ts';
 import { ADDRESS } from '../assistants.ts';
 import { beside, bestWeeks } from '../advice.ts';
 import { dueNow, jobs } from '../checklist.ts';
@@ -63,7 +64,7 @@ async function rpc<T>(token: string, fn: string, body: object = {}): Promise<T> 
 const claims = (token: string): { client_id?: string; email?: string } => { try { return JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0)))); } catch { return {}; } };
 
 type Stay = Pick<Booking, 'id' | 'home' | 'status' | 'checkin' | 'checkout' | 'guests' | 'name' | 'message' | 'trip' | 'total' | 'paid' | 'channel' | 'fee_pct' | 'our_pct' | 'advisor_fee' | 'held' | 'hold_until'> & { gift: boolean; theirs: boolean };
-interface Records { official?: Official[]; rule?: { under: number; keep: boolean; floor: number | null } | null; home: Pick<HomeRow, 'id' | 'status' | 'direct_pct'> & { name: string }; settings: Settings; channels: (Pick<Channel, 'id' | 'name' | 'live' | 'fee' | 'last_error'> & { linked: boolean })[]; tasks: Task[]; done: Done[]; bookings: Stay[] }
+interface Records { waiting?: { stay: string; messages: number }[]; official?: Official[]; rule?: { under: number; keep: boolean; floor: number | null } | null; home: Pick<HomeRow, 'id' | 'status' | 'direct_pct'> & { name: string }; settings: Settings; channels: (Pick<Channel, 'id' | 'name' | 'live' | 'fee' | 'last_error'> & { linked: boolean })[]; tasks: Task[]; done: Done[]; bookings: Stay[] }
 export interface Mine { changes: boolean; homes: { id: string; name: string; status: string }[] }
 type Args = Record<string, unknown>;
 
@@ -98,6 +99,7 @@ export async function run(name: string, a: Args, token: string, mine: Mine): Pro
     case 'whats_happening': return { home: r.home.name, live: r.home.status === 'live', today: now,
       hereNow: show(r.bookings.find(b => holds(b) && b.checkin <= now && b.checkout > now)), next: show(sold.find(b => b.checkin > now)),
       waitingForAnswer: r.bookings.filter(b => b.status === 'request' && b.checkin >= now).map(show), doubleBooked: r.bookings.filter(b => b.status === 'conflict').map(show),
+      newMessages: (r.waiting ?? []).map(w => ({ ...w, guest: r.bookings.find(b => b.id === w.stay)?.name, note: 'Waiting for an answer. The owner reads it under Bookings, then Messages.' })),
       jobsDue: dueNow(jobs(r.bookings as unknown as Booking[], r.tasks, r.done), now).map(j => ({ stay: j.booking.id, job: j.task.id, what: j.task.name, due: j.due, guest: j.booking.name })),
       notPaidYet: sold.filter(b => !b.channel && Number(b.total) > Number(b.paid) && b.checkout > now).map(b => ({ stay: b.id, guest: b.name, arrive: b.checkin, owes: Number(b.total) - Number(b.paid) })),
       bookingSites: r.channels.filter(c => c.live).map(c => ({ name: c.name, calendarLinked: c.linked, ...(c.last_error && { problem: c.last_error }) })) };
@@ -121,7 +123,7 @@ export async function change(token: string, code: string) {
   const x = await rpc<{ kind: string; says: string; stay: string; name: string; amount?: number; letter?: string; words?: string }>(token, 'assistant_do', { p_code: code });
   let guest: string | undefined;
   if (x.kind === 'approve' || x.kind === 'decline') try { await confirmed(x.stay); guest = 'The guest has an email.'; } catch (e) { console.error('Guest not emailed:', (e as Error).message); guest = 'No email reached the guest. Please write to them.'; }
-  if (x.kind === 'letter') try { const b = await row<Booking>('bookings', x.stay); if (!b) throw new Error('No stay'); await letter(b, x.words!); guest = 'It was sent.'; await db(`letters?id=eq.${x.letter}`, 'PATCH', { sent_at: new Date().toISOString() }).catch(e => console.error('Letter not marked as sent:', (e as Error).message)); } catch (e) { console.error('Letter not sent:', (e as Error).message); guest = 'The email did not go. Please write to them from their stay.'; }
+  if (x.kind === 'letter') try { const b = await row<Booking>('bookings', x.stay); if (!b) throw new Error('No stay'); await letter(b, x.words!); guest = await keep(x.letter!) ? 'It was sent.' : 'It was sent, but it may not show under Messages.'; } catch (e) { console.error('Letter not sent:', (e as Error).message); guest = 'The email did not go. Please write to them from their stay.'; }
   if (x.kind === 'paid' && x.says.endsWith('They get an email.')) try { await moneyCame(x.stay, Number(x.amount)); } catch (e) { console.error('Guest not emailed:', (e as Error).message); guest = 'It is marked, but the email to the guest did not go. Please tell them.'; }
   const to = claims(token).client_id && claims(token).email; // in our own app they tapped the button themselves
   if (to && x.kind !== 'tick') try { await mailer.send({ to, subject: `${x.name} made a change to your home`, text: `Your assistant, ${x.name}, just did this for you:\n\n${x.says}\n\nIf you did not ask for it, disconnect ${x.name} under Ask, and write to us:\n${base()}/admin#/assistant` }); } catch (e) { console.error('Change email not sent:', (e as Error).message); }

@@ -132,7 +132,7 @@ test('a calendar that suddenly comes back empty is believed only the second time
 test('AI help: owners only, and contact details and calendar links never leave', async t => {
   const ask = JSON.stringify({ home: HOME, turns: [{ role: 'user', content: 'How is March?' }] });
   let body, headers, answer = () => Response.json({ id: 'm', type: 'message', role: 'assistant', model: 'x', stop_reason: 'end_turn', stop_sequence: null, usage: {}, content: [{ type: 'thinking', thinking: '', signature: 's' }, { type: 'text', text: 'Busy.' }] });
-  const w = world(t, { other: (u, o) => { if (u.endsWith('/rpc/use_ai')) return Response.json(true); if (u.includes('letters?booking=eq')) return Response.json([{ body: 'And parking?', from_guest: true }, { body: 'Yes, there is.', from_guest: false }]); assert.match(u, /^https:\/\/api\.anthropic\.com\/v1\/messages/); body = String(o.body); headers = new Headers(o.headers); return answer(); } });
+  const w = world(t, { other: (u, o) => { if (u.endsWith('/rpc/use_ai')) return Response.json(true); if (u.includes('letters?booking=eq')) return (assert.match(u, /from_guest=is\.true&to_team=is\.false/), Response.json([{ body: 'And parking? https://site/stay/secret-key' }, { body: 'Lovely.' }])); assert.match(u, /^https:\/\/api\.anthropic\.com\/v1\/messages/); body = String(o.body); headers = new Headers(o.headers); return answer(); } });
   delete process.env.ANTHROPIC_API_KEY;
   assert.equal((await assist(post(OWNER, ask))).status, 503);
   process.env.ANTHROPIC_API_KEY = 'key';
@@ -146,7 +146,7 @@ test('AI help: owners only, and contact details and calendar links never leave',
   assert.equal((await assist(post(OWNER, JSON.stringify({ home: HOME, id: 'nope' })))).status, 404);
   assert.equal((await assist(post(OWNER, JSON.stringify({ home: HOME, id: STAY, note: 'We have a crib' })))).status, 200);
   assert.match(body, /The owner wants it to say: We have a crib/);
-  assert.match(body, /Owner: Yes, there is\.\\nGuest: And parking\?/);
+  assert.match(body, /Guest: Lovely\.\\nGuest: And parking\? \(link\)/); assert.doesNotMatch(body, /secret-key/);
   answer = () => Response.json({ type: 'error', error: { type: 'authentication_error', message: 'bad' } }, { status: 401 });
   assert.match((await (await assist(post(OWNER, ask))).json()).error, /not working right now/);
   assert.ok(w.calls.length);

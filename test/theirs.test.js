@@ -97,7 +97,7 @@ test('our server checks who is asking before it sends a reply or adds a helper',
     if (p === 'rpc/write_letter') return Response.json(id(30)); return new Response(''); };
   const post = (h, body) => h(new Request('https://site/x', { method: 'POST', headers: { authorization: 'Bearer t' }, body: JSON.stringify(body) }));
   try {
-    assert.deepEqual(await (await post(write, { id: STAY, text: 'Yes, we do.' })).json(), { sent: true });
+    assert.deepEqual(await (await post(write, { id: STAY, text: 'Yes, we do.' })).json(), { sent: true, kept: true });
     assert.deepEqual([sent[0].to, sent[0].replyTo, sent[0].text], ['dana@x.com', 'ana@x.com', `Yes, we do.\n\nTo answer, write on your private page. All our messages are there:\nhttps://site/stay/${id(22)}#write`]); assert.ok(calls.some(([p, m]) => p.startsWith('letters?id=eq.') && m === 'PATCH'));
     bad = true; calls.length = 0; assert.equal((await post(write, { id: STAY, text: 'Again' })).status, 502); assert.ok(!calls.some(([p]) => p.startsWith('letters?'))); bad = false;
     mine = []; assert.equal((await post(write, { id: STAY, text: 'Hi' })).status, 403); assert.equal(sent.length, 1);

@@ -78,7 +78,7 @@ export function AdminApp() {
   const [reply, setReply] = useState<Answered>(), [reports, setReports] = useState(0);
   // An email about a message opens that stay.
   const link = useRef<string | null>(null);
-  useEffect(() => { if (state !== 'in' || !data || !link.current) return; const b = data.bookings.find(x => x.id === link.current); link.current = null; if (b) setDraft(b); }, [state, data]);
+  useEffect(() => { if (state !== 'in' || !data || !link.current) return; const b = data.bookings.find(x => x.id === link.current); link.current = null; if (b) setDraft({ ...b, talk: unanswered(data.letters, b.id).length > 0 }); }, [state, data]);
   const show = useCallback((t: Tab, view?: View) => { if (view) { setMet(true); setSocial(view); return; } setSocial(false); setTab(t); setSeen(l => l.includes(t) ? l : [...l, t]); }, []);
   const go = useCallback((t: Tab) => { show(t); write(word(t), here.current); scrollTo(0, 0); }, [show]);
   const circle = useCallback((v: View = VIEWS[0]) => { show('Today', v); write(v === VIEWS[0] ? 'community' : `community/${word(v)}`, here.current); scrollTo(0, 0); }, [show]);
@@ -119,6 +119,8 @@ export function AdminApp() {
     } catch (e) { setProblem(errorText(e)); }
   }, [reload, show]);
   useEffect(() => { setFailed(signInProblem()); start(); }, [start]);
+  // Coming back to this tab shows what happened meanwhile, unless something half typed is waiting.
+  useEffect(() => { let at = Date.now(); const f = () => { if (document.hidden) { at = Date.now(); return; } if (state === 'in' && here.current && !typed.current && Date.now() - at > 15e3) reload().catch(() => {}); }; document.addEventListener('visibilitychange', f); return () => document.removeEventListener('visibilitychange', f); }, [state, reload]);
   useEffect(() => { for (const e of document.querySelectorAll('.tabs [aria-current=true], .subs [aria-current=true]')) e.scrollIntoView({ block: 'nearest', inline: 'center' }); }, [tab, at]);
   const out = async () => { try { await store.signOut(); } catch (e) { say(errorText(e), true); return; } owner.set(false); turn.current++; here.current = ''; setData(undefined); setMe(undefined); setSocial(false); setMet(false); setAt(''); setState('out'); };
 

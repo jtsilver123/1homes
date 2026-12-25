@@ -15,8 +15,8 @@ export function Arrived({ b, home, act, say, done, look = '' }: { b: Booking; do
   const left = Number(b.total) - Number(b.paid), first = b.name.split(' ')[0] || 'the guest', mail = !!home.data.ours && !home.data.payOnline && !!b.email;
   const take = async (n: number) => {
     setBusy(true); const all = n >= left, was = Number(b.paid);
-    if (await act(() => store.update(b.id, { paid: all ? Number(b.total) : was + n }), all ? `Marked as paid.${mail ? ` ${first} has an email.` : ''}` : `${usd(n)} received. ${usd(left - n)} is still to come.`, () => store.update(b.id, { paid: was }))) {
-      if (mail) try { const page = `${location.origin}/stay/${b.guest_key}`; await store.write(b.id, all ? arrived(b, n, page) : partly(b, n, left - n, page)); } catch { say('Saved, but the email to the guest did not go. Please tell them yourself.', true); }
+    if (await act(() => store.update(b.id, { paid: all ? Number(b.total) : was + n }, { paid: was }), all ? `Marked as paid.${mail ? ` ${first} has an email.` : ''}` : `${usd(n)} received. ${usd(left - n)} is still to come.`, () => store.update(b.id, { paid: was }, { paid: all ? Number(b.total) : was + n }))) {
+      if (mail) try { const page = `${location.origin}/stay/${b.guest_key}`; await store.write(b.id, all ? arrived(b, n, page) : partly(b, n, left - n, page), true); } catch { say('Saved, but the email to the guest did not go. Please tell them yourself.', true); }
       setStep(''); setSome(''); done?.();
     }
     setBusy(false);

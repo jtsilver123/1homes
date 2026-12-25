@@ -1,6 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { errorText, fmt, usd } from '@/lib/format';
 import { paysOwner } from '@/lib/found';
+import { sentAmount } from '@/lib/howtopay';
 import { ourFee } from '@/lib/money';
 import { homeOf } from '@/lib/site';
 import { store } from '@/lib/store';
@@ -14,7 +15,7 @@ import { Yearly } from './Yearly';
 
 const WORD: Record<PayState, string> = { paid: 'Paid', soon: 'Upcoming', ready: 'Ready', bank: 'Waiting for bank', closed: 'Not going ahead', kept: 'Received' };
 
-export function Payouts({ home, me, mine, main, bookings, payouts, channels, act, say, reload, edit }: ViewProps) {
+export function Payouts({ home, me, mine, main, bookings, payouts, channels, letters, act, say, reload, edit }: ViewProps) {
   const rows = bookings.filter(b => b.card_paid > 0).map(b => ({ b, p: payouts.find(p => p.booking === b.id), state: payState(b, home, payouts), ours: ourFee({ total: b.card_paid, our_pct: b.our_pct }) })).reverse(), rank = (s: PayState) => ['ready', 'bank'].indexOf(s) < 0 ? 1 : 0;
   rows.sort((x, y) => rank(x.state) - rank(y.state) || (rank(x.state) ? 0 : x.b.checkin.localeCompare(y.b.checkin))); // what is waiting comes first, earliest on top
   const { ours } = home.data, direct = !!ours && !home.data.payOnline, owed = bookings.filter(b => b.status === 'confirmed' && paysOwner(b, false) && b.total > 0).reverse(), open = rows.filter(r => r.state !== 'paid' && r.state !== 'kept' && r.state !== 'closed'), who = mine ? 'We send you' : 'We send the owner', fee = hasFee(home, rows.map(r => r.b));
@@ -27,7 +28,7 @@ export function Payouts({ home, me, mine, main, bookings, payouts, channels, act
   return <>
     {ours && !home.data.payOnline ? <p className="lead" style={{ marginTop: 28 }}>Guests pay you directly. When the money is in your account, press “It has arrived”.</p> : ours ? <div className="card" style={{ marginTop: 28 }}><h3>Card payments go straight to you</h3><p>They arrive in your own Stripe account, and Stripe sends them to your bank. To change the bank or see each deposit, sign in to Stripe.</p></div> : me.team && !mine ? <p className="lead" style={{ marginTop: 28 }}>{home.payouts_on ? 'The owner’s bank is connected.' : 'The owner’s bank is not connected yet. Only the main owner should do this: they sign in and open Bookings, then Payments.'}</p> : main ? <Bank home={home} act={act} say={say} reload={reload} /> : <p className="lead" style={{ marginTop: 28 }}>{home.payouts_on ? 'The bank is connected. The main owner looks after it.' : 'The bank is not connected yet. The main owner can do that here.'}</p>}
     <HowToPay home={home} say={say} main={main && mine} mine={mine} />
-    {direct && <><h2>Stays booked here</h2>{owed.length ? owed.map(b => <article className="card pay" key={b.id}><div className="hd"><h3><button className="link" onClick={() => edit(b)}>{b.name || 'Guest'}</button>, {dates(b)}</h3><Pill kind={b.paid >= b.total ? 'live' : ''}>{b.paid >= b.total ? 'Paid' : 'Not paid yet'}</Pill></div><p>{b.paid >= b.total ? <><b>{usd(b.total)}</b> received</> : <><b>{usd(b.total - b.paid)}</b> still to come</>}</p>{b.paid < b.total && <div className="acts"><Arrived {...{ b, home, act, say }} /></div>}</article>) : <Empty>No stays booked here yet. Once you say yes to one, you see here whether it is paid.</Empty>}</>}
+    {direct && <><h2>Stays booked here</h2>{owed.length ? owed.map(b => <article className="card pay" key={b.id}><div className="hd"><h3><button className="link" onClick={() => edit(b)}>{b.name || 'Guest'}</button>, {dates(b)}</h3><Pill kind={b.paid >= b.total ? 'live' : ''}>{b.paid >= b.total ? 'Paid' : letters.some(l => l.booking === b.id && l.from_guest && sentAmount(l.body) === usd(Number(b.total) - Number(b.paid))) ? 'Says they sent it' : 'Not paid yet'}</Pill></div><p>{b.paid >= b.total ? <><b>{usd(b.total)}</b> received</> : <><b>{usd(b.total - b.paid)}</b> still to come</>}</p>{b.paid < b.total && <div className="acts"><Arrived {...{ b, home, act, say }} /></div>}</article>) : <Empty>No stays booked here yet. Once you say yes to one, you see here whether it is paid.</Empty>}</>}
     {(!direct || rows.length > 0) && <><p className="lead">This is money guests paid on this site. Airbnb, Vrbo and other sites pay {mine ? 'you' : 'the owner'} themselves, so those stays are not here.</p>
     {ours ? <div className="st three"><div><b>{usd(sum(rows, r => r.b.card_paid))}</b>guests paid here</div><div><b>{usd(sum(rows, r => r.b.refunded_at ? r.b.card_paid : 0))}</b>sent back to guests</div><div><b>{usd(sum(rows, r => r.state === 'kept' ? r.b.card_paid : 0))}</b>yours, before card fees</div></div> : <div className={`st ${fee ? '' : 'three'}`}>
       <div><b>{usd(sum(rows, r => r.p?.gross ?? (r.b.refunded_at ? 0 : r.b.card_paid)))}</b>guests paid here</div>

@@ -43,7 +43,7 @@ const answer = async (b: Booking, status: 'confirmed' | 'declined', { act, say, 
   const price = total === Number(b.total) ? {} : { total, ...b.advisor?.name && Number(b.total) > 0 && { advisor_fee: Math.round(advisorFee(b) * total / Number(b.total) * 100) / 100 } };
   if (!await act(() => store.update(b.id, { status, ...price }, b.status), status === 'confirmed' ? 'Approved. The dates are theirs.' : `Declined ${b.name}.`)) return;
   let problem = '';
-  try { if (await store.notify(b.id)) { done?.(); say(status === 'confirmed' ? `Approved. ${b.name} has a confirmation email.` : `Declined. ${b.name} has an email.`); return; } } catch (e) { problem = errorText(e); }
+  try { if (await store.notify(b.id)) { done?.(); say(status === 'confirmed' ? `Approved. ${b.name} has a confirmation email.${b.message?.includes('?') ? ' If you have not answered their question yet, you can here.' : ''}` : `Declined. ${b.name} has an email.`); if (status === 'confirmed' && b.message?.includes('?')) edit({ ...b, ...price, status, talk: true }); return; } } catch (e) { problem = errorText(e); }
   if (status === 'declined') { done?.(); say(`Declined, but no email was sent${problem ? `. ${problem}` : ', so let them know yourself'}`, !!problem); return; }
   // Not sent: open the stay, where the owner can email the guest themselves.
   edit({ ...b, ...price, status });
@@ -55,16 +55,18 @@ const gone = (b: Booking, bookings: Booking[]) => bookings.find(x => x.id !== b.
 export const nowhereToPay = async (b: Booking, payOnline?: boolean) => paysOwner(b, payOnline) && Number(b.total) > Number(b.paid) && !await store.guide(b.home).then(g => g.pay.trim(), () => 'unknown');
 /** Approve and Decline, on the list and inside the stay itself. */
 export function Reply({ b, done, ...p }: { b: Booking; done?(): void } & Pick<ViewProps, 'act' | 'say' | 'edit' | 'bookings' | 'settings' | 'main' | 'go'>) {
-  const first = b.name.split(' ')[0] || 'the guest', [stop, setStop] = useState(false), ask = asksPrice(p.settings) && !b.channel, [open, setOpen] = useState(false), [total, setTotal] = useState(String(Number(b.total) || '')), n = nights(b.checkin, b.checkout);
+  const first = b.name.split(' ')[0] || 'the guest', [stop, setStop] = useState(false), ask = asksPrice(p.settings) && !b.channel, [open, setOpen] = useState(false), [far, setFar] = useState(false), rates = Number(b.total), [total, setTotal] = useState(String(Number(b.total) || '')), n = nights(b.checkin, b.checkout);
   const yes = async () => {
+    // One digit too few is easy to type and goes straight to the guest.
+    if (ask && !far && rates > 0 && (+total < rates / 2 || +total > rates * 2)) return setFar(true);
     if (await nowhereToPay(b, p.settings.payOnline)) return setStop(true);
     return answer(b, 'confirmed', p, done, ask ? +total : undefined);
   };
   if (stop) return <div className="ask whole" role="alert"><p>{first} would not see how to pay {usd(ask ? +total : Number(b.total))}. {p.main ? 'Add your Zelle or Venmo first. It takes about 2 minutes.' : 'The main owner adds that, under Bookings, then Payments.'}</p><div className="acts">{p.main && <button type="button" onClick={() => { setStop(false); done?.(); p.go('Payouts'); reveal('pay-words'); }}>Add how to pay</button>}<button type="button" className="ghost" onClick={() => answer(b, 'confirmed', p, done, ask ? +total : undefined)}>Say yes anyway</button><button type="button" className="link" onClick={() => setStop(false)}>Not yet</button></div></div>;
   // Inside the stay itself this sits in a form of its own, so the price is sent by a tap or by Enter, never by saving the stay.
-  if (open) return <div className="ask whole"><label>Price for the whole stay, $<span className="hint">{Number(b.total) > 0 ? `Your rates come to ${usd(Number(b.total))}. Change it if you like` : 'Type a price'}</span><input type="number" inputMode="decimal" min={1} step="any" autoFocus value={total} onChange={e => setTotal(e.target.value)} onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); if (+total > 0) yes(); } }} /></label>
-    <p className="small">{+total > 0 && `About ${usd(Math.round(+total / n))} a night. `}We email {first} this price and how to pay, and hold the dates.</p>
-    <div className="acts"><button type="button" disabled={!(+total > 0)} onClick={yes}>Say yes and send the price</button><button type="button" className="ghost" onClick={() => setOpen(false)}>Not yet</button></div></div>;
+  if (open) return <div className="ask whole"><label>Price for the whole stay, $<span className="hint">{Number(b.total) > 0 ? `Your rates come to ${usd(Number(b.total))}. Change it if you like` : 'Type a price'}</span><input type="number" inputMode="decimal" min={1} step="any" autoFocus value={total} onChange={e => { setTotal(e.target.value); setFar(false); }} onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); if (+total > 0) yes(); } }} /></label>
+    <p className="small">{+total > 0 && `About ${usd(Math.round(+total / n))} a night. `}We email {first} this price and how to pay, and hold the dates.</p>{b.message && <p className="small quote">They wrote: “{b.message}”</p>}{far && <p className="err" role="alert">{usd(+total)} is far {+total < rates ? 'below' : 'above'} your rates, which come to {usd(rates)}. Send it anyway?</p>}
+    <div className="acts"><button type="button" disabled={!(+total > 0)} onClick={yes}>{far ? `Yes, send ${usd(+total)}` : 'Say yes and send the price'}</button><button type="button" className="ghost" onClick={() => setOpen(false)}>Not yet</button></div></div>;
   return <><Sure label="Decline" look="ghost" say={`Decline ${b.name}`} ask={`Decline and email ${first}?`} yes="Yes, decline" no="Not yet" go={() => answer(b, 'declined', p, done)} />{!gone(b, p.bookings) && ask && <button type="button" onClick={() => setOpen(true)}>Set price and say yes</button>}{!gone(b, p.bookings) && !ask && <Sure label="Approve" look="" say={`Approve ${b.name}`} ask={`Approve and email ${first}?`} yes="Yes, approve" no="Not yet" go={yes} />}</>;
 }
 

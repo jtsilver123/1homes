@@ -31,7 +31,7 @@ export interface Store {
   /** A guest writes to the owners, or with `team` to us alone. */
   guestWrite(key: string, text: string, team?: boolean): Promise<void>;
   /** The guest has the owners' messages on screen. */
-  guestSaw(key: string): Promise<void>;
+  guestSaw(key: string, letter: string): Promise<void>;
   guestReact(key: string, letter: string, mark: Mark | ''): Promise<void>;
   /** A link for a friend, from a guest who has stayed. Returns its key. */
   passOn(key: string, sender: string, name: string): Promise<string>;
@@ -121,7 +121,8 @@ export interface Store {
   removeCost(id: string): Promise<void>;
   list(home?: string): Promise<Booking[]>;
   /** `was`: only if it still stands this way, so two people cannot answer one request. */
-  update(id: string, p: Partial<BookingInput>, was?: Status): Promise<void>;
+  /** `was`: what it must still be, so two people never write over each other. */
+  update(id: string, p: Partial<BookingInput>, was?: Status | { paid: number }): Promise<void>;
   /** Us only. Decides whether we introduced this guest, so our fee stays, or they are the owner's own. */
   settleGuest(id: string, ours: boolean): Promise<void>;
   /** Whether the signed-in owner has agreed to the rule in lib/rules.ts as it stands. */
@@ -148,14 +149,14 @@ export interface Store {
   setLink(l: Pick<Link, 'home' | 'property' | 'room' | 'sites' | 'live'>): Promise<void>;
   /** Emails the guest that their stay is confirmed. False when there is nothing to send it with. */
   notify(id: string): Promise<boolean>;
-  /** Emails a guest exactly these words. */
-  write(booking: string, text: string): Promise<void>;
+  /** Emails a guest exactly these words. `auto`: our ready-made ones, which answer nothing. False when it went but is not in the conversation. */
+  write(booking: string, text: string, auto?: boolean): Promise<boolean>;
   /** The newest messages of every stay, without notes to our team. */
   talk(home?: string): Promise<Letter[]>;
   /** What this guest wrote needs no answer. */
-  heard(booking: string): Promise<void>;
-  /** An owner opened this conversation. */
-  saw(booking: string): Promise<void>;
+  heard(letter: string): Promise<void>;
+  /** An owner has this message, and the ones before it, on screen. */
+  saw(letter: string): Promise<void>;
   react(letter: string, mark: Mark | ''): Promise<void>;
   letters(booking: string): Promise<Letter[]>;
   /** The signed-in person's own AI assistants. */

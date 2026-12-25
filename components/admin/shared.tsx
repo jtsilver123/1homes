@@ -25,7 +25,7 @@ export const hasFee = (h: HomeRow, l: Pick<Booking, 'our_pct'>[] = []) => +h.dir
 export const day = (at: string) => fmt(add(new Date(Date.parse(at) - 7 * 36e5).toISOString().slice(0, 10), 0), { month: 'short', day: 'numeric', year: 'numeric' });
 
 /** What a new or existing stay looks like in the edit window. */
-export type Draft = Partial<Booking> & Pick<Booking, 'status' | 'checkin' | 'checkout'>;
+export type Draft = Partial<Booking> & Pick<Booking, 'status' | 'checkin' | 'checkout'> & { /** Opened to answer a message. */ talk?: boolean };
 
 /** What an invitation starts with. */
 export interface Asked { in?: string; out?: string }

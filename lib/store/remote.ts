@@ -74,7 +74,7 @@ export const remoteStore: Store = {
   sign: (k, name, words) => ask<void>('sign_stay', { p_key: k, p_name: name, p_words: words }, true),
   addCard: async k => (await call<{ url: string }>('/api/card', {}, { key: k })).url,
   guestWrite: async (k, text, team = false) => { await call('/api/message', {}, { key: k, text, team }); },
-  guestSaw: k => ask<void>('guest_saw', { p_key: k }, true),
+  guestSaw: (k, id) => ask<void>('guest_saw', { p_key: k, p_letter: id }, true),
   guestReact: (k, id, m) => ask<void>('guest_react', { p_key: k, p_letter: id, p_mark: m }, true),
   passOn: (k, sender, name) => ask<string>('pass_on', { p_key: k, p_sender: sender, p_name: name }),
   openInvite: (k, look) => run<OpenInvite | null>(c => c.rpc('open_invite', { p_key: k, p_look: !!look })),
@@ -164,7 +164,7 @@ export const remoteStore: Store = {
   },
   update: async (id, p, was) => {
     if (!was) return one(c => c.from('bookings').update(p).eq('id', id).select('id'));
-    if (!(await run<{ id: string }[]>(c => c.from('bookings').update(p).eq('id', id).eq('status', was).select('id'))).length) throw new Error('This was already answered. Here is how it stands now.');
+    if (!(await run<{ id: string }[]>(c => c.from('bookings').update(p).eq('id', id).match(typeof was === 'string' ? { status: was } : was).select('id'))).length) throw new Error(typeof was === 'string' ? 'This was already answered. Here is how it stands now.' : 'Someone else has just marked a payment here. Look at what is left, then try again.');
   },
   settleGuest: (id, ours) => one(c => c.from('bookings').update({ sent: !ours, claim_ok: new Date().toISOString() }).eq('id', id).select('id')),
   agreed: () => run<boolean>(c => c.rpc('agreed_rule')),
@@ -185,11 +185,11 @@ export const remoteStore: Store = {
   setLink: l => run<void>(c => c.rpc('set_link', { p_home: l.home, p_property: l.property, p_room: l.room, p_sites: l.sites, p_live: l.live })),
   sync: home => asOwner<SyncResult[]>('/api/sync', { home }),
   notify: async id => (await asOwner<{ sent: boolean }>('/api/notify', { id })).sent,
-  write: async (id, text) => { await asOwner('/api/write', { id, text }); },
+  write: async (id, text, auto) => (await asOwner('/api/write', { id, text, auto }) as { kept?: boolean }).kept !== false,
   talk: home => run<Letter[]>(c => { const q = c.from('letters').select('id,booking,body,sent_at,seen_at,from_guest').eq('to_team', false).order('created_at', { ascending: false }).limit(500); return home ? q.eq('home', home) : q; }),
-  saw: id => run<void>(c => c.rpc('saw_letters', { p_booking: id })),
+  saw: id => run<void>(c => c.rpc('saw_letters', { p_letter: id })),
   react: (id, m) => run<void>(c => c.rpc('react', { p_letter: id, p_mark: m })),
-  heard: id => run<void>(c => c.rpc('heard', { p_booking: id })),
+  heard: id => run<void>(c => c.rpc('heard', { p_letter: id })),
   letters: id => run<Letter[]>(c => c.from('letters').select('id,body,sent_at,from_guest,to_team,read_at,reaction').eq('booking', id).order('created_at', { ascending: false })),
   assistants: () => run<Connected[]>(c => c.from('assistants').select('client,name,changes,created_at,used_at').order('created_at')),
   assistantChanges: home => run<Made[]>(c => c.from('assistant_asks').select('code,name,says,done_at').eq('home', home).order('done_at', { ascending: false }).limit(10)),

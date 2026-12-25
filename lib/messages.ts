@@ -25,7 +25,7 @@ export function confirmation(b: Stay, home: string, arrival = '', page = '', pay
 
 /** Sent as soon as a guest asks. It repeats nothing they typed, so the form cannot be used to send someone else a message. */
 export const received = (b: Stay, home: string, page = '', asked = false) =>
-  we(`Hello,\n\nWe have your request for ${home}: ${long(b.checkin)} to ${long(b.checkout)}, ${people(b.guests)}${asked ? '' : `, ${usd(Number(b.total ?? 0))}`}${b.no_refund && !asked ? ', non-refundable once you have paid' : ''}.\n\nThe owners will reply by email${asked ? ' with your price and the cancellation terms. If your dates are free, they are held for you.' : '. If it is a yes, the dates are held for you.'} Nothing has been charged.${page ? `\n\nCheck your request, or write to the owners, at any time:\n${page}` : ' Any questions? Reply to this email.'}\n\nIf this was not you, please ignore this email.`);
+  we(`Hello,\n\nWe have your request for ${home}: ${long(b.checkin)} to ${long(b.checkout)}, ${people(b.guests)}${asked ? '' : `, ${usd(Number(b.total ?? 0))}`}${b.no_refund && !asked ? ', non-refundable once you have paid' : ''}.\n\nThe owners will reply by email${asked ? ' with your price and the cancellation terms. If your dates are free, they are held for you.' : '. If it is a yes, the dates are held for you.'} Nothing has been charged.${page ? `\n\n${b.advisor?.name && !b.hidden ? 'Any questions? Reply to this email. See the request at any time' : 'Check your request, or write to the owners, at any time'}:\n${page}` : ' Any questions? Reply to this email.'}\n\nIf this was not you, please ignore this email.`);
 
 /** Sent when an owner marks a direct payment as arrived. */
 export const arrived = (b: Pick<Booking, 'name'>, amount: number, page: string) => `Hi ${b.name.split(' ')[0]},\n\nThank you. Your payment of ${usd(amount)} has arrived, and your stay is paid in full.\n\nYour private page has everything for your stay. How to get in shows there from a week before you arrive:\n${page}`;
@@ -48,7 +48,7 @@ export const AUTO: Record<AutoMail['kind'], string> = {
 };
 /** One of those emails, exactly as the guest gets it. `left`: what is still to do before they can get in. */
 export const auto = (kind: AutoMail['kind'], b: Stay, home: string, body: string, page: string, arrival = '', left = '') =>
-  `Hi ${(b.advisor?.name || b.name || '').split(' ')[0]},\n\n${kind === 'arrival' ? `${b.advisor?.name ? 'Your client’s stay' : 'Your stay'} at ${home} starts on ${long(b.checkin)}.` : `${b.advisor?.name ? 'Your client leaves' : 'You leave'} ${home} on ${long(b.checkout)}.`}${arrival ? ` ${arrival}` : ''}\n\n${body.trim()}${left ? `\n\n${left}` : ''}\n\n${page}`;
+  `Hi ${(b.advisor?.name || b.name || '').split(' ')[0]},\n\n${kind === 'arrival' ? `${b.advisor?.name ? 'Your client’s stay' : 'Your stay'} at ${home} starts on ${long(b.checkin)}.` : `${b.advisor?.name ? 'Your client leaves' : 'You leave'} ${home} on ${long(b.checkout)}.`}${arrival ? ` ${arrival}` : ''}\n\n${body.trim()}${b.advisor?.name && !b.hidden ? '\n\nTo reach us, reply to this email.' : ''}${left ? `\n\n${left}` : ''}\n\n${page}`;
 export const autoSubject = (kind: AutoMail['kind'], home: string) => kind === 'arrival' ? `Getting ready for your stay at ${home}` : `Before you leave ${home}`;
 
 /** A thank-you after a stay booked direct, for the owner to send in their own words. */
