@@ -4,7 +4,7 @@ import { shrink } from '../image.ts';
 import { add, overlaps, quote, today, yearOf } from '../pricing.ts';
 import { fmt } from '../format.ts';
 import { ourFee } from '../money.ts';
-import { NO_REFUND, SAMPLE, homeOf, ownTerms } from '../site.ts';
+import { NO_REFUND, SAMPLE, hasTerms, homeOf } from '../site.ts';
 import type { Link, AutoMail, StayTerms, Application, Check, Cost, Official, Gift, Review, Guide, Helper, Letter, Invite, Booking, Channel, Credit, Done, HomeRow, Owner, Payout, SiteData, Status, Task } from '../types.ts';
 import type { RateRule } from '../advice.ts';
 import { agreed } from '../agreement.ts';
@@ -138,7 +138,7 @@ export const demoStore: Store = {
     if (d.bookings.some(b => b.home === h.id && taken(b.status) && !over(b) && !(b.held && b.invite === invited.get()) && r.checkin < b.checkout && r.checkout > b.checkin)) throw new Error('Those dates were just taken. Please choose others.');
     const { sent: link, noRefund = false, ...r2 } = r, via = d.invites.find(i => i.key === invited.get() && i.home === h.id), sent = !!link || (!!via && (!via.from_stay || !!d.bookings.find(b => b.id === via.from_stay)?.sent)) || d.bookings.some(b => b.home === h.id && b.sent && !b.channel && b.status === 'confirmed' && b.checkout <= today() && !!b.email && b.email.toLowerCase() === r.email.toLowerCase());
     const by = r.advisor && h.data.advisorPct ? { advisor: r.advisor, advisor_fee: Math.round((q.room) * h.data.advisorPct) / 100 } : { advisor: {} };
-    d.bookings.push({ id: uid(), status: 'request', notes: '', paid: 0, card_paid: 0, channel: null, fee_pct: 0, sent, our_pct: sent ? 0 : h.direct_pct, total: q.total, created_at: new Date().toISOString(), guest_key: uid(), trip: {}, ...fixed(h, { channel: null, status: 'request' }), ...r2, ...by, no_refund: noRefund, invite: invited.get() });
+    d.bookings.push({ id: uid(), status: 'request', notes: '', paid: 0, card_paid: 0, channel: null, fee_pct: 0, sent, our_pct: sent ? 0 : h.direct_pct, total: q.total, created_at: new Date().toISOString(), guest_key: uid(), trip: {}, ...fixed(h, { channel: null, status: 'request' }), ...r2, ...by, no_refund: noRefund || !!h.data.noRefundOnly, invite: invited.get() });
     own(d.bookings.at(-1)!, h);
     const i = d.invites.find(i => i.key === invited.get()); if (i) i.used_at = new Date().toISOString();
     save(); return { total: q.total, key: d.bookings.at(-1)!.guest_key };
@@ -153,7 +153,7 @@ export const demoStore: Store = {
     const agreement = x.signed ? { text: x.signed.words, name: x.signed.name, at: x.signed.at } : unsigned ? { text: agreed(h.data), name: '', at: null } : null;
     const deposit = b.deposit ? { amount: b.deposit, card: b.sent ? 'owner' as const : x.deposit?.dropped_at ? 'gone' as const : x.deposit ? 'saved' as const : cards ? 'needed' as const : 'owner' as const, asked: x.deposit?.asked ?? null, why: x.deposit?.why ?? '', taken: x.deposit?.taken ?? null, answer: x.deposit?.answer ?? '' } : null;
     const again = share && now >= b.checkout && !overlaps(a, z, open(h).blocks) && quote(h.data, a, z, b.guests ?? 1, now).error === undefined ? { in: a, out: z } : null;
-    return structuredClone({ agreement, deposit, status: b.status, checkin: b.checkin, checkout: b.checkout, guests: b.guests, today: now, share, taxed: h.data.taxRate > 0, withdrawn: !!b.withdrawn, again: b.gift?.from ? null : again, gift: b.gift?.from ? b.gift as Gift : null, theirs: !!b.sent && direct, pay: !unsigned && sure && paysOwner(b, h.data.payOnline) && !b.gift?.from && b.total > b.paid ? d.guides[h.id]?.pay ?? '' : '', payable: !unsigned && sure && direct && !b.sent && !b.card_paid && b.total > b.paid && b.checkout >= now && !!h.data.payOnline, name: sure && direct && !b.advisor?.name ? b.name.split(' ')[0] : '', direct, total: direct && !b.gift?.from ? b.total : null, paid: direct ? b.paid : null,
+    return structuredClone({ agreement, deposit, status: b.status, checkin: b.checkin, checkout: b.checkout, guests: b.guests, today: now, share, withdrawn: !!b.withdrawn, again: b.gift?.from ? null : again, gift: b.gift?.from ? b.gift as Gift : null, theirs: !!b.sent && direct, pay: !unsigned && sure && paysOwner(b, h.data.payOnline) && !b.gift?.from && b.total > b.paid ? d.guides[h.id]?.pay ?? '' : '', payable: !unsigned && sure && direct && !b.sent && !b.card_paid && b.total > b.paid && b.checkout >= now && !!h.data.payOnline, name: sure && direct && !b.advisor?.name ? b.name.split(' ')[0] : '', direct, total: direct && !b.gift?.from ? b.total : null, paid: direct ? b.paid : null,
       trip: sure ? b.trip : {}, slug: h.status === 'live' ? h.slug : null, home: h.data.home ?? {}, email: hidden ? '' : h.data.contactEmail, write: hidden && !['hold', 'expired'].includes(b.status) && b.checkout >= now, found: direct && !b.sent && b.our_pct > 0 && !!h.data.payOnline, said: d.letters.filter(l => l.booking === b.id && l.from_guest).map(l => ({ body: l.body, at: l.sent_at, team: !!l.to_team })), cancellation: b.no_refund ? NO_REFUND : h.data.cancellation, no_refund: !!b.no_refund, pay_by: sure && b.total > b.paid ? b.pay_by ?? null : null, opens: add(b.checkin, -7), locked, guide: sure && now >= add(b.checkin, -7) && now <= b.checkout && d.guides[h.id] ? { ...d.guides[h.id], ...(locked && { entry: '' }) } : null });
   },
   async sign(key, name, words) {
@@ -221,7 +221,7 @@ export const demoStore: Store = {
     const d = load();
     if (p.slug && d.homes.some(h => h.id !== id && h.slug === p.slug)) throw new Error('Another home already uses that web address.');
     const h = d.homes.find(h => h.id === id)!, n = structuredClone(p);
-    if (n.data && !n.data.sample && !ownTerms(n.data.cancellation)) { if (h.data.sample) throw new Error('Write your own cancellation terms first. Guests cannot book on empty or sample terms.'); n.data.sample = true; } // as the database does
+    if (n.data && !n.data.sample && !hasTerms(n.data)) { if (h.data.sample) throw new Error('Write your own cancellation terms first. Guests cannot book on empty or sample terms.'); n.data.sample = true; } // as the database does
     Object.assign(h, n); save();
   },
   async addHome(name, slug) {

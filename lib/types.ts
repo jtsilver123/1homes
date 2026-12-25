@@ -30,6 +30,8 @@ export interface Settings {
   advisorPct?: number;
   /** The non-refundable rate: a whole % off the nights for a guest who gives up their refund. None when blank or 0. */
   noRefund?: number;
+  /** Every stay is non-refundable, at the usual price. */
+  noRefundOnly?: boolean;
   /** The fewest days between asking and arriving, and how many days a guest has to pay after a yes. None when blank or 0. */
   notice?: number; payDays?: number;
   /** What a guest signs before they pay and arrive. */
@@ -88,7 +90,7 @@ export interface GuestStay {
   trip: Partial<Trip>; slug: string | null; home: Partial<Home>; email: string; /** The terms they booked on. */ cancellation: string; no_refund: boolean; /** Null when there is no date, or nothing left to pay. */ pay_by: string | null; opens: string; guide: Omit<Guide, 'pay'> | null;
   /** The owner's own guest, who pays the owner and not us. `pay` is how, in the owner's words, until the stay is paid. */ theirs: boolean; pay: string;
   /** They can pay by card here, pass the home on, and come back the same week next year. */
-  /** Taxes are in the price. */ taxed: boolean; /** They took their own request back. */ withdrawn: boolean;
+  /** They took their own request back. */ withdrawn: boolean;
   /** Booked here and not paid in full, so how to get in is held back. */ locked: boolean;
   /** To sign when `name` is empty, else as they signed it. */ agreement: { text: string; name: string; at: string | null } | null;
   /** `owner`: the owners arrange it with them. `needed`: they still have to add a card. */ deposit: { amount: number; card: 'owner' | 'needed' | 'saved' | 'gone'; asked: number | null; why: string; taken: number | null; answer: string } | null;

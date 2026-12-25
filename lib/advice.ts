@@ -64,7 +64,7 @@ function sure(all: Official[], least: number, most: number, closest: string | un
 export interface Beside extends ReturnType<typeof sure> {
   /** Every price behind it, and the lowest and highest of them. */ ids: string[]; dates: number; least: number; most: number;
   id: string; /** Which of the building's homes, by its code. */ room: string | null; name: string; /** Which season it is, or null for the standard rate. */ season: string | null; auto: boolean;
-  /** Their price a night for a guest who can still cancel, their service charge, and the two together. */ price: number; service: number; theirs: number; /** Their non-refundable price with the charge, when it is lower. */ prepaid: number | null; /** What their guest pays a night, tax included. */ full: number | null;
+  /** Their price a night on the same terms as the owner's, their service charge, and the two together. */ price: number; service: number; theirs: number; /** Their non-refundable price with the charge, when it is lower. */ prepaid: number | null; /** What their guest pays a night, tax included. */ full: number | null;
   /** The owner's rate, their cleaning fee spread over the same nights, and the two together. */ rate: number; cleaning: number; yours: number;
   /** Dollars a night the owner's guest saves. Below 0: the building is cheaper. */ saves: number;
   seen: string; /** Seen over a month ago. */ old: boolean; from: string; to: string; /** The rate that is `under` % below theirs. */ target: number;
@@ -74,12 +74,13 @@ export const UNDER = 5;
 /** What a guest pays for the same nights with the building and with the owner, both before tax and with every fee, one line for each of the owner's rates, newest first. */
 export function beside(S: Settings, rows: Official[], now: string, under = UNDER): Beside[] {
   const out = new Map<string, Beside>(), at = (o: Official) => season(S, o.checkin)?.name ?? 'Standard', closest = officialRooms(S.home ?? {})?.rooms[0];
-  const cost = (o: Official) => Number(o.flex ?? o.nightly) + Number((o.flex ? o.flex_service : o.service) ?? 0), sorted = rows.toSorted((a, b) => b.seen_on.localeCompare(a.seen_on));
+  // Like with like: a price a guest can cancel, or their prepaid one when every stay here is non-refundable.
+  const flex = (o: Official) => S.noRefundOnly ? undefined : o.flex, cost = (o: Official) => Number(flex(o) ?? o.nightly) + Number((flex(o) ? o.flex_service : o.service) ?? 0), sorted = rows.toSorted((a, b) => b.seen_on.localeCompare(a.seen_on));
   for (const first of sorted) {
     const name = at(first); if (out.has(name) || nights(first.seen_on, now) > 180) continue;
     // Everything read in the same look, for this season. The middle price stands for them all, so one odd date does not move it.
     const all = [...new Map(sorted.filter(o => at(o) === name && o.seen_on === first.seen_on && !!o.auto === !!first.auto).toReversed().map(o => [o.checkin + o.checkout, o])).values()].sort((a, b) => cost(a) - cost(b)), o = all[Math.floor((all.length - 1) / 2)];
-    const s = season(S, o.checkin), low = Number(o.nightly) + Number(o.service ?? 0), price = Number(o.flex ?? o.nightly), theirs = cost(o), service = theirs - price;
+    const s = season(S, o.checkin), low = Number(o.nightly) + Number(o.service ?? 0), price = Number(flex(o) ?? o.nightly), theirs = cost(o), service = theirs - price;
     const rate = s?.rate ?? S.baseRate, cleaning = (S.cleaningFee || 0) / nights(o.checkin, o.checkout), yours = rate + cleaning, least = cost(all[0]), most = cost(all.at(-1)!);
     out.set(name, { id: o.id, ids: all.map(x => x.id), room: o.room ?? null, name, season: s?.name ?? null, auto: !!o.auto, price, service, theirs, least, most, dates: all.length, ...sure(all, least, most, closest, now), prepaid: low < theirs - 1 ? low : null, full: o.full_price && low >= theirs - 1 ? Number(o.full_price) : null, rate, cleaning, yours, saves: Math.round(theirs - yours), seen: o.seen_on, old: nights(o.seen_on, now) > 30, from: o.checkin, to: o.checkout,
       target: Math.max(1, Math.floor((theirs * (1 - under / 100) - cleaning) / 5 + 1e-9) * 5) });

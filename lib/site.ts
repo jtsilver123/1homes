@@ -57,6 +57,11 @@ const words = (s?: string | null) => (s ?? '').toLowerCase().replace(/[^\p{L}\p{
 export const ownTerms = (s?: string | null) => !!words(s) && !SAMPLE_TERMS.some(x => words(x) === words(s));
 /** What a guest agrees to at the non-refundable rate. The same words as no_refund_terms() in 0036_easier_rates.sql. */
 export const NO_REFUND = 'This is the non-refundable rate. If you cancel, nothing is paid back. If the owners have to cancel, you get everything back.';
+type Terms = Pick<Settings, 'cancellation' | 'noRefundOnly'>;
+/** The terms a guest books on, unless they choose the non-refundable rate. */
+export const termsOf = (S: Terms) => S.noRefundOnly ? NO_REFUND : S.cancellation;
+/** Can booking open on these? The database asks the same in open_booking() (0040_no_refunds.sql). */
+export const hasTerms = (S: Terms) => !!S.noRefundOnly || ownTerms(S.cancellation);
 /** Goes beside every price until the owner says the prices are real. */
 export const sampleNote = (S: Pick<Settings, 'sample'>) => S.sample ? ' Sample rates.' : '';
 

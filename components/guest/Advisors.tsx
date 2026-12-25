@@ -17,7 +17,7 @@ export function Advisors({ sites: given }: { sites?: SiteData[] | null }) {
   const rows: [string, string][] = [
     ['Direct with the owners', 'The people who own the home answer you themselves.'],
     ['We write only to you', 'We do not contact your client. You get a private page for their stay, and you send it to them.'],
-    ['Commission', one ? `${pays[0]}% of the price of the nights. Cleaning and taxes do not count. ${we('The owners')} pay it after your client has stayed.` : only ? we('Ask the owners before you send dates. It is paid after your client has stayed.') : 'Each home sets its own, and you see it before you send dates. The owners pay it after your client has stayed.'],
+    ['Commission', one ? `${pays[0]}% of the price of the nights. ${we('The owners')} pay it after your client has stayed.` : only ? we('Ask the owners before you send dates. It is paid after your client has stayed.') : 'Each home sets its own, and you see it before you send dates. The owners pay it after your client has stayed.'],
   ];
   return <>
     <Demo /><Header links={[['/', only ? 'The home' : 'Homes'], ['/cabo', 'Cabo']]} />

@@ -1,6 +1,6 @@
 'use client';
 import Link from 'next/link';
-import { NO_REFUND, sampleNote } from '@/lib/site';
+import { NO_REFUND, sampleNote, termsOf } from '@/lib/site';
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { agreed } from '@/lib/agreement';
 import { dated, errorText, fmt, people, usd } from '@/lib/format';
@@ -25,7 +25,7 @@ const Line = ({ l, v, c = '' }: { l: string; v: string; c?: string }) => <div cl
 function Year({ S, go }: { S: Settings; go(day: string): void }) {
   const now = today(), y = +now.slice(0, 4), last = add(now, S.maxAdvanceDays), on = (y: number, md: string) => `${y}-${md}`;
   const rows = S.seasons.map(s => { const cross = s.from > s.to, live = season(S, now)?.name === s.name, from = live ? now : on(now.slice(5) > s.from ? y + 1 : y, s.from); return { ...s, day: from, dates: `${fmt(on(y, s.from))} to ${fmt(on(cross ? y + 1 : y, s.to))}` }; }).filter(s => s.day <= last).sort((a, b) => a.day < b.day ? -1 : 1);
-  return <div className="g-year"><h3>Prices through the year</h3><p className="small">A night, before tax.<Tip about="tax">{we('Taxes are not in this price. Write to the owners about them before you pay.')}</Tip> Tap one to see its dates.</p><ul>{rows.map(s => <li key={s.name}><button type="button" onClick={() => go(s.day)}><span><b>{s.name}</b><small>{s.dates}</small></span><span><b>{usd(s.rate)}</b><small>{Math.max(S.minNights, s.minNights)} nights or more</small></span></button></li>)}
+  return <div className="g-year"><h3>Prices through the year</h3><p className="small">For one night. Tap one to see its dates.</p><ul>{rows.map(s => <li key={s.name}><button type="button" onClick={() => go(s.day)}><span><b>{s.name}</b><small>{s.dates}</small></span><span><b>{usd(s.rate)}</b><small>{Math.max(S.minNights, s.minNights)} nights or more</small></span></button></li>)}
     <li><div><span><b>All other dates</b></span><span><b>{usd(S.baseRate)}</b><small>{S.minNights} nights or more</small></span></div></li></ul></div>;
 }
 
@@ -95,7 +95,7 @@ export function Booking() {
     try {
       const r = await store.request({ home, checkin: a, checkout: b, guests, ...who, ...(ownLink.from(slug) && { sent: true }), ...(advisor && { advisor }), ...(firm && final && { noRefund: true }) }, token);
       if (r.url) { location.href = r.url; return; }
-      setDone(<><h3>{OPEN ? 'We sent your request to the owners' : 'Thank you. We have your request.'}</h3><p>{name}, {dated(a)} to {dated(b)}, {people(guests)}, {usd(r.total ?? 0)}{S.taxRate ? '' : ', taxes not included'}. {store.demo ? <>In this preview it goes to the <Link href="/admin">owner side</Link> in this browser.</> : `${we('The owners will reply')} to ${who.email}.`}</p><p>Nothing has been charged. {we('If the owners say yes, your dates are held for you.')}</p>{r.key && <><Link className="btn" href={`/stay/${r.key}`}>{advisor ? 'Open their stay page' : 'Open your stay page'}</Link><p className="small">{advisor ? 'Pass this page on to your client when you are ready. It shows the price, and not your commission.' : 'Everything for your stay will be there.'} Keep the link private, since anyone who has it can open the page.</p></>}</>);
+      setDone(<><h3>{OPEN ? 'We sent your request to the owners' : 'Thank you. We have your request.'}</h3><p>{name}, {dated(a)} to {dated(b)}, {people(guests)}, {usd(r.total ?? 0)}. {store.demo ? <>In this preview it goes to the <Link href="/admin">owner side</Link> in this browser.</> : `${we('The owners will reply')} to ${who.email}.`}</p><p>Nothing has been charged. {we('If the owners say yes, your dates are held for you.')}</p>{r.key && <><Link className="btn" href={`/stay/${r.key}`}>{advisor ? 'Open their stay page' : 'Open your stay page'}</Link><p className="small">{advisor ? 'Pass this page on to your client when you are ready. It shows the price, and not your commission.' : 'Everything for your stay will be there.'} Keep the link private, since anyone who has it can open the page.</p></>}</>);
       setA(''); setB(''); setWho(EMPTY);
     } catch (x) { setError(errorText(x)); setToken(''); setAttempt(n => n + 1); await refresh(); }
     setBusy(false);
@@ -108,7 +108,7 @@ export function Booking() {
     : hint.text ? hint.text : !a ? `Choose the day you arrive. ${S.notice && from0 === first && first.slice(0, 7) === month.slice(0, 7) ? `The first day you can arrive is ${fmt(first)}. ` : ''}${mins[1] > 1 ? mins[0] === mins[1] ? `Stays this month are ${mins[0]} nights or more.` : `Stays are ${mins[0]} nights or more, and ${mins[1]} on some dates.` : ''}${days.some(d => blocks.some(x => d >= x.start && d < x.end)) ? ' Crossed-out nights are taken.' : ''}` : q && !good ? `${q.error} ${from ? `Leave on ${fmt(from)} or later.` : 'Choose another day to arrive.'}` : !b ? end ? `${fmt(a)} to ${fmt(end)}, ${count(nights(a, end))}` : stop && room < least(a) ? `Only ${count(room)} ${room === 1 ? 'is' : 'are'} free from ${fmt(a)}, and stays then are ${least(a)} nights or more. Please choose another day to arrive.` : `Arriving ${dated(a)}. Now choose the day you leave${least(a) > 1 ? `, at least ${least(a)} nights later` : ''}.`
     : `${dated(a, { weekday: 'short', month: 'short', day: 'numeric' })} to ${dated(b, { weekday: 'short', month: 'short', day: 'numeric' })}, ${count(nights(a, b))}${good ? `, ${usd(good.total)}` : ''}`;
 
-  const words = agreed(S), terms = (S.cancellation || words || !!S.deposit) && <>{S.cancellation && <div className="terms"><b>If your plans change</b><p>{firm && final ? NO_REFUND : S.cancellation}</p></div>}{!!S.deposit && <div className="terms"><b>Damage deposit, up to {usd(S.deposit)}</b><p>Not part of the price. {own || !S.payOnline ? we('The owners arrange it with you.') : 'We keep your card for it. Nothing is charged unless something is damaged.'}</p></div>}{words && <details className="terms g-terms"><summary>Rental agreement</summary><p>{S.instantBook && !own ? 'You sign this after you pay, so please read it first.' : we('You sign this once the owners say yes. You can read it now.')}</p><p className="g-words">{words}</p></details>}</>;
+  const words = agreed(S), terms = (termsOf(S) || words || !!S.deposit) && <>{termsOf(S) && <div className="terms"><b>If your plans change</b><p>{firm && final || S.noRefundOnly ? we(NO_REFUND) : S.cancellation}</p></div>}{!!S.deposit && <div className="terms"><b>Damage deposit, up to {usd(S.deposit)}</b><p>Not part of the price. {own || !S.payOnline ? we('The owners arrange it with you.') : 'We keep your card for it. Nothing is charged unless something is damaged.'}</p></div>}{words && <details className="terms g-terms"><summary>Rental agreement</summary><p>{S.instantBook && !own ? 'You sign this after you pay, so please read it first.' : we('You sign this once the owners say yes. You can read it now.')}</p><p className="g-words">{words}</p></details>}</>;
   // aria-disabled, so keyboard focus stays on a button that has just reached its limit.
   const step = (off: boolean, go: () => void) => ({ 'aria-disabled': off, onClick: () => { if (!off) go(); } });
   return <section className="band" id="book"><div className="in"><h2 className="g-vh">Book your stay</h2>{kept && kept.in >= today() && (kept.until || kept.rate) && <p className="g-kept">{gone ? `${dated(kept.in)} to ${dated(kept.out)} has now been taken. Ask ${kept.from} about other dates.` : kept.until ? `${dated(kept.in)} to ${dated(kept.out)} is held for you until ${fmt(kept.until)}${kept.rate ? `, at ${usd(kept.rate)} a night` : ''}.` : `From ${kept.from}: ${dated(kept.in)} to ${dated(kept.out)} at ${usd(kept.rate!)} a night.`} {!theirs && !gone && <button type="button" className="g-link" onClick={() => { setA(kept.in); setB(kept.out); setMonth(kept.in.slice(0, 7) + '-01'); }}>Use these dates</button>}</p>}<div className="bk">
@@ -132,14 +132,14 @@ export function Booking() {
       {done ? <Done>{done}</Done> : <>
         <div className="g"><span>Guests, up to {S.maxGuests}</span><div><button className="ghost" aria-label="Fewer guests" {...step(guests < 2, () => setGuests(guests - 1))}>−</button><b key={guests}>{guests}</b><button className="ghost" aria-label="More guests" {...step(guests >= S.maxGuests, () => setGuests(guests + 1))}>+</button></div></div>
         <div aria-live="polite">
-          {!ready ? null : !q ? <p className="small">From {usd(fromRate(S))} a night before tax{S.cleaningFee > 0 ? ', plus cleaning' : ', cleaning included'}.{sampleNote(S)} Choose your dates to see the total.</p>
+          {!ready ? null : !q ? <p className="small">From {usd(fromRate(S))} a night{S.cleaningFee > 0 && ', plus cleaning'}.{sampleNote(S)} Choose your dates to see the total.</p>
             : !good ? <p className="err">{q.error}</p> : <>
               {flex && final && <fieldset className="g-two"><legend>Choose your rate</legend>{([[false, 'Refundable', flex.total, S.cancellation], [true, 'Non-refundable', final.total, 'Nothing is paid back if you cancel.']] as const).map(([on, name, total, say]) => <label key={name}><input type="radio" name="refund" checked={firm === on} onChange={() => setFirm(on)} /><span><b>{name}</b><b>{usd(total)}</b><span className="small">{say}</span></span></label>)}</fieldset>}
               {good.groups.map(g => <Line key={g.name + g.rate} l={`${g.nights} ${g.nights > 1 ? 'nights' : 'night'} at ${usd(g.rate)}`} v={usd(g.rate * g.nights)} />)}
               {good.off > 0 && <Line l={`Non-refundable, ${S.noRefund}% less`} v={`−${usd(good.off)}`} />}
-              <Line l="Cleaning" v={good.cleaning ? usd(good.cleaning) : 'Included'} />{S.taxRate > 0 && <Line l="Taxes" v={usd(good.tax)} />}<Line l={S.taxRate > 0 ? 'Total' : 'Total before tax'} v={usd(good.total)} c="tot" key={good.total} />
+              {good.cleaning > 0 && <Line l="Cleaning" v={usd(good.cleaning)} />}{S.taxRate > 0 && <Line l="Taxes" v={usd(good.tax)} />}<Line l="Total" v={usd(good.total)} c="tot" key={good.total} />
               {theirs && kept!.rate && <p className="small">Your rate, set by {kept!.from}. Other dates are at the usual rate.</p>}
-              <p className="small">Prices are in US dollars.{!S.taxRate && <> Taxes are not included. {S.contactEmail ? <a href={`mailto:${S.contactEmail}?subject=${encodeURIComponent(`Tax for ${fmt(a)} to ${fmt(b)}`)}`}>{we('Ask the owners')}</a> : we('Ask the owners')} about them.</>}</p>{S.sample && <p className="small">{sampleNote(S).trim()}</p>}
+              <p className="small">Prices are in US dollars.</p>{S.sample && <p className="small">{sampleNote(S).trim()}</p>}
             </>}
         </div>
         {good && !soon ? <button className="btn g-tell" onClick={() => named.current?.focus()}>Next: your details</button> : <>{!soon && ready && <button className="btn g-choose" onClick={choose}>{a ? 'Choose the day you leave' : 'Choose your dates'}</button>}{terms}</>}
@@ -151,7 +151,7 @@ export function Booking() {
           <label>{advisor ? 'Your phone (optional)' : 'Phone (optional)'}<input type="tel" autoComplete="tel" maxLength={40} {...field('phone')} /></label>
           {!store.demo && <Turnstile key={attempt} onToken={passed} onFail={checkFailed} onSlow={slowly} />}
           {terms}
-          <p className="g-check">{dated(a)} to {dated(b)}, {people(guests)}, <b>{usd(good.total)}</b>{!S.taxRate && ', taxes not included'}</p>
+          <p className="g-check">{dated(a)} to {dated(b)}, {people(guests)}, <b>{usd(good.total)}</b>{(firm && final || S.noRefundOnly) && ', non-refundable'}</p>
           <button disabled={!ready || busy || (!store.demo && !token)}>{busy ? 'Sending…' : S.instantBook && !own ? 'Go to payment' : 'Request these dates'}</button>
           {!store.demo && !token && !busy && !error && <p className="small" role="status">{slow || 'Checking that you are a person…'}</p>}
           {S.contactEmail && <p className="small">A question first? <a href={`mailto:${S.contactEmail}?subject=${encodeURIComponent(`${name}, ${fmt(a)} to ${fmt(b)}`)}`}>{we('Write to the owners')}</a></p>}

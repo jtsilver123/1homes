@@ -71,7 +71,7 @@ export function HomePage({ site, sites, page }: { site: SiteData; sites: SiteDat
       {page ? pages[page]() : <>
         <section className={`hero ${cover?.src ? '' : 'plain'}`}>
           <div className="art"><Photo shot={cover} alt={`${h.name}: ${cover?.name}`} eager /></div>
-          <div className="t"><div><p className="where">{h.area}</p><h1>{h.name}</h1></div><div>{h.tagline && <p>{h.tagline}</p>}<Link className="btn" href={to('book')}>Book your stay</Link><p className="direct">From {usd(fromRate(S))} a night before tax{S.cleaningFee > 0 ? ', plus cleaning' : ', cleaning included'}.{sampleNote(S)} Book direct with the owners.</p></div></div>
+          <div className="t"><div><p className="where">{h.area}</p><h1>{h.name}</h1></div><div>{h.tagline && <p>{h.tagline}</p>}<Link className="btn" href={to('book')}>Book your stay</Link><p className="direct">From {usd(fromRate(S))} a night{S.cleaningFee > 0 && ', plus cleaning'}.{sampleNote(S)} Book direct with the owners.</p></div></div>
         </section>
         <section className="band intro"><div className="in">
           {h.headline && <h2>{h.headline}</h2>}{h.intro && <p>{h.intro}</p>}

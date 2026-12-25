@@ -1,13 +1,13 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Tip } from '@/components/Tip';
 import { usd } from '@/lib/format';
-import { ownTerms } from '@/lib/site';
+import { hasTerms, ownTerms } from '@/lib/site';
 import { Terms } from './Terms';
 import { More, saveData, type ViewProps } from './shared';
 
 /** Who may book, and on what terms. Set once. The form starts again whenever saved rules change. */
 export function Rules(p: ViewProps) {
-  const { cancellation, taxRate, maxGuests, maxAdvanceDays, contactEmail, advisorPct, sample, instantBook, payOnline, notice, payDays } = p.settings, key = JSON.stringify([cancellation, taxRate, maxGuests, maxAdvanceDays, contactEmail, advisorPct, sample, instantBook, payOnline, notice, payDays]);
+  const { cancellation, taxRate, maxGuests, maxAdvanceDays, contactEmail, advisorPct, sample, instantBook, payOnline, notice, payDays, noRefundOnly } = p.settings, key = JSON.stringify([cancellation, taxRate, maxGuests, maxAdvanceDays, contactEmail, advisorPct, sample, instantBook, payOnline, notice, payDays, noRefundOnly]);
   return <><Form key={key} {...p} /><Terms home={p.home} act={p.act} /></>;
 }
 
@@ -17,9 +17,9 @@ function Form({ me, home, settings: S, act, go, mine }: ViewProps) {
   const save = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     const d = new FormData(e.currentTarget), text = (k: string) => String(d.get(k)), num = (k: string) => +text(k), real = d.has('real'), stop = (k: string, why: string) => { setNeed(why); setAsk(''); (form.current!.elements.namedItem(k) as HTMLElement).focus(); };
-    if (real && !ownTerms(text('cancellation'))) return stop('cancellation', 'Write your own cancellation terms first. Guests cannot book on empty or sample terms.');
+    if (real && !hasTerms({ ...S, cancellation: text('cancellation') })) return stop('cancellation', 'Write your own cancellation terms first. Guests cannot book on empty or sample terms.');
     if (real && !text('contactEmail').trim()) return stop('contactEmail', 'Add a contact email first. Without one, guests get no email from us and cannot reply.');
-    if (S.sample && real && !sure.current) { setAsk(`Guests will see ${usd(S.baseRate)} a night most of the year, ${S.cleaningFee ? `plus ${usd(S.cleaningFee)} for cleaning` : 'cleaning included'}. Is that right?`); return; }
+    if (S.sample && real && !sure.current) { setAsk(`Guests will see ${usd(S.baseRate)} a night most of the year, ${S.cleaningFee ? `plus ${usd(S.cleaningFee)} for cleaning` : 'with no cleaning fee'}. Is that right?`); return; }
     setAsk('');
     act(() => saveData(home.id, now => ({
       ...now, taxRate: +(num('taxRate') / 100).toFixed(6), maxGuests: num('maxGuests'), maxAdvanceDays: num('maxAdvanceDays'), cancellation: text('cancellation'), contactEmail: text('contactEmail').trim(), sample: !real, advisorPct: num('advisorPct'), notice: num('notice'), payDays: num('payDays'),
@@ -36,13 +36,13 @@ function Form({ me, home, settings: S, act, go, mine }: ViewProps) {
     <h2>Booking rules</h2>
     {S.sample && <p className="lead">Three things, then guests can book. Your price is {usd(S.baseRate)} a night most of the year. <button type="button" className="link" onClick={() => go('Rates')}>Change prices</button></p>}
     <div className="card stack">
-      <label>Your cancellation terms<span className="hint">{S.cancellation && !ownTerms(S.cancellation) ? 'These are sample words. Write your own.' : 'Guests see these before they book.'}</span><textarea name="cancellation" rows={3} maxLength={300} defaultValue={S.cancellation} aria-describedby={need ? 'need-rule' : undefined} /></label>
+      {S.noRefundOnly ? <><input type="hidden" name="cancellation" value={S.cancellation} /><p>Every stay is non-refundable. <button type="button" className="link" onClick={() => go('Rates')}>Change this under Prices</button></p></> : <label>Your cancellation terms<span className="hint">{S.cancellation && !ownTerms(S.cancellation) ? 'These are sample words. Write your own.' : 'Guests see these before they book.'}</span><textarea name="cancellation" rows={3} maxLength={300} defaultValue={S.cancellation} aria-describedby={need ? 'need-rule' : undefined} /></label>}
       <label>Contact email shown to guests<span className="hint">Their replies go here.</span><input name="contactEmail" type="email" defaultValue={S.contactEmail || (S.sample && mine ? me.email : '')} /></label>
       <label className="sw tick"><input type="checkbox" name="real" defaultChecked={!S.sample} /><span>My prices are right. Let guests book<span className="hint">It starts when you press Save</span></span></label>
       {need && <p className="err" id="need-rule" role="alert">{need}</p>}
     </div>
     <More title="Tax, guests, notice and days to pay" hint={`${+(S.taxRate * 100).toFixed(2)}% tax, up to ${S.maxGuests} guests${S.notice ? `, ${S.notice} ${S.notice === 1 ? 'day' : 'days'} of notice` : ''}${S.payDays ? `, ${S.payDays} ${S.payDays === 1 ? 'day' : 'days'} to pay` : ''}`}><div className="stack">
-      <div className="f">{num('taxRate', 'Tax, %', +(S.taxRate * 100).toFixed(4), 0.01, 0, undefined, 'Added to what each guest pays. At 0, your page says the price is before tax. Ask a tax adviser what applies to your home.')}{num('maxGuests', 'Most guests', S.maxGuests, 1, 1)}{num('maxAdvanceDays', 'How many days ahead guests can book', S.maxAdvanceDays, 1, 0, undefined, 'How far ahead your calendar is open. 365 means guests can book up to a year from today.')}</div>
+      <div className="f">{num('taxRate', 'Tax, %', +(S.taxRate * 100).toFixed(4), 0.01, 0, undefined, 'Added to what each guest pays. At 0, your page does not mention tax, so the total is all a guest pays. Ask a tax adviser what applies to your home.')}{num('maxGuests', 'Most guests', S.maxGuests, 1, 1)}{num('maxAdvanceDays', 'How many days ahead guests can book', S.maxAdvanceDays, 1, 0, undefined, 'How far ahead your calendar is open. 365 means guests can book up to a year from today.')}</div>
       <div className="f">{num('notice', 'Days of notice before a guest arrives (0 for none)', S.notice ?? 0, 1, 0, 60, 'The shortest time between asking and arriving. With 2, a guest who asks today can arrive in two days at the earliest. Dates you choose for a guest yourself are not held to this.')}{num('payDays', 'Days to pay after you say yes (0 for no date)', S.payDays ?? 0, 1, 0, 60, 'When you say yes, the guest sees a date to pay by, this many days later. If it passes, we remind you and nothing is cancelled.')}</div>
       <p className="small">If a payment is late, we tell you. We never cancel a stay by ourselves.</p>
       {num('advisorPct', 'Travel advisor commission, % of the nights (0 for none)', S.advisorPct ?? 0, 0.5, 0, undefined, 'A travel advisor books for their own client. This is their share of the nights, and you pay them yourself after the stay.')}
