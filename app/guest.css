@@ -218,7 +218,7 @@ figcaption a { text-underline-offset: 3px; text-decoration-color: #9a9184; }
 
 .g-foot { background: var(--ink); color: #e9e3d8; padding: clamp(64px, 8vw, 120px) max(5vw, 20px) 48px; }
 .g-foot .mark { display: flex; align-items: center; gap: .4em; font-size: clamp(27px, 4.6vw, 64px); letter-spacing: .12em; text-transform: uppercase; line-height: 1.15; margin-bottom: 44px; }
-.g-foot .row2, .g-foot nav { display: flex; flex-wrap: wrap; gap: 10px 32px; justify-content: space-between; }
+.g-foot .row2, .g-foot nav { display: flex; flex-wrap: wrap; gap: 18px 32px; justify-content: space-between; }
 .g-foot nav a { padding: 8px 0; margin: -8px 0; text-underline-offset: 4px; }
 .g-foot p { max-width: 40em; }
 .g-foot :focus-visible { outline-color: #e9e3d8; }

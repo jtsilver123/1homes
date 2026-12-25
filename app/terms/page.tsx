@@ -7,4 +7,4 @@ import '../guest.css';
 
 export const dynamic = 'force-dynamic';
 export const generateMetadata = () => meta(`${TERMS.title}, ${BRAND}`, TERMS.about, TERMS.path);
-export default async function Page() { return <Legal sites={await loadSites()} />; }
+export default async function Page() { return <Legal page="terms" sites={await loadSites()} />; }

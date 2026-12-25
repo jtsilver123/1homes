@@ -132,7 +132,7 @@ export function Booking() {
           {terms}
           <p className="g-check">{dated(a)} to {dated(b)}, {people(guests)}, <b>{usd(good.total)}</b>{!S.taxRate && ', taxes not included'}</p>
           <button disabled={!ready || busy || (!store.demo && !token)}>{busy ? 'Sending…' : S.instantBook && !own ? 'Go to payment' : 'Request these dates'}</button>
-          <p className="small">By sending this you accept our <Link href="/terms">terms</Link>.</p>
+          <p className="small">By sending this you accept our <Link href="/terms">terms</Link>. Our <Link href="/privacy">privacy page</Link> says how we use your details.</p>
         </form>}
         <p className="err" role="alert">{error}</p>
         <div className="next"><h3>What happens next</h3><ol>{(own ? [...ASK, DIRECT] : asked && S.payOnline && !S.instantBook ? [...ASK, EITHER] : S.instantBook ? PAY : [...ASK, S.payOnline ? CARD : DIRECT]).map(x => <li key={x}>{x}</li>)}</ol></div>

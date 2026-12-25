@@ -45,7 +45,7 @@ These stay outside the folder because both phases use them: the database (`supab
 
 ## Before other owners join
 
-Rewrite `/terms` (`lib/legal.ts`) and the privacy page with a lawyer. They say that “we” are the owners of the home and that guests pay us directly, which is true only for our own home.
+Rewrite `/terms` and `/privacy` (`lib/legal.ts`) with a lawyer. They say that “we” are the owners of the home and that guests pay us directly, which is true only for our own home.
 
 ## More homes and owners
 
