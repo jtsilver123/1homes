@@ -87,11 +87,11 @@ Do these in order. Guests can ask for dates after step 7. Card payment, AI help 
 6. **Email and first sign-in.** Set up Email below now, or nobody hears about requests. Then sign in at `/admin` and give yourself full access in Supabase's SQL editor:
    `insert into admins select id from auth.users where email = 'you@example.com';`
 
-   Then open Home, Who can sign in, and add your own email first, so you are the home's main owner. Only the main owner can say how guests pay.
-7. **Rates.** Refresh `/admin`, then open Money, then Rates. Enter real rates and a contact email (it shows on the site), open Tax, cancellation and other rules for your tax and your own cancellation terms, switch on “My prices are right. Let guests book”, and press Save rates. Until then prices say “Sample rates.” and the database refuses requests. It also refuses to open booking on empty or sample terms, and closes it if your terms are later erased.
+   Then open Home, then Settings, then People, and add your own email first, so you are the home's main owner. Only the main owner can say how guests pay.
+7. **Prices and booking rules.** Refresh `/admin`, then open Money, then Prices, and enter real prices. Then open Home, then Settings, then Booking rules: write your own cancellation terms, add a contact email (it shows on the site), check your tax, switch on “My prices are right. Let guests book”, and press Save. Until then prices say “Sample rates.” and the database refuses requests. It also refuses to open booking on empty or sample terms, and closes it if your terms are later erased.
 
    The rental agreement is further down the same page. It stays off until you fill in its [brackets] and turn it on.
-8. **How guests pay you (phase 1A).** Leave How guests pay, under Rates, on Straight to you. Open Money, then Payments, and fill in Zelle, Venmo or your bank. Then open Home, then Door code and emails, and write how to get in, the WiFi and whom to call. For each guest:
+8. **How guests pay you (phase 1A).** Leave card payment, under Booking rules, on Straight to you. Open Money, then Payments, and fill in Zelle, Venmo or your bank. Then open Home, then For your guests, and write how to get in, the WiFi and whom to call. For each guest:
    1. They ask for dates. Press Approve on Today, and they get an email.
    2. Their private page asks them to sign the agreement, if you turned it on, then shows how to pay you. They press “I have sent it”.
    3. You look in your bank or app. When the money is there, press It has arrived on Today. They get an email, and how to get in opens near arrival.
@@ -100,7 +100,7 @@ Do these in order. Guests can ask for dates after step 7. Card payment, AI help 
 
 ### Card payment (phase 1B)
 
-In Stripe, add a webhook to `/api/stripe-webhook` for `checkout.session.completed` and copy its signing secret. Fill in `STRIPE_SECRET_KEY` and `STRIPE_WEBHOOK_SECRET`, turn on their two lines in `cloudflare.config.ts`, and deploy. Test with Stripe test keys, then open Rates and change How guests pay to By card, once you say yes, or By card, straight away. Your Zelle and Venmo details then disappear from the pages of guests who find the home here.
+In Stripe, add a webhook to `/api/stripe-webhook` for `checkout.session.completed` and copy its signing secret. Fill in `STRIPE_SECRET_KEY` and `STRIPE_WEBHOOK_SECRET`, turn on their two lines in `cloudflare.config.ts`, and deploy. Test with Stripe test keys, then open Booking rules, then Take cards later, and choose By card, once you say yes, or By card, straight away. Your Zelle and Venmo details then disappear from the pages of guests who find the home here.
 
 Card payments go straight to your own Stripe account, so there is no bank to connect here. Only guests who find the home on the site pay by card. Guests you send pay you directly, in the way you write under Money, Payments, and you mark those stays as paid.
 
@@ -113,15 +113,15 @@ A damage deposit keeps the guest's card with Stripe while they pay; nothing is h
 Guests and owners both get email, sent through Resend.
 
 1. Make a Resend account just for this, add your domain there and copy the DNS records it gives you into Cloudflare. Wait until Resend says the domain is verified.
-2. Create an API key. Fill in `RESEND_API_KEY` and `EMAIL_FROM` (such as `Cabo Private Stays <hello@caboprivatestays.com>`), turn on their lines in `cloudflare.config.ts`, and deploy.
-3. In each home, add a contact email under Rates. Guests' replies go there, and guests are not emailed without it.
+2. Create an API key. Fill in `RESEND_API_KEY` and `EMAIL_FROM` (such as `Cabo Private Stays <hello@caboprivatestays.com>`), and deploy. Their lines in `cloudflare.config.ts` are already on.
+3. In each home, add a contact email under Booking rules. Guests' replies go there, and guests are not emailed without it.
 4. Sign-in links: in Supabase, open Authentication, Email, SMTP Settings and enter host `smtp.resend.com`, port `465`, username `resend`, the API key as the password, and the same sender.
 
 Guests hear when a request arrives and when it is approved or declined. Owners hear about new requests, payments, double bookings and calendars that stop syncing, at the address they sign in with. A failed email never stops a booking. If an email to a guest fails when you answer them, the admin says so. A failed alert to you does not show, so look at Today now and then. Resend's free plan allows 3,000 emails a month and 100 a day.
 
 ### AI help
 
-Fill in `ANTHROPIC_API_KEY`, turn on its line in `cloudflare.config.ts`, and deploy. It answers questions under Ask, drafts guest replies inside a stay, and writes a home's page from a listing the owner pastes. It can suggest answering a request, closing nights or ticking a job; the owner's tap makes the change. Stays, guest names, guest messages and your private notes are sent to Anthropic, which keeps them for 30 days with this model. The email and phone boxes are left out, but anything a guest types into a message is sent as written. AI help and page drafts share 60 uses a day for each home, so costs cannot run away.
+Fill in `ANTHROPIC_API_KEY`, turn on its line in `cloudflare.config.ts`, and deploy. It answers questions under Ask, drafts guest replies inside a stay, and writes a home's page from a listing the owner pastes. It can suggest answering a request, writing to a guest, changing a price, adding a stay, closing nights, marking a payment as arrived or ticking a job; the owner's tap makes the change. It uses a small, cheap model (`AI` in `lib/server/limit.ts`), so a question should cost well under a cent. Stays, guest names, guest messages and your private notes are sent to Anthropic, which may keep them for up to 30 days. The email and phone boxes are left out, but anything a guest types into a message is sent as written. AI help and page drafts share 60 uses a day for each home, so costs cannot run away.
 
 ### Channels
 
@@ -134,7 +134,7 @@ Calendar links are free. A direct connection through Beds24 also sends prices, m
 1. Before paying, ask Beds24 support in writing: may we use one account for homes with different owners, does its Vrbo connection work for homes in Mexico, and can each owner's Vrbo be in the same account?
 2. Open an account in our own name. Add the home as a property with one room, in US dollars.
 3. Under Marketplace, API, make an invite code that can read and write bookings and inventory, and read personal and financial booking details. Trade it for a refresh token within a day: `curl -H "code: <code>" https://api.beds24.com/v2/authentication/setup`. Put the `refreshToken` in `BEDS24_TOKEN`, turn on its line in `cloudflare.config.ts`, and deploy.
-4. In the admin, open Home, then Go live, then Direct connection, and follow its steps. Go live is called Setup once other owners can join.
+4. In the admin, open Home, then Settings, then Who can see your home (called Setup once other owners can join), then Direct connection, and follow its steps.
 5. Check one night of each kind on the real listing: free, taken here, and a season price.
 
 ### Get found

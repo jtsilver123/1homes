@@ -1,9 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { database, id } from '../testing/db.js';
-import { beside } from '../lib/advice.ts';
+import { beside, follow } from '../lib/advice.ts';
 import { add, season } from '../lib/pricing.ts';
-import { officialRooms } from '../lib/properties.ts';
+import { officialPage, officialRooms } from '../lib/properties.ts';
 import { SAMPLE } from '../lib/site.ts';
 import { handler, lowest, toAsk } from '../lib/server/official.ts';
 
@@ -12,16 +12,41 @@ const row = (o, i) => ({ id: String(i), home: 'h', checkout: '2027-06-20', ...o 
 
 test('the building’s rate sits beside the owner’s rate for the same season', () => {
   const l = beside(S, [row({ checkin: '2027-06-10', nightly: 1200, seen_on: '2027-01-02' }, 1), row({ checkin: '2027-02-10', nightly: 4000, seen_on: '2027-01-09' }, 2), row({ checkin: '2027-03-10', nightly: 9000, seen_on: '2027-01-01' }, 3)], now);
-  assert.deepEqual(l.map(x => [x.name, x.theirs, x.yours, x.saves, x.idea]), [['High', 4000, 2000, 2000, 2300], ['Standard', 1200, 1000, 200, 1125]]); // the newest for each, and a rise is never more than 15% at once
+  assert.deepEqual(l.map(x => [x.name, x.season, x.theirs, x.yours, x.saves, x.target]), [['High', 'High', 4000, 2000, 2000, 3800], ['Standard', null, 1200, 1000, 200, 1140]]); // the newest for each, 5% below
 });
-test('an old price says so, and one close to theirs suggests nothing', () => {
+test('an old price says so', () => {
   const at = (nightly, seen_on) => beside(S, [row({ checkin: '2027-06-10', nightly, seen_on }, 1)], now)[0];
-  assert.equal(at(1060, now).idea, null); assert.equal(at(700, now).idea, 650); assert.equal(at(1200, '2026-12-01').old, true); assert.equal(at(1200, '2026-06-01'), undefined);
+  assert.equal(at(1200, now).old, false); assert.equal(at(1200, '2026-12-01').old, true); assert.equal(at(1200, '2026-06-01'), undefined);
 });
-test('their service charge and our cleaning fee both count, and the idea always comes out cheaper', () => {
+test('their service charge and our cleaning fee both count, and the new price is always the chosen % below', () => {
   const T = { ...S, cleaningFee: 350 }, [x] = beside(T, [row({ checkin: '2027-06-10', checkout: '2027-06-14', nightly: 1000, service: 150, full_price: 1350, seen_on: now }, 1)], now);
   assert.deepEqual([x.theirs, x.yours, x.saves, x.full], [1150, 1087.5, 63, 1350]);
-  for (const rate of [500, 900, 1000, 1200, 3000]) for (const nightly of [600, 1000, 1700]) { const [y] = beside({ ...T, baseRate: rate }, [row({ checkin: '2027-06-10', checkout: '2027-06-14', nightly, service: nightly * .15, seen_on: now }, 1)], now); if (y.idea) assert.ok(y.idea + 87.5 < y.theirs, `${rate} ${nightly}`); else assert.ok(y.saves > 0, `${rate} ${nightly}`); }
+  for (const under of [0, 5, 12]) for (const nightly of [600, 1000, 1700]) { const [y] = beside(T, [row({ checkin: '2027-06-10', checkout: '2027-06-14', nightly, service: nightly * .15, seen_on: now }, 1)], now, under), aim = y.theirs * (1 - under / 100); assert.ok(y.target + 87.5 <= aim && y.target + 87.5 > aim - 5, `${under} ${nightly}`); assert.equal(y.target % 5, 0); }
+});
+test('like is compared with like: their price a guest can cancel, with the lower prepaid one told apart', () => {
+  const [x] = beside(S, [row({ checkin: '2027-06-10', nightly: 1000, service: 150, full_price: 1350, flex: 1100, flex_service: 165, seen_on: now }, 1)], now);
+  assert.deepEqual([x.theirs, x.prepaid, x.full, x.target], [1265, 1150, null, 1200]);
+});
+test('prices follow the building only when asked, from this week’s look, by a fifth at most and never below the floor', () => {
+  const rows = [row({ checkin: '2027-06-10', nightly: 1100, seen_on: now, auto: true }, 1), row({ checkin: '2027-02-10', nightly: 9000, seen_on: now, auto: true }, 2)], r = { under: 5, keep: true, floor: 900 };
+  assert.deepEqual(follow(S, rows, now, r).moved, [{ season: 'High', was: 2000, now: 2400 }, { season: null, was: 1000, now: 1045 }]);
+  assert.deepEqual([follow(S, rows, now, r).base, follow(S, rows, now, r).seasons], [1045, { High: 2400 }]);
+  assert.deepEqual(follow(S, rows, now, { ...r, keep: false }).moved, []); assert.deepEqual(follow(S, rows.map(x => ({ ...x, seen_on: '2027-01-01' })), now, r).moved, []); assert.deepEqual(follow(S, rows.map(x => ({ ...x, auto: false })), now, r).moved, []);
+  assert.equal(follow(S, [{ ...rows[0], nightly: 500 }], now, r).base, 900);
+});
+test('the rule belongs to the home’s own people, needs a floor, and only our server may apply it', async () => {
+  const us = id(1), ana = id(2), bo = id(3), { db, as } = await database({ people: { us: [us, 'us@x.com'], ana: [ana, 'ana@x.com'], bo: [bo, 'bo@x.com'] }, team: [us] }), home = (await db.query('select id from homes')).rows[0].id;
+  await as('service_role', null, 'select add_owner($1, $2, true)', [home, 'ana@x.com']);
+  const put = (who, keep, floor) => as('authenticated', who, 'insert into rate_rules (home, under, keep, floor) values ($1, 5, $2, $3) on conflict (home) do update set keep = excluded.keep, floor = excluded.floor', [home, keep, floor]);
+  await assert.rejects(put(bo, false, null), /row-level security/); await assert.rejects(put(ana, true, null), /check constraint/); await assert.rejects(as('anon', null, 'select * from rate_rules'), /permission denied/);
+  await put(ana, false, 900); const go = who => as(who, who === 'service_role' ? null : ana, 'select follow_rates($1, 950, $2) r', [home, JSON.stringify({ Summer: 100, Nowhere: 5 })]);
+  await assert.rejects(go('authenticated'), /permission denied/); assert.equal((await go('service_role'))[0].r, false);
+  await put(ana, true, 900); assert.equal((await go('service_role'))[0].r, true);
+  const d = (await db.query('select data from homes')).rows[0].data; assert.equal(d.baseRate, 950); const s = d.seasons.find(x => x.name === 'Summer'); if (s) assert.equal(s.rate, 900);
+  assert.ok(!JSON.stringify((await as('anon', null, "select get_site('cabo-private-stays') s"))).includes('"floor"')); // guests can read settings, so the floor is not there
+});
+test('an owner can open the building’s own page on the same dates', () => {
+  const u = new URL(officialPage({ property: 'one', bedrooms: 3 }, '2027-06-08', '2027-06-12')); assert.deepEqual([u.searchParams.get('startDate'), u.searchParams.get('endDate')], ['2027-06-08', '2027-06-12']); assert.equal(officialPage({ property: 'hacienda', bedrooms: 3 }, '2027-06-08', '2027-06-12'), undefined);
 });
 test('only a home’s own people see its official rates, never guests', async () => {
   const us = id(1), ana = id(2), bo = id(3), { db, as } = await database({ people: { us: [us, 'us@x.com'], ana: [ana, 'ana@x.com'], bo: [bo, 'bo@x.com'] }, team: [us] }), home = (await db.query('select id from homes')).rows[0].id;
@@ -43,6 +68,8 @@ test('the lowest price for the closest room is used, a night, before tax, in dol
   assert.deepEqual(lowest(answer, ['A', 'B'], 4), { nightly: 1688.81, service: 0, full: 1688.81 }); assert.equal(lowest(answer, ['X', 'B'], 4).nightly, 1000);
   answer[0].roomRates[2].rates[0].total = { ...answer[0].roomRates[2].rates[0].total, amountAfterTax: 912632, taxes: { tax: [{ type: '19', amount: 27021 }, { type: '14', amount: 25332 }] } }; // as the building sends it
   assert.deepEqual(lowest(answer, ['A'], 4), { nightly: 1688.81, service: 253.32, full: 2281.58 }); 
+  const flex = { ...rate('A', 700000).rates[0], cancelPolicies: [{ deadline: { offsetTimeUnit: 'Day' } }] }; // one a guest can still cancel costs more
+  assert.deepEqual(lowest([{ roomRates: [...answer[0].roomRates, { roomTypeCode: 'A', rates: [flex] }] }], ['A'], 4), { nightly: 1688.81, service: 253.32, full: 2281.58, flex: 1750, flexService: 0 });
   const night = (from, to, amount) => ({ type: '14', amount, effectiveDate: from, expireDate: to }); // two prices in one stay: three nights at one, one at the other
   answer[0].roomRates[2].rates[0].total.taxes.tax = [night('2027-07-06', '2027-07-08', 25000), night('2027-07-09', '2027-07-09', 29000), { type: '19', amount: 1, effectiveDate: '2027-07-06', expireDate: '2027-07-09' }];
   assert.equal(lowest(answer, ['A'], 4).service, 260);

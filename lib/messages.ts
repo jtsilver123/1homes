@@ -1,24 +1,29 @@
 import { dated, people, usd } from './format.ts';
+import { we } from './voice.ts';
 import type { AutoMail, Booking } from './types.ts';
 
 const long = (d: string) => dated(d, { weekday: 'long', month: 'long', day: 'numeric' });
 type Stay = Pick<Booking, 'checkin' | 'checkout'> & Partial<Booking>;
 
 export const mailto = (to: string, subject: string, body: string) => `mailto:${encodeURIComponent(to)}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
-export const confirmedSubject = (home: string) => `Your stay at ${home} is confirmed`;
+/** With something still to pay, it is a yes but not finished. */
+export const confirmedSubject = (home: string, due = 0) => due > 0 ? `It’s a yes: your stay at ${home}` : `Your stay at ${home} is confirmed`;
 
 /** The email a guest gets once their stay is confirmed. Another site takes its own payment, so money is only for stays booked here. `arrival` is the home's own check-in line; `page` is their private page, and `payHere` means it says how to pay: by card, or for an owner's own guest, in the owner's words. */
 export function confirmation(b: Stay, home: string, arrival = '', page = '', payHere = false, taxed = true) {
   const total = Number(b.total ?? 0), due = total - Number(b.paid ?? 0);
-  return `Hi ${(b.advisor?.name || b.name || '').split(' ')[0]},\n\nYour ${b.advisor?.name ? 'client’s stay' : 'stay'} at ${home} is confirmed: ${long(b.checkin)} to ${long(b.checkout)}${b.guests ? `, ${people(b.guests)}` : ''}.\n\n${b.channel ? '' : `Total: ${usd(total)}${taxed ? '' : ', taxes not included'}${due > 0 ? `\nStill to pay: ${usd(due)}. ${!payHere || !page ? b.hidden && page ? 'Write to the owners on your private page to ask how to pay.' : 'Reply to this email to ask how to pay.' : b.sent ? 'You pay the owners directly. How to pay is on your private page, below.' : 'You can pay by card on your private page, below. Please never pay for it any other way.'}` : '\nPaid in full.'}\n\n`}${arrival ? `${arrival} ` : ''}${page ? `Your private page has everything for your stay. Please open it to tell the owners when you land and if you need anything:\n${page}\n\nOnly share this link with your group. Any questions? ${b.hidden ? 'Write to the owners there.' : 'Reply to this email.'}` : 'Reply here with your flight details and any questions.'}`;
+  return we(`Hi ${(b.advisor?.name || b.name || '').split(' ')[0]},\n\nYour ${b.advisor?.name ? 'client’s stay' : 'stay'} at ${home} is confirmed: ${long(b.checkin)} to ${long(b.checkout)}${b.guests ? `, ${people(b.guests)}` : ''}.\n\n${b.channel ? '' : `Total: ${usd(total)}${taxed ? '' : ', taxes not included'}${b.needs_sign && page ? '\nFirst, please read and sign the rental agreement on your private page, below.' : ''}${due > 0 ? `\nStill to pay: ${usd(due)}. ${!payHere || !page ? b.hidden && page ? 'Write to the owners on your private page to ask how to pay.' : 'Reply to this email to ask how to pay.' : b.sent ? 'You pay the owners directly. How to pay is on your private page, below.' : 'You can pay by card on your private page, below. Please never pay for it any other way.'}` : '\nPaid in full.'}\n\n`}${arrival ? `${arrival} ` : ''}${page ? `Your private page has everything for your stay. Please open it to tell the owners when you land and if you need anything:\n${page}\n\nOnly share this link with your group. Any questions? ${b.hidden ? 'Write to the owners there.' : 'Reply to this email.'}` : 'Reply here with your flight details and any questions.'}`);
 }
 
 /** Sent as soon as a guest asks. It repeats nothing they typed, so the form cannot be used to send someone else a message. */
 export const received = (b: Stay, home: string, page = '', taxed = true) =>
-  `Hello,\n\nWe have your request for ${home}: ${long(b.checkin)} to ${long(b.checkout)}, ${people(b.guests)}, ${usd(Number(b.total ?? 0))}${taxed ? '' : ', taxes not included'}.\n\nThe owners will reply by email. If they say yes, the dates are held for you. Nothing has been charged.${page ? `\n\nCheck your request at any time:\n${page}` : ''}\n\nIf this was not you, please ignore this email.`;
+  we(`Hello,\n\nWe have your request for ${home}: ${long(b.checkin)} to ${long(b.checkout)}, ${people(b.guests)}, ${usd(Number(b.total ?? 0))}${b.no_refund ? ', at the non-refundable rate' : ''}${taxed ? '' : ', taxes not included'}.\n\nThe owners will reply by email. If it is a yes, the dates are held for you. Nothing has been charged. Any questions? Reply to this email.${page ? `\n\nCheck your request at any time:\n${page}` : ''}\n\nIf this was not you, please ignore this email.`);
 
 /** Sent when an owner marks a direct payment as arrived. */
 export const arrived = (b: Pick<Booking, 'name'>, amount: number, page: string) => `Hi ${b.name.split(' ')[0]},\n\nThank you. Your payment of ${usd(amount)} has arrived, and your stay is paid in full.\n\nYour private page has everything for your stay:\n${page}`;
+
+/** Sent when an owner marks part of a direct payment as arrived. */
+export const partly = (b: Pick<Booking, 'name'>, amount: number, left: number, page: string) => `Hi ${b.name.split(' ')[0]},\n\nThank you. We have your ${usd(amount)}. ${usd(left)} is still to pay.\n\nWhen you have sent the rest, please tell us on your private page:\n${page}`;
 
 /** Sent when the owners cannot take a stay. Kind, short, and with a way back. */
 export const declined = (b: Stay, home: string, page = '') =>

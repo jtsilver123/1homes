@@ -41,7 +41,7 @@ const answer = async (b: Booking, status: 'confirmed' | 'declined', { act, say, 
   if (status === 'declined') { done?.(); say(`Declined, but no email was sent${problem ? `. ${problem}` : ', so let them know yourself'}`, !!problem); return; }
   // Not sent: open the stay, where the owner can email the guest themselves.
   edit({ ...b, status });
-  say(problem ? `Approved, but the guest was not emailed. ${problem}` : 'Approved, but no email was sent. ' + (b.hidden ? 'Open the stay and write to them.' : 'Press “Email the guest” to tell them.'), !!problem);
+  say(problem ? `Approved, but the guest was not emailed. ${problem}` : 'Approved, but no email was sent. ' + (b.hidden ? 'Open the stay and write to them.' : 'Tap “Send the confirmation again”, or tell them yourself.'), !!problem);
 };
 /** Someone else already has these nights. Nights we kept for this very guest are not in their way. */
 const gone = (b: Booking, bookings: Booking[]) => bookings.find(x => x.id !== b.id && (active(x) || (x.status === 'conflict' && x.channel)) && !(x.held && x.invite && x.invite === b.invite) && meet(x, b));
@@ -62,8 +62,8 @@ export function Asks({ bookings, channels, home, mine, edit, act, say }: ViewPro
       <div><button className="ghost" onClick={() => edit(b)}>Open</button><Sure label="I cancelled this one" look={gone(b, bookings) ? '' : 'ghost'} say={`I cancelled ${b.name || 'this stay'}`} ask="Take it off your calendar?" yes="Yes, take it off" no="Not yet" go={() => settle(b, 'declined')} />{!gone(b, bookings) && <button onClick={() => settle(b, 'confirmed')}>Keep this stay</button>}</div>
     </div>)}</>}
     {requests.length > 0 && <><h2>Waiting for your reply</h2>{requests.map(b => <div className="rq" key={b.id}>
-      <div><h3>{b.name}, {dates(b)}</h3>{people(b.guests)}, {usd(b.total)}{kept(b) !== Number(b.total) && `. ${mine ? 'You keep' : 'Owner keeps'} ${usd(kept(b))}`}{b.message && <><br /><span className="small">“{b.message}”</span></>}{b.advisor?.name && <><br /><span className="small">Through {b.advisor.name}, {b.advisor.agency}{advisorFee(b) > 0 && `. Commission ${usd(advisorFee(b))}`}</span></>}{gone(b, bookings) ? <><br /><b className="small err">These dates are now taken, so it can only be declined.</b></> : others(b).length > 0 && <><br /><b className="small">Overlaps with {others(b).map(x => `${first(x)}’s request`).join(' and ')}. You can approve only one.</b></>}</div>
-      <div><button className="ghost" onClick={() => edit(b)}>Open</button><Reply {...{ b, act, say, edit, bookings }} /></div>
+      <div><h3>{b.name}, {dates(b)}</h3>{people(b.guests)}, {usd(b.total)}{b.no_refund && ', non-refundable'}{kept(b) !== Number(b.total) && `. ${mine ? 'You keep' : 'Owner keeps'} ${usd(kept(b))}`}{b.message && <><br /><span className="small">“{b.message}”</span></>}{b.advisor?.name && <><br /><span className="small">Through {b.advisor.name}, {b.advisor.agency}{advisorFee(b) > 0 && `. Commission ${usd(advisorFee(b))}`}</span></>}{gone(b, bookings) ? <><br /><b className="small err">These dates are now taken, so it can only be declined.</b></> : others(b).length > 0 && <><br /><b className="small">Overlaps with {others(b).map(x => `${first(x)}’s request`).join(' and ')}. You can approve only one.</b></>}</div>
+      <div><button className="ghost" onClick={() => edit(b)}>{b.message ? 'Reply' : 'Open'}</button><Reply {...{ b, act, say, edit, bookings }} /></div>
     </div>)}</>}
   </>;
 }

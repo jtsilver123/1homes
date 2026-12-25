@@ -10,8 +10,8 @@ export function steps(home: HomeRow, channels: Channel[], owners: Owner[], /** H
   return [
     { name: 'Describe the home', why: 'Which property it is in, an introduction and the bedrooms', tab: 'Home', must: true, done: !!(h.property && h.intro && h.bedrooms) },
     { name: 'Add photos', why: 'Five or more, best one first', tab: 'Home', must: true, done: h.photos.length >= 5 },
-    { name: 'Set your nightly price', why: 'And your own cancellation terms, then switch on “Let guests book”', tab: 'Rates', must: true, done: !home.data.sample },
-    { name: 'Add a contact email', why: 'So guests can write to you', tab: 'Rates', must: true, done: !!home.data.contactEmail },
+    { name: 'Set your nightly price', why: 'And your own cancellation terms, then switch on “Let guests book”', tab: 'Rules', must: true, done: !home.data.sample },
+    { name: 'Add a contact email', why: 'So guests can write to you', tab: 'Rules', must: true, done: !!home.data.contactEmail },
     { name: 'Link your Airbnb or Vrbo, if you use them', why: 'A stay booked there then closes those dates here', tab: 'Channels', done: channels.some(c => c.live && c.last_sync && !c.last_error) },
     { name: ours ? 'Add your own email' : 'Add the owner', why: ours ? 'So you can say how your guests pay you' : 'They sign in with that email', tab: 'People', done: owners.some(o => o.home === home.id) },
     ...(ours && !home.data.payOnline && how !== undefined ? [{ name: 'Say how guests pay you', why: 'Zelle, Venmo or bank transfer. They see it once you say yes', tab: 'Payouts' as Tab, done: !!how }] : []),

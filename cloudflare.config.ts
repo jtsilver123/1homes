@@ -21,9 +21,10 @@ export default defineConfig({
       SUPABASE_SERVICE_ROLE_KEY: bindings.secret(),
       TURNSTILE_SECRET_KEY: bindings.secret(),
       SYNC_KEY: bindings.secret(),
-      // Optional: email alerts and AI help stay off until these are set.
-      // EMAIL_FROM: bindings.secret(),
-      // RESEND_API_KEY: bindings.secret(),
+      // Every email the site sends. Listed here so a deploy keeps them.
+      EMAIL_FROM: bindings.secret(),
+      RESEND_API_KEY: bindings.secret(),
+      // Optional: AI help stays off until this is set.
       // ANTHROPIC_API_KEY: bindings.secret(),
       // BEDS24_TOKEN: bindings.secret(),
       // Turn these on when Stripe is set up. Until then, card payment stays refused.

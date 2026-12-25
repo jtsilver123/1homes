@@ -4,7 +4,7 @@ import { cardKept } from './deposit.ts';
 import { requested, stayUrl, viaAdvisor, viaInvite, viaOwner } from './email.ts';
 import { people } from '../format.ts';
 import { stripe } from './stripe.ts';
-import { homeOf } from '../site.ts';
+import { NO_REFUND, homeOf } from '../site.ts';
 import type { Booking, HomeRow, StayRequest } from '../types.ts';
 
 /** Holds the dates, then sends the guest to Stripe. Only runs when "Take payment online" is on in the admin. An owner's own guest is asked for no card. */
@@ -15,7 +15,7 @@ export async function handler(req: Request) {
     const stay = await db<Booking>('rpc/add_stay', 'POST', {
       p_home: b.home, p_status: 'hold', p_in: b.checkin, p_out: b.checkout, p_guests: b.guests,
       p_name: b.name, p_email: b.email, p_phone: b.phone ?? '', p_message: b.message ?? '',
-      p_invite: UUID.test(String(b.invite)) ? b.invite : null,
+      p_invite: UUID.test(String(b.invite)) ? b.invite : null, p_no_refund: b.noRefund === true,
     });
     await viaInvite(b.invite, { p_booking: stay.id });
     await viaOwner(b.sent, stay.id);
@@ -38,7 +38,7 @@ export async function handler(req: Request) {
         'line_items[0][price_data][currency]': 'usd',
         'line_items[0][price_data][unit_amount]': String(Math.round(Number(stay.total) * 100)),
         'line_items[0][price_data][product_data][name]': `${homeOf(settings).name}, ${stay.checkin} to ${stay.checkout}`,
-        'line_items[0][price_data][product_data][description]': `${people(stay.guests)}. ${settings.cancellation}`,
+        'line_items[0][price_data][product_data][description]': `${people(stay.guests)}. ${stay.no_refund ? NO_REFUND : settings.cancellation}`,
       }, stay.id);
       await db(`bookings?id=eq.${stay.id}`, 'PATCH', { open_session: s.id });
       return reply({ url: s.url });

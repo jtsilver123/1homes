@@ -1,5 +1,6 @@
 // One data interface for the site and admin: Supabase when connected, this browser when not.
 import type { Link, AutoMail, StayTerms, Application, Board, Booking, BookingInput, Channel, Check, Cost, Official, Credit, ChannelInput, Done, GuestStay, Guide, Helper, HomePatch, HomeRow, Invite, InviteInput, Letter, Me, MyReview, OpenInvite, Owner, Payout, Review, SiteData, StayRequest, Status, StayResult, SyncResult, Task, Trip } from '../types.ts';
+import type { RateRule } from '../advice.ts';
 import type { Draft } from '../draft.ts';
 import type { Connected, Knock, Made, Said } from '../assistants.ts';
 import { demoStore } from './demo.ts';
@@ -105,9 +106,12 @@ export interface Store {
   /** Newest first. */
   costs(home: string): Promise<Cost[]>;
   official(home: string): Promise<Official[]>;
-  addOfficial(o: Omit<Official, 'id' | 'seen_on' | 'auto' | 'service' | 'full_price'>): Promise<void>;
+  addOfficial(o: Omit<Official, 'id' | 'seen_on' | 'auto' | 'service' | 'full_price' | 'flex' | 'flex_service'>): Promise<void>;
   /** Looks up the building's own prices now. How many were found, or null if we looked within the hour. */
   checkOfficial(home: string): Promise<number | null>;
+  /** How far below the building this home stays. Null until its owner chooses. */
+  rateRule(home: string): Promise<RateRule | null>;
+  saveRateRule(home: string, r: RateRule): Promise<void>;
   removeOfficial(id: string): Promise<void>;
   addCost(c: Omit<Cost, 'id'>): Promise<void>;
   removeCost(id: string): Promise<void>;

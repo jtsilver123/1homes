@@ -1,4 +1,5 @@
 import { SIGHTS, type Credit } from './cabo.ts';
+import { OPEN } from './phase.ts';
 
 /**
  * Cabo guides, one question to a page, at /cabo/<slug>. To add one, add an entry: its page, the sitemap, llms.txt and the links follow.
@@ -189,8 +190,8 @@ export const GUIDES: Guide[] = [
         ['Can you swim in the sea there?', 'At many beaches in Cabo you cannot.'],
         ['Who helps if something breaks?', 'Ask for a name and a number in Cabo.'],
       ] },
-      { h: 'Pay safely', p: ['Pay by card when you do not know the owner, because your card company may be able to help if something goes wrong. A bank transfer, Zelle or Venmo is hard to get back, so speak to the owner first and check the details with them by phone.', 'Be careful with a price far below the homes around it, or with anyone who rushes you.'] },
-      { h: 'How it works on this site', p: ['We look at each home before guests see it, and each owner shows us the home is theirs. You see the full price for your dates before you ask for them, and what is private and what is shared.', 'You pay nothing when you ask for dates. Once the owners say yes, your private page says how to pay. The owners answer you themselves.'] },
+      { h: 'Pay safely', p: ['Pay by card when you do not know the owner, because your card company may be able to help if something goes wrong. A bank transfer, Zelle or Venmo is hard to get back, so speak to the owner first and check the details with them by phone.', 'If you book here and are not sure a payment request is from us, write to the email address on this site before you send anything.', 'Be careful with a price far below the homes around it, or with anyone who rushes you.'] },
+      { h: 'How it works on this site', p: [`${OPEN ? 'We look at each home before guests see it, and each owner shows us the home is theirs.' : 'This is our own home, and you book it with us, the people who own it.'} You see the price for your dates before you ask for them, whether tax is included, and what is private and what is shared.`, 'You pay nothing when you ask for dates. Once the owners say yes, your private page says how to pay. The owners answer you themselves.'] },
     ],
     ask: [
       ['Is it cheaper to book direct?', 'Not always. There is no booking site’s fee on top, but compare the full price for the same dates, with every fee included.'],

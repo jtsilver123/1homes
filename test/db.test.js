@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { createHmac } from 'node:crypto';
 import { database, id } from '../testing/db.js';
 import * as P from '../lib/pricing.ts';
-import { SAMPLE } from '../lib/site.ts';
+import { NO_REFUND, SAMPLE } from '../lib/site.ts';
 const D = n => P.add(P.today(), n);
 
 const owner = id(1), stranger = id(2);
@@ -22,6 +22,20 @@ test('page and database agree on every price', async () => {
     }
   }
   await db.exec(`update homes set data = data || '{"taxRate":0}'`);
+});
+test('the non-refundable rate comes off the nights, the same on the page and in the database', async () => {
+  const was = (await db.query('select data from homes')).rows[0].data;
+  await db.exec(`update homes set data = data || '{"noRefund":10,"taxRate":0.195}'`);
+  const S = { ...SAMPLE, taxRate: 0.195, noRefund: 10 }, sql = async (a, b, off) => +(await db.query('select quote($1,$2,$3,4,null,false,$4) q', [home, a, b, off])).rows[0].q;
+  for (let i = 5; i < 520; i += 7) for (const n of [9, 13]) for (const off of [true, false]) { const js = P.quote(S, D(i), D(i + n), 4, undefined, undefined, off); if (js.error === undefined) assert.equal(await sql(D(i), D(i + n), off), js.total, `${i} ${n} ${off}`); }
+  assert.equal((await db.query('select no_refund_terms() t')).rows[0].t, NO_REFUND);
+  const book = (off, a = 300) => as('service_role', null, `select request_stay($1,$2,$3,4,'Guest','nr@x.com','','',null,$4) r`, [home, D(a), D(a + 9), off]);
+  const [{ r }] = await book(true), b = (await db.query('select no_refund, terms, total, guest_key from bookings where id = $1', [r.id])).rows[0]; assert.deepEqual([b.no_refund, b.terms], [true, NO_REFUND]);
+  // What they agreed to stays with the stay, whatever the owner changes later.
+  await db.exec(`update homes set data = data || '{"noRefund":0,"cancellation":"New terms for later guests, full refund up to a month before."}'`);
+  assert.equal((await as('anon', null, 'select guest_stay($1) s', [b.guest_key]))[0].s.cancellation, NO_REFUND);
+  await assert.rejects(book(true, 330), /not offered/); await assert.rejects(db.exec(`update homes set data = data || '{"noRefund":80}'`), /0 to 50/);
+  await db.query('delete from bookings where id = $1', [r.id]); await db.query('update homes set data = $1', [was]);
 });
 test('visitors cannot read guests, change settings, or call private functions', async () => {
   await ask(D(100), D(110));

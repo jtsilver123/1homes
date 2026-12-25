@@ -1,12 +1,10 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { fmt, usd } from '@/lib/format';
-import { ownTerms } from '@/lib/site';
 import type { Season } from '@/lib/types';
 import { beside } from '@/lib/advice';
 import { propertyOf } from '@/lib/properties';
 import { today } from '@/lib/pricing';
-import { gapText, RateHelp, useOfficial, type OfficialRows } from './Advice';
-import { Terms } from './Terms';
+import { Below, gapText, RateHelp, useOfficial, type OfficialRows } from './Advice';
 import { More, saveData, type ViewProps } from './shared';
 
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'], two = (n: number) => String(n).padStart(2, '0');
@@ -22,14 +20,14 @@ function Day({ label, value, set }: { label: string; value: string; set(v: strin
 
 /** The form starts again whenever saved rates change, so it always shows what guests see. */
 export function Rates(p: ViewProps) {
-  const { home: _, agreement: __, deposit: ___, ...rates } = p.settings, key = JSON.stringify(rates), [dirty, setDirty] = useState(''), official = useOfficial(p);
-  return <><Form key={key} {...p} dirty={dirty === key} touch={() => setDirty(key)} official={official} />{p.home.status === 'live' && <RateHelp {...p} dirty={dirty === key} official={official} />}<Terms home={p.home} act={p.act} /></>;
+  const { baseRate, cleaningFee, minNights, noRefund, seasons } = p.settings, key = JSON.stringify([baseRate, cleaningFee, minNights, noRefund, seasons]), [dirty, setDirty] = useState(''), official = useOfficial(p);
+  return <>{p.home.status === 'live' && <Below {...p} dirty={dirty === key} official={official} />}<Form key={key} {...p} dirty={dirty === key} touch={() => setDirty(key)} official={official} />{p.home.status === 'live' && <RateHelp {...p} dirty={dirty === key} />}</>;
 }
 
-function Form({ me, home, settings: S, act, dirty, touch, mine, official }: ViewProps & { dirty: boolean; touch(): void; official: OfficialRows }) {
+function Form({ home, settings: S, act, go, dirty, touch, mine, official }: ViewProps & { dirty: boolean; touch(): void; official: OfficialRows }) {
   // Beside each price as it is typed: is a guest better off here or with the building?
-  const [base, setBase] = useState(S.baseRate), [clean, setClean] = useState(S.cleaningFee), place = propertyOf(S.home?.property)?.name ?? 'the building';
-  const [out, setOut] = useState<{ i: number; x: { id: number; s: Season } }>(), [ask, setAsk] = useState(''), [need, setNeed] = useState(false), sure = useRef('');
+  const [base, setBase] = useState(S.baseRate), [clean, setClean] = useState(S.cleaningFee), [off, setOff] = useState(S.noRefund ?? 0), place = propertyOf(S.home?.property)?.name ?? 'the building';
+  const [out, setOut] = useState<{ i: number; x: { id: number; s: Season } }>(), [ask, setAsk] = useState(''), sure = useRef('');
   const nextId = useRef(S.seasons.length), form = useRef<HTMLFormElement>(null);
   const [seasons, setSeasons] = useState<{ id: number; s: Season; fresh?: boolean }[]>(() => S.seasons.map((s, id) => ({ id, s })));
   const put = (id: number, s: Partial<Season>) => setSeasons(l => l.map(x => x.id === id ? { ...x, s: { ...x.s, ...s } } : x));
@@ -39,25 +37,24 @@ function Form({ me, home, settings: S, act, dirty, touch, mine, official }: View
   const save = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     const d = new FormData(e.currentTarget), text = (k: string) => String(d.get(k)), num = (k: string) => +text(k);
-    if (d.has('real') && !ownTerms(text('cancellation'))) { setNeed(true); setAsk(''); const t = e.currentTarget.elements.namedItem('cancellation') as HTMLTextAreaElement; t.closest('details')!.open = true; t.focus(); return; }
     // A slip of the finger, such as 150 for 1500, is asked about once.
     const pairs: [string, number, number][] = [['Your usual price', S.baseRate, num('baseRate')], ...seasons.flatMap(({ s }) => { const was = S.seasons.find(x => x.name === s.name.trim()); return was ? [[s.name, was.rate, s.rate] as [string, number, number]] : []; })];
-    const odd = S.sample ? undefined : pairs.find(([, a, b]) => b < a / 2 || b > a * 2), first = S.sample && d.has('real') ? `Guests will see ${usd(num('baseRate'))} a night, ${num('cleaningFee') ? `plus ${usd(num('cleaningFee'))} for cleaning` : 'cleaning included'}. Is that right?` : '', q = first ? first : odd ? `${odd[0]} goes from ${usd(odd[1])} to ${usd(odd[2])} a night. Is that right?` : '';
+    const odd = S.sample ? undefined : pairs.find(([, a, b]) => b < a / 2 || b > a * 2), q = odd ? `${odd[0]} goes from ${usd(odd[1])} to ${usd(odd[2])} a night. Is that right?` : '';
     if (q && sure.current !== q) { setAsk(q); return; }
     setAsk(''); setOut(undefined);
     act(() => saveData(home.id, now => ({
       ...now,
-      baseRate: num('baseRate'), cleaningFee: num('cleaningFee'), taxRate: +(num('taxRate') / 100).toFixed(6),
-      minNights: num('minNights'), maxGuests: num('maxGuests'), maxAdvanceDays: num('maxAdvanceDays'),
+      baseRate: num('baseRate'), cleaningFee: num('cleaningFee'),
+      noRefund: num('noRefund'), minNights: num('minNights'),
       seasons: seasons.map(({ s }) => ({ ...s, name: s.name.trim() })),
-      cancellation: text('cancellation'), contactEmail: text('contactEmail'), sample: !d.has('real'), advisorPct: num('advisorPct'), ...me.team && { instantBook: text('pays') === 'instant', payOnline: text('pays') !== 'direct' },
-    })), !d.has('real') ? 'Rates saved. Guests cannot book until you switch on “Let guests book”.' : home.status === 'live' ? 'Rates saved. The site shows them now.' : 'Rates saved');
+    })), home.status === 'live' ? 'Saved. The site shows your new prices now.' : 'Prices saved');
   };
   useEffect(() => { if (!dirty) return; const stay = (e: BeforeUnloadEvent) => e.preventDefault(); addEventListener('beforeunload', stay); return () => removeEventListener('beforeunload', stay); }, [dirty]);
   const num = (name: string, label: string, value: number, step = 1, min = 0) => <label>{label}<input name={name} type="number" min={min} step={step} defaultValue={value} required /></label>;
   // A closed season with something missing is opened, so the browser can point at it.
-  return <form ref={form} onSubmit={save} onChange={() => { touch(); setAsk(''); setNeed(false); }} onInvalidCapture={e => { const d = (e.target as HTMLElement).closest('details'); if (d) d.open = true; }}>
-    <h2>Rates</h2>
+  return <form ref={form} onSubmit={save} onChange={() => { touch(); setAsk(''); }} onInvalidCapture={e => { const d = (e.target as HTMLElement).closest('details'); if (d) d.open = true; }}>
+    <h2>Set prices yourself</h2>
+    {S.sample && <p className="lead">Guests cannot book yet. When these are right, <button type="button" className="link" onClick={() => go('Rules')}>turn on booking</button>.</p>}
     <div className="card"><div className="f level">
       <label>Usual price a night, $<input name="baseRate" type="number" min={1} step={1} defaultValue={S.baseRate} required onChange={e => setBase(+e.target.value)} />{gap()}</label><label>Cleaning fee, $ (optional)<span className="hint">Leave it empty if your price includes cleaning</span><input name="cleaningFee" type="number" min={0} step={1} defaultValue={S.cleaningFee || ''} onChange={e => setClean(+e.target.value)} /></label>
       {num('minNights', 'Minimum nights', S.minNights, 1, 1)}
@@ -73,24 +70,11 @@ function Form({ me, home, settings: S, act, dirty, touch, mine, official }: View
       {out && <p role="status">{out.x.s.name || 'That season'} goes when you press Save. <button type="button" className="link" onClick={() => { setSeasons(l => [...l.slice(0, out.i), out.x, ...l.slice(out.i)]); setOut(undefined); }}>Put it back</button></p>}
       <button type="button" className="ghost" onClick={() => { touch(); const id = nextId.current++; setSeasons(l => [...l, { id, fresh: true, s: { name: '', from: '12-20', to: '01-04', rate: S.baseRate, minNights: S.minNights } }]); }}>Add a season</button>
     </div>
-    <More title="Tax, cancellation and other rules" hint="Set once, and change them when you need to"><div className="stack">
-      <div className="f">{num('taxRate', 'Tax, %', +(S.taxRate * 100).toFixed(4), 0.01)}{num('maxGuests', 'Most guests', S.maxGuests, 1, 1)}{num('maxAdvanceDays', 'How many days ahead guests can book', S.maxAdvanceDays)}</div>
-      <label>Cancellation terms{!ownTerms(S.cancellation) && <span className="hint">{S.cancellation ? 'These are sample words. Write your own.' : 'Guests see these before they book.'}</span>}<textarea name="cancellation" rows={2} maxLength={300} defaultValue={S.cancellation} aria-describedby={need ? 'need-terms' : undefined} /></label>
-      {need && <p className="err" id="need-terms" role="alert">Write your own cancellation terms here first. Guests cannot book on empty or sample terms.</p>}
-      {num('advisorPct', 'Travel advisor commission, % of the nights (0 for none)', S.advisorPct ?? 0, 0.5)}
+    <More title="Non-refundable rate" hint={S.noRefund ? `${S.noRefund}% less, for a guest who gives up their refund` : 'Off. A lower price for a guest who gives up their refund'}><div className="stack">
+      <label>How much less, %<span className="hint">0 turns it off. 10 is a common start.</span><input name="noRefund" type="number" min={0} max={50} step={1} required defaultValue={S.noRefund ?? 0} onChange={e => setOff(+e.target.value)} /></label>
+      {off > 0 && <p>Guests choose when they book: {usd(base)} a night with your cancellation terms, or {usd(base * (100 - off) / 100)} with no refund if they cancel. If you have to cancel, they still get everything back.</p>}
     </div></More>
-    <h2>Taking bookings</h2>
-    <div className="card f" style={{ gridTemplateColumns: '1fr' }}>
-      <label>Contact email shown to guests<input name="contactEmail" type="email" defaultValue={S.contactEmail} /></label>
-      {me.team ? <fieldset><legend>How guests pay</legend>{([
-        ['direct', S.ours ? 'Straight to you: Zelle, Venmo or bank transfer' : 'No card payment yet', 'You say yes to each stay, and mark it as paid when the money arrives'],
-        ['card', 'By card, once you say yes', 'Needs Stripe. Each stay is marked as paid by itself'],
-        ['instant', 'By card, straight away', 'Needs Stripe. Guests book without waiting for your yes'],
-      ] as const).map(([k, t, hint]) => <label key={k} className="sw tick"><input type="radio" name="pays" value={k} defaultChecked={k === (S.instantBook ? 'instant' : S.payOnline ? 'card' : 'direct')} /><span>{t}<span className="hint">{hint}</span></span></label>)}</fieldset>
-        : <p className="small">{S.instantBook ? 'Guests pay online when they book, without waiting for approval.' : 'Guests ask first, and you approve each stay.'} Ask our team to change this.</p>}
-      <label className="sw tick"><input type="checkbox" name="real" defaultChecked={!S.sample} /><span>My prices are right. Let guests book<span className="hint">{ownTerms(S.cancellation) ? 'It starts when you press Save rates' : 'First write your own cancellation terms, under Tax, cancellation and other rules'}</span></span></label>
-    </div>
     {ask && <div className="ask" role="alert"><p>{ask}</p><div className="acts"><button type="button" onClick={() => { sure.current = ask; form.current?.requestSubmit(); }}>Yes, save it</button><button type="button" className="ghost" onClick={() => setAsk('')}>Let me change it</button></div></div>}
-    <div className="savebar on"><button>Save rates</button><span className="small" role="status">{dirty ? 'You have changes to save' : ''}</span></div>
+    <div className="savebar on"><button>Save prices</button><span className="small" role="status">{dirty ? 'You have changes to save' : ''}</span></div>
   </form>;
 }

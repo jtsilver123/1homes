@@ -5,7 +5,7 @@ import { store } from '@/lib/store';
 import { Own } from './OwnAssistant';
 import type { ViewProps } from './shared';
 
-const IDEAS = ['What needs my attention?', 'When is a good week for us to stay?', 'Close three nights for us next month'];
+const IDEAS = ['What needs my attention?', 'How do our prices compare?', 'Keep three nights for us next month'];
 type Turn = Said & { role: 'user' | 'assistant'; /** What became of each change it suggested. */ done?: Record<string, string> };
 
 /** The helper: it answers questions about the home, and suggests changes the owner makes with one tap. */
@@ -24,7 +24,7 @@ export function Assistant(p: ViewProps) {
   const yes = async (code: string) => { setBusy(true); let what = ''; if (await act(async () => { what = await store.yes(home.id, code); }, 'Done')) mark(code, what); setBusy(false); };
   return <>
     <h2>Ask, or get something done</h2>
-    <p className="lead">Ask about your stays and rates, or have it answer a request, close nights or tick off a job. Nothing changes until you tap yes.</p>
+    <p className="lead">Ask about your stays and prices. It can also answer a request, write to a guest, change a price, keep dates for you or add a stay. Nothing changes until you tap yes.</p>
     <div className="talk" aria-live="polite">{turns.map((t, i) => <div key={i} className={t.role}><p>{t.text}</p>
       {t.changes?.map(c => <div className="card" key={c.code}><p>{c.says}</p>{t.done?.[c.code] ? <p className="small" role="status" tabIndex={-1} ref={last.current === c.code ? e => { if (e) { last.current = ''; e.focus(); } } : undefined}>{t.done[c.code] === 'no' ? 'Not done.' : t.done[c.code]}</p>
         : <div className="acts"><button disabled={busy} onClick={() => yes(c.code)}>Yes, do it</button><button className="ghost" disabled={busy} onClick={() => mark(c.code, 'no')}>No</button></div>}</div>)}</div>)}{busy && <p className="assistant wait">One moment…</p>}</div>

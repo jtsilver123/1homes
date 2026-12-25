@@ -193,6 +193,27 @@ figcaption a { text-underline-offset: 3px; text-decoration-color: #9a9184; }
 .sum .g button { width: 46px; padding: 0; font-size: 20px; border-color: var(--line); }
 .sum form { display: grid; gap: 14px; }
 .sum form button { min-height: 52px; }
+/* How to pay: plain and exact, so nothing is copied wrong. */
+.stay .s-direct { background: #fff; color: var(--ink); border-radius: var(--r); padding: 20px; display: grid; gap: 12px; text-align: left; }
+.stay .s-direct :is(p, dl, dd) { margin: 0; color: inherit; }
+.s-direct dl { display: grid; gap: 8px; }
+.s-direct dl > div { display: grid; grid-template-columns: 1fr auto; gap: 0 12px; align-items: center; border-top: 1px solid var(--line); padding-top: 8px; }
+.s-direct dt { grid-column: 1; font-size: 15px; color: var(--mute); }
+.s-direct dd { grid-column: 1; font-size: 18px; overflow-wrap: anywhere; }
+.s-direct .s-way { font-size: 17px; font-weight: 500; color: var(--ink); }
+.s-direct .s-copy { grid-area: 1 / 2 / 3 / 3; min-height: 44px; padding: 0 18px; border: 1px solid var(--line); border-radius: 99px; background: none; color: var(--ink); font: inherit; cursor: pointer; }
+.s-direct .s-own { white-space: pre-wrap; }
+.s-direct summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; }
+.g-cost { text-align: center; margin: 0; }
+/* Refundable or not: two plain cards. */
+.g-two { border: 0; margin: 0 0 16px; padding: 0; display: grid; gap: 10px; }
+.g-two legend { padding: 0 0 8px; font-weight: 500; }
+.g-two label { display: grid; grid-template-columns: auto 1fr; gap: 12px; padding: 14px 16px; border: 1px solid var(--line); border-radius: var(--r); cursor: pointer; }
+.g-two label:has(:checked) { border-color: var(--ink); box-shadow: inset 0 0 0 1px var(--ink); }
+.g-two label > span { display: grid; grid-template-columns: 1fr auto; gap: 2px 12px; }
+.g-two .small { grid-column: 1 / -1; }
+.g-two b { font-weight: 500; }
+.g-two input { width: 20px; height: 20px; margin: 2px 0 0; accent-color: var(--sea); }
 .terms { border-top: 1px solid var(--line); padding-top: 16px; }
 .terms b { font-weight: 500; }
 .next { border-top: 1px solid var(--line); padding-top: 18px; }

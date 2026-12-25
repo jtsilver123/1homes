@@ -1,5 +1,6 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { Link, AutoMail, StayTerms, Application, Board, Booking, Channel, Check, Cost, Official, Credit, Done, GuestStay, Guide, Helper, HomeRow, Invite, Letter, MyReview, OpenInvite, Owner, Payout, Review, SiteData, StayResult, SyncResult, Task } from '../types.ts';
+import type { RateRule } from '../advice.ts';
 import type { Draft } from '../draft.ts';
 import type { Connected, Made, Said } from '../assistants.ts';
 import { shrink } from '../image.ts';
@@ -142,9 +143,11 @@ export const remoteStore: Store = {
   reportReview: (id, why) => run<void>(c => c.rpc('report_review', { p_id: id, p_why: why })),
   judgeReview: (id, remove, why = '') => run<void>(c => c.rpc('judge_review', { p_id: id, p_remove: remove, p_why: why })),
   costs: async home => (await run<Cost[]>(c => c.from('costs').select('id,home,paid_on,kind,what,amount').eq('home', home).order('paid_on', { ascending: false }).order('created_at', { ascending: false }).limit(1000))).map(c => ({ ...c, amount: Number(c.amount) })),
-  official: async home => (await run<Official[]>(c => c.from('official_rates').select('id,home,checkin,checkout,nightly,service,full_price,seen_on,auto').eq('home', home).order('created_at', { ascending: false }).limit(200))).map(o => ({ ...o, nightly: Number(o.nightly) })),
+  official: async home => (await run<Official[]>(c => c.from('official_rates').select('id,home,checkin,checkout,nightly,service,full_price,flex,flex_service,seen_on,auto').eq('home', home).order('created_at', { ascending: false }).limit(200))).map(o => ({ ...o, nightly: Number(o.nightly) })),
   addOfficial: x => one(c => c.from('official_rates').insert(x).select('id')),
   checkOfficial: async home => { const r = await asOwner<{ found: number; recent?: boolean }>('/api/official', { home }); return r.recent ? null : r.found; },
+  rateRule: async home => { const r = (await run<RateRule[]>(c => c.from('rate_rules').select('under,keep,floor').eq('home', home)))[0]; return r ? { ...r, under: Number(r.under) } : null; },
+  saveRateRule: (home, r) => one(c => c.from('rate_rules').upsert({ home, ...r }).select('home')),
   removeOfficial: id => one(c => c.from('official_rates').delete().eq('id', id).select('id')),
   addCost: x => one(c => c.from('costs').insert(x).select('id')),
   removeCost: id => one(c => c.from('costs').delete().eq('id', id).select('id')),

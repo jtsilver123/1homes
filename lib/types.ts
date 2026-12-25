@@ -28,6 +28,8 @@ export interface Settings {
   payOnline?: boolean;
   /** Commission for travel advisors, as a share of the nights. None when blank or 0. */
   advisorPct?: number;
+  /** The non-refundable rate: a whole % off the nights for a guest who gives up their refund. None when blank or 0. */
+  noRefund?: number;
   /** What a guest signs before they pay and arrive. */
   agreement?: { text: string; live: boolean };
   /** The most a guest's card may be charged for damage. None when blank or 0. */
@@ -64,6 +66,7 @@ export interface Booking {
   /** Given by the owners, with nothing to pay. */
   gift?: Partial<Gift>;
   advisor?: Partial<Advisor>; advisor_fee?: number; advisor_paid?: string | null;
+  /** They took the non-refundable rate. Fixed when they booked. */ no_refund?: boolean;
   /** Both fixed when they booked. */
   needs_sign?: boolean; deposit?: number;
   /** What the booking site said it was worth. */ direct_price?: number | null;
@@ -78,7 +81,7 @@ export interface Guide { address: string; entry: string; wifi: string; help: str
 /** A stay as the guest sees it. Money is left out for stays booked on another platform. */
 export interface GuestStay {
   status: Status; checkin: string; checkout: string; guests: number | null; today: string; name: string; direct: boolean; total: number | null; paid: number | null;
-  trip: Partial<Trip>; slug: string | null; home: Partial<Home>; email: string; cancellation: string; opens: string; guide: Omit<Guide, 'pay'> | null;
+  trip: Partial<Trip>; slug: string | null; home: Partial<Home>; email: string; /** The terms they booked on. */ cancellation: string; no_refund: boolean; opens: string; guide: Omit<Guide, 'pay'> | null;
   /** The owner's own guest, who pays the owner and not us. `pay` is how, in the owner's words, until the stay is paid. */ theirs: boolean; pay: string;
   /** They can pay by card here, pass the home on, and come back the same week next year. */
   /** Taxes are in the price. */ taxed: boolean; /** They took their own request back. */ withdrawn: boolean;
@@ -92,7 +95,7 @@ export interface InviteInput { kind: 'guest' | 'owner'; home: string; sender: st
 export interface Invite extends InviteInput { key: string; credit?: number | null; from_stay?: string | null; opened_at: string | null; used_at: string | null; created_at: string }
 /** An invitation as the person invited sees it. */
 export interface OpenInvite { kind: 'guest' | 'owner'; sender: string; name: string; note: string; checkin: string | null; checkout: string | null; rate?: number | null; slug: string; home: { name: string; photo?: string } | null; /** The last day these dates are kept for them. */ held: string | null }
-export type BookingInput = Omit<Booking, 'direct_price' | 'needs_sign' | 'deposit' | 'typed' | 'sent' | 'hidden' | 'claim' | 'claim_ok' | 'refunded_at' | 'guest_key' | 'trip' | 'invite' | 'id' | 'uid' | 'message' | 'our_pct' | 'card_paid' | 'created_at' | 'alerted_at'> & { refunded_at?: string | null };
+export type BookingInput = Omit<Booking, 'direct_price' | 'no_refund' | 'needs_sign' | 'deposit' | 'typed' | 'sent' | 'hidden' | 'claim' | 'claim_ok' | 'refunded_at' | 'guest_key' | 'trip' | 'invite' | 'id' | 'uid' | 'message' | 'our_pct' | 'card_paid' | 'created_at' | 'alerted_at'> & { refunded_at?: string | null };
 
 export type HomeStatus = 'draft' | 'live' | 'paused';
 /** A home as the people who run it see it. Owners cannot change the slug, status, fees or Stripe fields. */
@@ -136,7 +139,7 @@ export interface MyReview { first: string; words: string; reply: string; removed
 /** Something the home cost, typed in by its owners. */
 export interface Cost { id: string; home: string; paid_on: string; kind: string; what: string; amount: number }
 /** What the building asked a night for a home of the same size, as the owner saw it. */
-export interface Official { id: string; home: string; checkin: string; checkout: string; nightly: number; seen_on: string; /** Their service charge a night. */ service?: number; /** What their guest pays a night in all, tax included. */ full_price?: number | null; /** Looked up by us, not typed in. */ auto?: boolean }
+export interface Official { id: string; home: string; checkin: string; checkout: string; nightly: number; seen_on: string; /** Their service charge a night. */ service?: number; /** What their guest pays a night in all, tax included. */ full_price?: number | null; /** Their lowest price a guest can still cancel, and the service charge on it. */ flex?: number | null; flex_service?: number; /** Looked up by us, not typed in. */ auto?: boolean }
 /** An email that goes by itself: a week before arrival, or the day before they leave. */
 export interface AutoMail { kind: 'arrival' | 'leaving'; body: string; live: boolean }
 /** What a guest signed, and the card kept for damage. */
@@ -147,6 +150,6 @@ export interface StayTerms {
 /** A reply an owner sent a guest from here. */
 export interface Letter { id: string; body: string; sent_at: string; /** The guest wrote it, from their page. */ from_guest?: boolean; /** For us, not the owner. */ to_team?: boolean }
 
-export interface StayRequest { home: string; checkin: string; checkout: string; guests: number; name: string; email: string; phone: string; message: string; invite?: string; /** They came through the owner's own link to this home. */ sent?: boolean; advisor?: Advisor }
+export interface StayRequest { home: string; checkin: string; checkout: string; guests: number; name: string; email: string; phone: string; message: string; invite?: string; /** They came through the owner's own link to this home. */ sent?: boolean; advisor?: Advisor; /** They chose the non-refundable rate. */ noRefund?: boolean }
 export interface StayResult { total?: number; url?: string; key?: string }
 export interface SyncResult { name: string; ok: boolean; error?: string }

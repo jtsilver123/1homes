@@ -54,25 +54,31 @@ export function rateAdvice(S: Settings, bookings: Stay[], hushed: string[], now:
 
 export interface Beside {
   id: string; name: string; /** Which season it is, or null for the standard rate. */ season: string | null; auto: boolean;
-  /** Their price a night, their service charge, and the two together. */ price: number; service: number; theirs: number; /** What their guest pays a night, tax included. */ full: number | null;
+  /** Their price a night for a guest who can still cancel, their service charge, and the two together. */ price: number; service: number; theirs: number; /** Their non-refundable price with the charge, when it is lower. */ prepaid: number | null; /** What their guest pays a night, tax included. */ full: number | null;
   /** The owner's rate, their cleaning fee spread over the same nights, and the two together. */ rate: number; cleaning: number; yours: number;
   /** Dollars a night the owner's guest saves. Below 0: the building is cheaper. */ saves: number;
-  seen: string; /** Seen over a month ago. */ old: boolean; from: string; to: string; /** A rate to try that is just below theirs, or null when it is already there. */ idea: number | null;
+  seen: string; /** Seen over a month ago. */ old: boolean; from: string; to: string; /** The rate that is `under` % below theirs. */ target: number;
 }
-/** Staying just under the building: a guest saves about this share. */
-const UNDER = .05;
-/** What a guest pays for the same nights with the building and with the owner, both before tax and with every fee, one line for each of the owner's rates, newest first.
-    The idea is about 5% below the building. It lowers a rate as far as that takes, and raises one by at most 15% at a time. */
-export function beside(S: Settings, rows: Official[], now: string): Beside[] {
+/** How far below the building an owner starts, in %. */
+export const UNDER = 5;
+/** What a guest pays for the same nights with the building and with the owner, both before tax and with every fee, one line for each of the owner's rates, newest first. */
+export function beside(S: Settings, rows: Official[], now: string, under = UNDER): Beside[] {
   const out = new Map<string, Beside>();
   for (const o of rows.toSorted((a, b) => b.seen_on.localeCompare(a.seen_on))) {
     const s = season(S, o.checkin), name = s?.name ?? 'Standard'; if (out.has(name) || nights(o.seen_on, now) > 180) continue;
-    const rate = s?.rate ?? S.baseRate, price = Number(o.nightly), service = Number(o.service ?? 0), theirs = price + service, cleaning = (S.cleaningFee || 0) / nights(o.checkin, o.checkout), yours = rate + cleaning;
-    const best = Math.floor((theirs * (1 - UNDER) - cleaning) / 25) * 25, idea = best > rate ? near(Math.min(rate * 1.15, best)) : best;
-    out.set(name, { id: o.id, name, season: s?.name ?? null, auto: !!o.auto, price, service, theirs, full: o.full_price ? Number(o.full_price) : null, rate, cleaning, yours, saves: Math.round(theirs - yours), seen: o.seen_on, old: nights(o.seen_on, now) > 30, from: o.checkin, to: o.checkout,
-      idea: idea > 0 && idea !== rate && (yours > theirs * .98 || Math.abs(idea - rate) >= rate * .04) ? idea : null });
+    const low = Number(o.nightly) + Number(o.service ?? 0), price = Number(o.flex ?? o.nightly), service = Number((o.flex ? o.flex_service : o.service) ?? 0), theirs = price + service;
+    const rate = s?.rate ?? S.baseRate, cleaning = (S.cleaningFee || 0) / nights(o.checkin, o.checkout), yours = rate + cleaning;
+    out.set(name, { id: o.id, name, season: s?.name ?? null, auto: !!o.auto, price, service, theirs, prepaid: low < theirs - 1 ? low : null, full: o.full_price && low >= theirs - 1 ? Number(o.full_price) : null, rate, cleaning, yours, saves: Math.round(theirs - yours), seen: o.seen_on, old: nights(o.seen_on, now) > 30, from: o.checkin, to: o.checkout,
+      target: Math.max(1, Math.floor((theirs * (1 - under / 100) - cleaning) / 5 + 1e-9) * 5) });
   }
   return [...out.values()].sort((a, b) => a.from.localeCompare(b.from));
+}
+export interface RateRule { /** % below the building. */ under: number; /** Move the prices each week to stay there. */ keep: boolean; /** Never below this. */ floor: number | null }
+/** The prices to move this week for an owner who asked us to. Only from prices read this week, by at most a fifth at a time in case one was read wrong, and never below their floor. */
+export function follow(S: Settings, rows: Official[], now: string, r: RateRule) {
+  const moved = !r.keep || !r.floor ? [] : beside(S, rows.filter(o => o.auto && nights(o.seen_on, now) <= 7), now, r.under)
+    .map(x => ({ season: x.season, was: x.rate, now: Math.max(r.floor!, Math.min(Math.floor(x.rate * 1.2), Math.max(Math.ceil(x.rate * .8), x.target))) })).filter(x => x.now !== x.was);
+  return { moved, base: moved.find(x => x.season === null)?.now ?? null, seasons: Object.fromEntries(moved.flatMap(x => x.season === null ? [] : [[x.season, x.now]])) };
 }
 
 /** The rate to list on each platform so the owner keeps what a direct night leaves them. */

@@ -51,7 +51,7 @@ export function Home({ home, settings: S, act, say, go }: ViewProps) {
         {!OPEN ? <input type="hidden" name="property" defaultValue={h.property ?? PROPERTIES[0].id} /> : <label>Which property is it in?<span className="hint">Sets the look of your side of the site</span><select name="property" defaultValue={h.property ?? ''}><option value="">Not one of these</option>{PROPERTIES.map(p => <option key={p.id} value={p.id}>{p.full}</option>)}</select></label>}
         <div className="f">{field('name', 'Name guests see', undefined, 0, 60)}{field('area', 'Area', undefined, 0, 80)}</div>
         <div className="f four">{num('bedrooms', 'Bedrooms')}{num('bedCount', 'Beds')}{num('bathrooms', 'Bathrooms', 0.5)}{num('sqft', 'Square feet')}</div>
-        <p className="small">Up to {S.maxGuests} guests. <button type="button" className="link" onClick={() => go('Rates')}>Change it under Rates</button></p>
+        <p className="small">Up to {S.maxGuests} guests. <button type="button" className="link" onClick={() => go('Rules')}>Change it under Booking rules</button></p>
       </Group>
       <Group title="First impression">{field('headline', 'Headline', 'The big line at the top of the page', 0, 120)}{field('tagline', 'One line under it', undefined, 0, 160)}{field('intro', 'Introduction', undefined, 4, 900)}</Group>
       <h3>When you have time</h3>

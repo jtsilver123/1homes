@@ -44,7 +44,7 @@ export function Calendar(p: ViewProps) {
       {Array.from({ length: (7 - new Date(addMonths(month, 1)).getUTCDay()) % 7 }, (_, i) => <div key={'y' + i} />)}
     </div>
     <p className="small key">{([['us', mine ? 'You are here' : 'Owners are here'], ['guest', 'Guest, booked direct'], ['ch', 'Guest, from another site'], ['held', 'Held'], ['shut', 'Closed']] as const).filter(([k]) => kinds.includes(k)).map(([k, l]) => <span key={k}><i className={`n-${k}`} />{l}</span>)}<span><i className="k-open" />Open</span></p>
-    <p className="small">Tap an open day to close it, or a stay to see it. </p>
+    <p className="small">Tap an open day to keep it for yourselves, or a stay to see it.</p>
     <OpenWeeks {...p} />
     <Subscribe {...p} />
   </>;

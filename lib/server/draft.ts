@@ -1,7 +1,7 @@
 import 'server-only';
 import Anthropic from '@anthropic-ai/sdk';
 import { env, refused, reply, runs } from './db.ts';
-import { aiLimit } from './limit.ts';
+import { AI, aiLimit } from './limit.ts';
 import { COUNTS, MOST, PIECES, fit, plain, type Draft } from '../draft.ts';
 
 const SYSTEM = `You help the owner of a private home in Cabo San Lucas set up its page on a site where guests book direct. The owner gives you their old listing, or answers to a few questions. Sort what they said into the fields, in clean, simple words.
@@ -31,8 +31,7 @@ export async function handler(req: Request) {
   try {
     const ai = new Anthropic({ apiKey: env('ANTHROPIC_API_KEY'), timeout: 60_000, maxRetries: 1 });
     const r = await ai.beta.messages.create({
-      model: 'claude-opus-5-6', max_tokens: 16000, output_config: { effort: 'medium', format: { type: 'json_schema', schema } },
-      betas: ['server-side-fallback-2026-07-01'], fallbacks: 'default',
+      model: AI, max_tokens: 16000, output_config: { effort: 'medium', format: { type: 'json_schema', schema } },
       system: SYSTEM, messages: [{ role: 'user', content: `<owner_words>\n${text.replaceAll('<', '‹')}\n</owner_words>` }],
     });
     // Anything but a finished answer is thrown away whole, never half used.

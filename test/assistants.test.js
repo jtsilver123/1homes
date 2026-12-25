@@ -34,6 +34,7 @@ async function world(t, { changes = true, ai } = {}) {
       catch (e) { return Response.json({ code: e.code, message: e.message }, { status: 400 }); }
     }
     assert.equal(token, 'svc'); // only to look up the stay we are emailing about
+    if (o.method === 'PATCH') { await db.query('update letters set sent_at = $1 where id = $2', [body.sent_at, u.searchParams.get('id').slice(3)]); return Response.json([]); }
     const at = u.searchParams.get('home');
     if (at) return Response.json((await db.query(`select * from ${u.pathname.split('/').pop()} where home = $1`, [at.slice(3)])).rows);
     return Response.json((await db.query(`select * from ${u.pathname.split('/').pop()} where id = $1`, [u.searchParams.get('id').slice(3)])).rows);
@@ -108,6 +109,36 @@ test('closing, opening and ticking work, and only on the owner’s own home', as
   await make('tick_job', { stay: job.stay, job: job.job, done: true });
   assert.ok(!(await w.use('whats_happening')).jobsDue.some(j => j.stay === b.id && j.job === job.job));
   for (const [n, a] of [['answer_request', { stay: theirs.id, answer: 'approve' }], ['open_nights', { stay: b.id }], ['answer_request', { stay: 'x', answer: 'decline' }], ['close_nights', { from: '2026-02-31', to: D(9), owner_staying: false }], ['close_nights', { from: D(-3), to: D(-1), owner_staying: false }], ['answer_request', { stay: b.id }], ['money', { extra: 1 }]]) assert.ok((await w.use(n, a)).error, n);
+});
+
+test('it can change a price, add a stay, mark money as arrived and write to a guest, each in two steps', async t => {
+  const w = await world(t), b = await w.stay(40, 45), make = async (n, a) => { const x = await w.use(n, a); assert.ok(x.code, x.error); return [x.says, await w.use('confirm_change', { code: x.code })]; };
+  const data = async () => (await w.db.query('select data from homes where id = $1', [w.home])).rows[0].data;
+  await w.db.query(`update homes set direct_pct = 0, data = data || '{"baseRate": 1000, "ours": true, "payOnline": false, "seasons": [{"name": "Summer", "from": "06-01", "to": "08-31", "rate": 800, "minNights": 3}]}' where id = $1`, [w.home]);
+  assert.match((await make('change_price', { price: 1100 }))[0], /^Change your usual price from \$1,000 to \$1,100 a night\.$/); assert.equal((await data()).baseRate, 1100);
+  assert.match((await make('change_price', { season: 'summer', price: 900, shortest_stay: 4 }))[0], /^Change Summer from \$800 to \$900 a night, and the shortest stay to 4 nights or more\.$/); assert.deepEqual((await data()).seasons, [{ name: 'Summer', from: '06-01', to: '08-31', rate: 900, minNights: 4 }]);
+  assert.match((await w.use('prices')).seasons[0].name, /Summer/);
+  const stale = await w.use('change_price', { price: 1200 }); await w.db.query(`update homes set data = data || '{"baseRate": 1150}' where id = $1`, [w.home]); assert.match((await w.use('confirm_change', { code: stale.code })).error, /changed since/);
+  for (const a of [{ price: 5000 }, { price: 100 }, { season: 'Nope', price: 900 }, {}]) assert.ok((await w.use('change_price', a)).error, JSON.stringify(a)); assert.equal((await data()).baseRate, 1150);
+  const [says] = await make('add_stay', { from: D(60), to: D(64), booked_on: 'airbnb', total: 5000.5 }); assert.match(says, /booked on Airbnb.*\$5,000\.50\. Nobody is emailed/);
+  const added = (await w.db.query('select name, status, total, our_pct from bookings where checkin = $1', [D(60)])).rows[0]; assert.deepEqual([added.name, added.status, +added.total, +added.our_pct], ['Airbnb guest', 'confirmed', 5000.5, 0]);
+  assert.match((await w.use('add_stay', { from: D(61), to: D(66), booked_on: 'direct', guest: 'Bo' })).error, /already taken/); assert.match((await w.use('add_stay', { from: D(70), to: D(72), booked_on: 'direct' })).error, /name/); assert.match((await w.use('add_stay', { from: D(70), to: D(72), booked_on: 'Nowhere' })).error, /Airbnb/);
+  await w.db.query('update bookings set sent = false, our_pct = 0 where id = $1', [b.id]); w.mail.length = 0;
+  assert.match((await w.use('money_arrived', { stay: b.id, amount: 2000 })).error, /still owe \$1,000/);
+  assert.match((await make('money_arrived', { stay: b.id, amount: 400 }))[0], /\$600 is then still to come\. They get an email/); assert.match(w.mail[0].text, /\$400\. \$600 is still to pay/);
+  await make('money_arrived', { stay: b.id }); assert.equal(+(await w.db.query('select paid from bookings where id = $1', [b.id])).rows[0].paid, 1000); assert.match(w.mail[2].text, /paid in full/); assert.match((await w.use('money_arrived', { stay: b.id })).error, /already paid/);
+  w.mail.length = 0; const [said, sent] = await make('write_to_guest', { stay: b.id, words: 'Hi Dana, the crib is ready.' }); assert.match(said, /^Email Dana Reed: “Hi Dana, the crib is ready\.”$/); assert.equal(sent.guest, 'It was sent.'); assert.deepEqual(w.mail.map(m => m.to), ['dana@guest.com', 'ana@x.com']);
+  assert.ok((await w.db.query('select sent_at from letters where booking = $1', [b.id])).rows.every(x => x.sent_at));
+  // What stays with the owner alone has no tool, and the database refuses it too
+  for (const kind of ['cancel', 'pay', 'terms', 'owner', 'bank']) await assert.rejects(w.bot('select assistant_ask($1, $2, $3)', [w.home, kind, JSON.stringify({ stay: b.id })]), /made on the site itself/);
+  for (const fn of ['assistant_records', 'assistant_read']) assert.ok((await w.bot(`select ${fn}($1)`, [w.other]).catch(e => e.message)).match?.(/denied|not found/), fn);
+});
+
+test('a card payment marks itself, and a hidden guest stays hidden', async t => {
+  const w = await world(t); await w.db.query(`update homes set data = data || '{"payOnline": true}' where id = $1`, [w.home]);
+  const b = await w.stay(40, 45, 'request'); await w.db.query(`update bookings set sent = false, our_pct = 10, status = 'confirmed' where id = $1`, [b.id]);
+  assert.match((await w.use('money_arrived', { stay: b.id })).error, /pays by card/);
+  assert.match((await w.use('write_to_guest', { stay: b.id, words: 'Call me on +1 (555) 010-9999' })).error, /Leave out phone/);
 });
 
 test('an assistant that may only look cannot change anything, and a disconnected one is shut out', async t => {

@@ -32,21 +32,21 @@ const FIRST: Home = {
   placeTitle: 'Médano Beach, on foot',
   placeText: 'Most beaches here are too rough for swimming. Médano Beach is on the calmer bay. Walk to dinner, or take a water taxi out to the arch.',
   nearby: 'The marina, for fishing charters, whale trips and boats to Land’s End.',
-  gettingHere: 'Los Cabos International (SJD) is about 45 minutes by road.',
+  gettingHere: 'Los Cabos International (SJD) is around 50 minutes by road.',
   arrival: 'Check in from 3 pm. Check out by noon.',
   rules: 'No pets; service animals are welcome. The home is smoke-free.',
   photos: [
-    { id: 'hero', name: 'Living room', text: 'The glass folds back and the room becomes part of the terrace.', src: '/home/hero.webp' },
-    { id: 'living', name: 'The sofa', text: 'A wraparound sofa, facing the arch.', src: '/home/living.webp' },
-    { id: 'dining', name: 'Dining table', text: 'A long table under clay lamps, for the fish you caught that morning.', src: '/home/dining.webp' },
-    { id: 'kitchen', name: 'Kitchen', text: 'A full kitchen with a stone island to gather around.', src: '/home/kitchen.webp' },
-    { id: 'terrace', name: 'Terrace', text: 'Covered for the middle of the day, open to the breeze, with deep sofas and the water in front of you.', src: '/home/terrace.webp' },
-    { id: 'pool', name: 'Plunge pool', text: 'A private plunge pool, with the bay behind it. Good before breakfast and better after the beach.', src: '/home/pool.webp' },
-    { id: 'primary', name: 'King bedroom, bay view', text: 'A king bed, cotton sheets and Land’s End in the window. Wake up and check the water from bed.', src: '/home/primary.webp' },
-    { id: 'king2', name: 'King bedroom, marina view', text: 'A second king room, with a balcony that looks over the marina.', src: '/home/king2.webp' },
-    { id: 'twin', name: 'Third bedroom', text: 'Two queen beds, for kids or for friends.', src: '/home/twin.webp' },
-    { id: 'bath', name: 'Bathroom with a tub', text: 'A deep soaking tub between glass showers, with a sink on each side.', src: '/home/bath.webp' },
-    { id: 'bath2', name: 'Bathroom with a shower', text: 'A rain shower, a long stone sink and robes to come back to.', src: '/home/bath2.webp' },
+    { id: 'hero', name: 'Living room', text: 'The glass folds back and the room becomes part of the terrace.', src: '/home/hero-hd.webp' },
+    { id: 'living', name: 'The sofa', text: 'A wraparound sofa, facing the arch.', src: '/home/living-hd.webp' },
+    { id: 'dining', name: 'Dining table', text: 'A long table under clay lamps, for the fish you caught that morning.', src: '/home/dining-hd.webp' },
+    { id: 'kitchen', name: 'Kitchen', text: 'A full kitchen with a stone island to gather around.', src: '/home/kitchen-hd.webp' },
+    { id: 'terrace', name: 'Terrace', text: 'Covered for the middle of the day, open to the breeze, with deep sofas and the water in front of you.', src: '/home/terrace-hd.webp' },
+    { id: 'pool', name: 'Plunge pool', text: 'A private plunge pool, with the bay behind it. Good before breakfast and better after the beach.', src: '/home/pool-hd.webp' },
+    { id: 'primary', name: 'King bedroom, bay view', text: 'A king bed, cotton sheets and Land’s End in the window. Wake up and check the water from bed.', src: '/home/primary-hd.webp' },
+    { id: 'king2', name: 'King bedroom, marina view', text: 'A second king room, with a balcony that looks over the marina.', src: '/home/king2-hd.webp' },
+    { id: 'twin', name: 'Third bedroom', text: 'Two queen beds, for kids or for friends.', src: '/home/twin-hd.webp' },
+    { id: 'bath', name: 'Bathroom with a tub', text: 'A deep soaking tub between glass showers, with a sink on each side.', src: '/home/bath-hd.webp' },
+    { id: 'bath2', name: 'Bathroom with a shower', text: 'A rain shower, a long stone sink and robes to come back to.', src: '/home/bath2-hd.webp' },
   ],
 };
 
@@ -55,6 +55,8 @@ const SAMPLE_TERMS = ['Full refund up to 60 days before arrival, half up to 30 d
 const words = (s?: string | null) => (s ?? '').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
 /** Has the owner written their own cancellation terms? Spaces, capitals and punctuation do not count. */
 export const ownTerms = (s?: string | null) => !!words(s) && !SAMPLE_TERMS.some(x => words(x) === words(s));
+/** What a guest agrees to at the non-refundable rate. The same words as no_refund_terms() in 0036_easier_rates.sql. */
+export const NO_REFUND = 'This is the non-refundable rate. If you cancel, nothing is paid back. If the owners have to cancel, you get everything back.';
 /** Goes beside every price until the owner says the prices are real. */
 export const sampleNote = (S: Pick<Settings, 'sample'>) => S.sample ? ' Sample rates.' : '';
 

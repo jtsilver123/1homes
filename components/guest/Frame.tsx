@@ -62,7 +62,7 @@ export const Demo = () => store.demo ? <div className="g-demo">Preview: rates an
 
 export function Footer({ mark = BRAND, place, note, email, cabo = '/cabo' }: { cabo?: string; mark?: string; place?: string; note?: string; email?: string }) {
   return <footer className="g-foot"><div className="in"><div className="mark">{mark === BRAND && <Logo />}<span>{mark}</span></div><div className="row2">
-    <p>{place ? `${place}. Rented to you by the people who own it.` : 'Each home is rented to you by the people who own it.'}{note && ` ${note}`}</p>
+    <p>{place ? `${place}. Rented to you by the people who own it.` : OPEN ? 'Each home is rented to you by the people who own it.' : 'Rented to you by the people who own it.'}{note && ` ${note}`}</p>
     <nav aria-label="Footer">{email && <a href={`mailto:${email}`}>{email}</a>}<Link href={cabo}>Cabo guides</Link>{OPEN && <Link href="/owners">For owners</Link>}<Link href="/advisors">For travel advisors</Link><Link href="/terms">Terms</Link><Link href="/privacy">Privacy</Link><Link href="/admin">Owner sign-in</Link></nav>
   </div></div></footer>;
 }

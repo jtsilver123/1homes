@@ -1,8 +1,11 @@
 import 'server-only';
 import { homeOf } from '../site.ts';
-import { officialRooms } from '../properties.ts';
+import { follow, type RateRule } from '../advice.ts';
+import { usd } from '../format.ts';
+import { officialRooms, propertyOf } from '../properties.ts';
+import { pricesMoved } from './email.ts';
 import { add, nights, season, today } from '../pricing.ts';
-import type { HomeRow, Settings } from '../types.ts';
+import type { HomeRow, Official, Settings } from '../types.ts';
 import { db, env, refused, reply, runs } from './db.ts';
 
 // Reads what the building itself asks for a home of the same size, from the prices on its own booking page. The owner says the building agreed to this.
@@ -10,9 +13,9 @@ import { db, env, refused, reply, runs } from './db.ts';
 const round = (n: number) => Math.round(n * 100) / 100;
 const FEED = 'https://1hotels.dolli.cloud/api', AGENT = 'CaboPrivateStays-RateCheck/1.0';
 export interface Dates { checkin: string; checkout: string }
-export interface Price { nightly: number; /** Their service charge a night. */ service: number; /** All a guest pays a night, tax included. */ full: number }
+export interface Price { nightly: number; /** Their service charge a night. */ service: number; /** All a guest pays a night, tax included. */ full: number; /** The same two for their lowest price a guest can still cancel, when there is one. */ flex?: number; flexService?: number }
 export interface Found extends Dates, Price {}
-interface Rate { roomTypeCode?: string; rates?: { total?: { amountBeforeTax?: number; amountAfterTax?: number; currencyCode?: string; decimals?: number; taxes?: { tax?: { type?: string; amount?: number; effectiveDate?: string; expireDate?: string }[] } } }[] }
+interface Rate { roomTypeCode?: string; rates?: { /** One with a day to cancel by can be cancelled. */ cancelPolicies?: { deadline?: unknown }[]; total?: { amountBeforeTax?: number; amountAfterTax?: number; currencyCode?: string; decimals?: number; taxes?: { tax?: { type?: string; amount?: number; effectiveDate?: string; expireDate?: string }[] } } }[] }
 
 /** Dates to ask about: up to three stays inside each of the owner's seasons, over the next year. */
 export function toAsk(S: Settings, now: string): Dates[][] {
@@ -32,8 +35,8 @@ const SERVICE = '14';
 export function lowest(answer: unknown, rooms: readonly string[], n: number): Price | null {
   const list = (Array.isArray(answer) ? answer : []).flatMap(x => (x as { roomRates?: Rate[] })?.roomRates ?? []);
   for (const room of rooms) {
-    const l = list.filter(r => r.roomTypeCode === room).flatMap(r => r.rates ?? []).flatMap(({ total: t }) => t?.currencyCode === 'USD' && Number(t.amountBeforeTax) > 0 ? [((unit: number) => ({ nightly: round(Number(t.amountBeforeTax) / unit / n), service: round((t.taxes?.tax ?? []).reduce((a, x) => a + (x.type === SERVICE ? (Number(x.amount) || 0) * (x.effectiveDate && x.expireDate ? nights(x.effectiveDate, x.expireDate) + 1 : n) : 0), 0) / unit / n), full: round(Math.max(Number(t.amountAfterTax) || 0, Number(t.amountBeforeTax)) / unit / n) }))(10 ** (t.decimals ?? 2))] : []);
-    if (l.length) return l.sort((a, b) => a.nightly - b.nightly)[0];
+    const l = list.filter(r => r.roomTypeCode === room).flatMap(r => r.rates ?? []).flatMap(({ total: t, cancelPolicies: c }) => t?.currencyCode === 'USD' && Number(t.amountBeforeTax) > 0 ? [((unit: number) => ({ flex: !!c?.some(x => x.deadline), nightly: round(Number(t.amountBeforeTax) / unit / n), service: round((t.taxes?.tax ?? []).reduce((a, x) => a + (x.type === SERVICE ? (Number(x.amount) || 0) * (x.effectiveDate && x.expireDate ? nights(x.effectiveDate, x.expireDate) + 1 : n) : 0), 0) / unit / n), full: round(Math.max(Number(t.amountAfterTax) || 0, Number(t.amountBeforeTax)) / unit / n) }))(10 ** (t.decimals ?? 2))] : []);
+    if (l.length) { const [{ flex: _, ...low }] = l.sort((a, b) => a.nightly - b.nightly), f = l.find(x => x.flex); return { ...low, ...(f && { flex: f.nightly, flexService: f.service }) }; }
   }
   return null;
 }
@@ -59,6 +62,15 @@ async function look(S: Settings, o: NonNullable<ReturnType<typeof officialRooms>
   return out;
 }
 
+/** For an owner who asked us to stay a set % below the building: moves their prices, and emails them what changed. */
+async function move(h: HomeRow) {
+  const rule = (await db<RateRule[]>(`rate_rules?home=eq.${h.id}&keep=is.true&select=under,keep,floor`, 'GET'))[0]; if (!rule) return 0;
+  const rows = await db<Official[]>(`official_rates?home=eq.${h.id}&auto=is.true&order=created_at.desc&limit=60&select=*`, 'GET'), f = follow(h.data, rows, today(), { ...rule, under: Number(rule.under) });
+  if (!f.moved.length || !(await db<boolean>('rpc/follow_rates', 'POST', { p_home: h.id, p_base: f.base, p_seasons: f.seasons }))) return 0;
+  await pricesMoved(h.id, f.moved.map(x => `${x.season ?? 'Usual price'}: ${usd(x.was)} is now ${usd(x.now)}`), Number(rule.under), propertyOf(homeOf(h.data).property)?.name ?? 'the building');
+  return f.moved.length;
+}
+
 /** The schedule looks for one home that is due; an owner's button looks for theirs, at most once an hour. */
 export async function handler(req: Request) {
   const scheduled = !!env('SYNC_KEY') && req.headers.get('x-sync-key') === env('SYNC_KEY');
@@ -72,7 +84,7 @@ export async function handler(req: Request) {
       if (last && Date.now() - Date.parse(last.created_at) < (home ? 36e5 : 6.5 * 864e5)) { if (home) return reply({ found: 0, recent: true }); continue; }
       const found = await look(h.data, o);
       if (found.length) await db('rpc/save_official', 'POST', { p_home: h.id, p_rows: found });
-      return reply({ found: found.length });
+      return reply({ found: found.length, moved: found.length ? await move(h) : 0 });
     }
     return reply({ found: 0 });
   } catch (e) { console.error('Official rate:', (e as Error).message); return reply({ error: 'We could not read the building’s prices just now. Please try again later, or type one in.' }, 502); }

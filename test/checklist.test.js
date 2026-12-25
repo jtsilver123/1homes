@@ -12,7 +12,7 @@ test('every sold stay gets the jobs, from any channel; blocks and cancelled stay
     ['1', 'a', '2027-03-03', true, false], ['2', 'a', '2027-03-08', false, false], ['1', 'c', '2027-03-15', false, true], ['2', 'c', '2027-03-20', false, false]]);
   assert.deepEqual(dueNow(list, '2027-03-15').map(j => j.booking.id + j.task.id), ['2a', '1c']);
   // Once the guest has left, getting ready for them is no longer asked for.
-  assert.deepEqual(dueNow(list, '2027-03-21').map(j => j.booking.id + j.task.id), ['1c', '2c']);
+  assert.deepEqual(dueNow(list, '2027-03-21').map(j => j.booking.id + j.task.id), ['2c']); // and once the next guest has moved in, tidying up after the last one is over
   assert.deepEqual(dueNow(list, '2027-04-10'), []);
 });
 

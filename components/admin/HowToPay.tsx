@@ -27,7 +27,7 @@ export function HowToPay({ home, say, main, mine }: Pick<ViewProps, 'home' | 'sa
         : <label>Your own words<textarea rows={6} maxLength={MAX} value={own} onChange={e => setOwn(e.target.value)} /></label>}
       <button type="button" className="link" onClick={() => { setError(''); setOwn(own === undefined ? written(on) : undefined); }}>{own === undefined ? 'Write it in my own words' : 'Choose from the list instead'}</button>
       {text && !none && own === undefined && <div className="see"><b>Your guest sees</b><p>{text}</p></div>}
-      <p className="small">Only {all ? 'guests you approve' : 'your own guests'} see this, after you say yes to their stay. Never put a password or a card number here. When the money arrives, {all ? 'press “It has arrived” on Today' : 'open the stay and fill in Paid'}. Their page then shows how to get in.</p>
+      <p className="small">Only {all ? 'guests you approve' : 'your own guests'} see this, after you say yes to their stay. Never put a password or a card number here. When the money arrives, {all ? 'press “It has arrived” on Today' : 'open the stay and press “It has arrived”'}. Their page then shows how to get in.</p>
       <p className="err" role="alert">{error}</p>
       <div className="acts"><button disabled={busy || (none ? '' : text) === was}>{busy ? 'Saving…' : 'Save'}</button></div></form>
       : was ? <p style={{ whiteSpace: 'pre-wrap', marginTop: 12 }}>{was}</p> : <p className="small">Only the main owner can write this.</p>}

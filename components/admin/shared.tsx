@@ -33,7 +33,7 @@ export interface Asked { in?: string; out?: string }
 /** Shows a short note. With `undo`, the note offers to take the change back. */
 export type Say = (text: string, bad?: boolean, undo?: () => void) => void;
 
-export type Tab = 'Today' | 'Welcome' | 'People' | 'Invite' | 'Bookings' | 'Calendar' | 'Checklist' | 'Channels' | 'Rates' | 'Payouts' | 'Home' | 'Assistant' | 'Setup';
+export type Tab = 'Today' | 'Welcome' | 'People' | 'Invite' | 'Bookings' | 'Calendar' | 'Checklist' | 'Channels' | 'Rates' | 'Payouts' | 'Home' | 'Assistant' | 'Setup' | 'Rules' | 'Settings';
 /** Everything loaded: one home's records, or all of them on the team's first page. */
 export interface Data { bookings: Booking[]; channels: Channel[]; tasks: Task[]; done: Done[]; payouts: Payout[] }
 

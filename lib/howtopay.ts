@@ -1,3 +1,5 @@
+import { usd } from './format.ts';
+
 /** The ways a guest can pay an owner directly. The owner fills in a few lines and this writes the words the guest sees. No money passes through us. */
 export interface Way { id: 'bank' | 'zelle' | 'venmo' | 'interac' | 'card'; name: string; about: string; /** The first line the guest reads. */ says: string; fields: { label: string; hint?: string; need?: boolean; link?: boolean }[] }
 export const WAYS: Way[] = [
@@ -11,7 +13,9 @@ export const WAYS: Way[] = [
 export type Filled = Partial<Record<Way['id'], Record<string, string>>>;
 export const MAX = 1200;
 /** What a guest's tap on “I have sent it” writes to the owners. */
-export const SENT = 'I have sent the payment.';
+export const sentWords = (due: number) => `I have sent ${usd(due)}.`;
+/** The amount in those words, or nothing. A part payment changes what is due, so the button comes back by itself. */
+export const sentAmount = (t: string) => /^I have sent (\$[\d,.]*\d)\.$/.exec(t)?.[1];
 
 const one = (t = '') => t.replace(/\s+/g, ' ').trim();
 /** What the guest reads. */

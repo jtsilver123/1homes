@@ -1,9 +1,9 @@
 // The estimate a guest sees. The database recalculates it with the same rules:
-// quote() in supabase/migrations/0012_direct.sql. Change the two together.
+// quote() in supabase/migrations/0036_easier_rates.sql. Change the two together.
 import type { Block, Settings, Season } from './types.ts';
 
 export interface RateGroup { name: string; rate: number; nights: number }
-export interface Quote { nights: number; groups: RateGroup[]; room: number; cleaning: number; tax: number; total: number; error?: undefined }
+export interface Quote { nights: number; groups: RateGroup[]; /** The nights, after `off`. */ room: number; /** Taken off for giving up a refund. */ off: number; cleaning: number; tax: number; total: number; error?: undefined }
 export interface QuoteError { error: string; total?: undefined }
 
 const DAY = 864e5;
@@ -19,8 +19,8 @@ export function season(S: Settings, d: string): Season | undefined {
   return S.seasons.find(s => s.from <= s.to ? m >= s.from && m <= s.to : m >= s.from || m <= s.to);
 }
 
-/** `deal`: an owner chose these dates on a personal link, so any length is agreed, and may have set their own nightly rate. */
-export function quote(S: Settings, checkin: string, checkout: string, guests: number, now = today(), deal?: { rate?: number | null }): Quote | QuoteError {
+/** `deal`: an owner chose these dates on a personal link, so any length is agreed, and may have set their own nightly rate. `noRefund`: the guest gives up their refund for the owner's % off the nights. */
+export function quote(S: Settings, checkin: string, checkout: string, guests: number, now = today(), deal?: { rate?: number | null }, noRefund = false): Quote | QuoteError {
   if (!ok(checkin) || !ok(checkout)) return { error: 'Choose an arrival and a departure date.' };
   const n = nights(checkin, checkout);
   if (n < 1) return { error: 'Choose a day to leave that is after you arrive.' };
@@ -37,8 +37,9 @@ export function quote(S: Settings, checkin: string, checkout: string, guests: nu
     if (g) g.nights++; else groups.push({ name, rate, nights: 1 });
   }
   if (n < min && !deal) return { error: `For these dates, please stay ${min} nights or more.` };
+  const full = room; if (noRefund && !deal?.rate) room = Math.round(room * (100 - (S.noRefund ?? 0)) + 1e-6) / 100;
   const cents = Math.round((room + S.cleaningFee) * (1 + S.taxRate) * 100 + 1e-6);
-  return { nights: n, groups, room, cleaning: S.cleaningFee, tax: cents / 100 - room - S.cleaningFee, total: cents / 100 };
+  return { nights: n, groups, room, off: full - room, cleaning: S.cleaningFee, tax: cents / 100 - room - S.cleaningFee, total: cents / 100 };
 }
 /** The first day of a date's year. */
 export const yearOf = (d: string) => d.slice(0, 4) + '-01-01';

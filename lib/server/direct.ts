@@ -58,7 +58,7 @@ async function one(l: Row, token: string) {
   }
   await db('rpc/save_direct', 'POST', { p_home: l.home, p_stays: stays(found, l) });
   const [h] = await db<HomeRow[]>(`homes?id=eq.${l.home}&select=data`, 'GET');
-  if (h.data.sample) throw new Told('Your prices are not confirmed yet, so none were sent. Switch on “My prices are right” under Rates.');
+  if (h.data.sample) throw new Told('Your prices are not confirmed yet, so none were sent. Switch on “My prices are right” under Booking rules.');
   const held = await db<{ checkin: string; checkout: string; status: string; channel: string | null; hold_until: string | null }[]>(`bookings?home=eq.${l.home}&checkout=gt.${today()}&status=in.(confirmed,blocked,conflict,hold)&select=checkin,checkout,status,channel,hold_until`, 'GET');
   const taken = held.filter(b => b.status === 'conflict' ? b.channel : b.status !== 'hold' || Date.parse(b.hold_until ?? '') > Date.now()).map(b => ({ start: b.checkin, end: b.checkout }));
   const now = plan(h.data, taken), list = changes(now, l.sent);

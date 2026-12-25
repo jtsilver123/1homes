@@ -383,10 +383,9 @@ details.ready{padding-block:8px}
 .season{border-top:1px solid var(--line)}.season:first-of-type{border-top:0}.season summary{display:grid;grid-template-columns:1.3fr 1fr auto;gap:2px 20px;padding:14px 0;align-items:baseline;cursor:pointer}.season summary b{font-weight:500}.season summary .small{grid-column:1/-1}.season .acts{margin:14px 0 18px}.season+.ghost{margin-top:14px}
 .day{border:0;padding:0;margin:0;display:grid;grid-template-columns:1.6fr 1fr;gap:6px;min-width:0}.day legend{padding:0;font-size:16px}
 .savebar.on{background:var(--ground,#f6f4f0)}
-.ask .count{display:none}
 @media(max-width:700px){
 .vista{height:120px;margin-top:16px}.vista.busy{display:none}
-.tabs{padding:0 6px;justify-content:space-between}.tabs button{padding:10px 11px;font-size:16px}.tabs .ask{display:none}
+.tabs{padding:0 6px;justify-content:space-between}.tabs button{padding:10px 11px;font-size:16px}
 .tabs .count{min-width:9px;width:9px;height:9px;padding:0;margin-left:5px;font-size:0;border-radius:50%;display:inline-block}
 .subs,.c-views{mask-image:linear-gradient(90deg,#000 calc(100% - 28px),#0000)}.subs::after,.c-views::after{content:'';flex:0 0 20px}
 .nextup{flex-direction:column;align-items:stretch}.season summary{grid-template-columns:1fr auto}.season summary b{grid-column:1/-1}
@@ -428,7 +427,6 @@ body:has(.savebar.on) #msg{bottom:96px}
 .sum>summary{display:flex;flex-wrap:wrap;gap:4px 16px;justify-content:space-between;align-items:baseline;list-style:none}.sum>summary::-webkit-details-marker{display:none}.sum>summary b{font-weight:500;font-size:20px}.sum>summary .small{text-decoration:underline;text-underline-offset:4px}.sum[open]>summary .small{color:var(--mute)}.sum{margin-bottom:8px}
 @media(max-width:700px){.shots{grid-template-columns:1fr 1fr;gap:10px}.shots li:has(details[open]){grid-column:1/-1}.shots .card{padding:0 0 4px;overflow:hidden}.shots .fold{padding-inline:12px}.shots summary{font-size:16px}}
 @media(max-width:700px){.shots .cover{margin:0}.shots .cover .pill{left:10px;top:10px}}
-.askme{display:none!important}@media(max-width:700px){#admin .ab .askme{display:inline-flex!important}}
 .job:has(.sure),.card .job:has(.sure){grid-template-columns:1fr}.job .sure{flex-wrap:wrap}
 .answer{margin-bottom:10px}.answer:has(.sure)>:not(.sure){display:none}
 @media(max-width:700px){#admin .ab a.wide{display:none}#admin .mh.two>button{padding-inline:10px;white-space:nowrap}}
@@ -471,3 +469,14 @@ body:has(dialog[open]) #msg{bottom:auto;top:12px}
 .more>div>:is(p,label)+:is(p,label,.acts){margin-top:14px}
 @media(max-width:700px){.todo.by .job>.small{margin-left:0}}
 html:has(.savebar.on){scroll-padding-bottom:96px}
+
+/* Prices beside the building's. */
+.below{display:grid;gap:16px}.below>*{margin:0}
+.below .steps{display:flex;align-items:center;gap:14px;flex-wrap:wrap;font-size:21px}.below .steps b{min-width:2.2em;text-align:center;font-weight:500}.below .steps button{width:48px;min-height:48px;padding:0;font-size:22px}
+.below table{width:100%;border-collapse:collapse}.below :is(th,td){text-align:right;font-weight:400;padding:12px 0 12px 14px;border-top:1px solid var(--line);vertical-align:baseline;white-space:nowrap}.below :is(th,td):first-child{text-align:left;padding-left:0;white-space:normal}.below thead th{border-top:0;font-size:15px;color:var(--mute);padding-block:0 8px}.below td b{font-weight:500}.below s{color:var(--mute)}
+.below .from+.from{border-top:1px solid var(--line);padding-top:14px}.below .from .acts{gap:20px}
+/* Settings: a short list of pages. */
+.sets{display:grid;padding:0!important}.sets button{display:grid;grid-template-columns:1fr auto;gap:2px 16px;text-align:left;background:none;color:var(--ink);border:0;border-radius:0;padding:18px 22px;min-height:64px;align-items:center}.sets button+button{border-top:1px solid var(--line)}.sets button:hover{background:var(--tint)}.sets b{font-weight:500}.sets span{grid-column:1;color:var(--mute);font-size:16px}.sets i{grid-area:1/2/3/3;font-style:normal;color:var(--mute)}
+.pick1{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;border:0;padding:0;margin:14px 0 0}.pick1 legend{padding-bottom:10px;font-weight:500}.pick1 button{min-height:56px}
+.below .steps{margin-left:0;padding-left:0}.below>button.link{justify-self:start}
+.card .acts:last-child{margin-top:12px}

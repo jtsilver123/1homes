@@ -13,7 +13,7 @@ export function Terms({ home, act }: Pick<ViewProps, 'home' | 'act'>) {
   const n = Math.round(+amount || 0);
   return <div style={{ marginTop: 28 }}>
     <h2>Protect your home</h2>
-    <More id="agreement" title="Rental agreement" hint={live ? 'On. Guests sign it before they pay' : 'Off'}>
+    <More id="agreement" title="Rental agreement" hint={live ? 'On. Guests sign it on their page' : 'Off'}>
       <p>Guests who book direct read this and sign with their name, before they pay and before they see how to get in.</p>
       <p><b>This is a starting point, not legal advice.</b> Please have a lawyer who knows Mexican rentals read it before you turn it on, and ask your building if it needs its own form.</p>
       <label>Your agreement<textarea rows={14} maxLength={30000} value={text} onChange={e => setText(e.target.value)} /></label>
@@ -31,7 +31,7 @@ export function Terms({ home, act }: Pick<ViewProps, 'home' | 'act'>) {
 }
 
 /** On a stay: whether they signed, what was sent, and asking for the deposit. */
-export function StayPromise({ b, team, ours, say }: { b: Booking; team: boolean; /** Our own home, so the person asking also decides. */ ours: boolean } & Pick<ViewProps, 'say'>) {
+export function StayPromise({ b, team, ours, direct, say }: { b: Booking; /** They pay the owner, so nothing is collected here. */ direct: boolean; team: boolean; /** Our own home, so the person asking also decides. */ ours: boolean } & Pick<ViewProps, 'say'>) {
   const [t, setT] = useState<StayTerms>(), [open, setOpen] = useState(false), [amount, setAmount] = useState(''), [why, setWhy] = useState(''), [error, setError] = useState('');
   const load = () => store.stayTerms(b.id).then(setT, () => {});
   useEffect(() => { load(); }, [b.id]);
@@ -42,8 +42,8 @@ export function StayPromise({ b, team, ours, say }: { b: Booking; team: boolean;
   const fields = (l: string, hint: string, max: number) => <><label>Amount, $<input type="number" min="0" max={max} step="1" value={amount} onChange={e => setAmount(e.target.value)} /></label><label>{l}<span className="hint">{hint}</span><textarea rows={3} maxLength={1000} value={why} onChange={e => setWhy(e.target.value)} /></label></>;
   return <div className="promise" onInput={e => e.stopPropagation()}>
     <dl className="facts">
-      {b.needs_sign && <div><dt>Agreement</dt><dd>{t.signed ? <>Signed by {t.signed.name}, {day(t.signed.at)}<details><summary>Read what they signed</summary><p className="small" style={{ whiteSpace: 'pre-wrap' }}>{t.signed.words}</p></details></> : 'Not signed yet. Their page asks them to.'}</dd></div>}
-      {!!b.deposit && <div><dt>Damage deposit</dt><dd>Up to {usd(b.deposit)}. {b.sent ? 'Arrange this with them yourself, since they pay you directly.' : !d ? 'No card yet.' : d.answered_at ? d.taken ? `${usd(d.taken)} was charged. ${d.answer}` : `Nothing was charged. ${d.answer}` : d.asked_at ? `${team && !ours ? 'The owner' : 'You'} asked for ${usd(d.asked!)} on ${day(d.asked_at)}. ${team ? '' : ours ? 'It is waiting for an answer.' : 'We are looking at it.'}` : d.dropped_at ? 'Finished. The card is no longer kept.' : `Their card is kept until ${fmt(add(b.checkout, 14))}.`}</dd></div>}
+      {b.needs_sign && <div><dt>Agreement</dt><dd>{t.signed ? <>Signed by {t.signed.name}, {day(t.signed.at)}<details><summary>Read what they signed</summary><p className="small" style={{ whiteSpace: 'pre-wrap' }}>{t.signed.words}</p></details></> : b.checkout <= today() ? 'Not signed.' : 'Not signed yet. Their page asks them to, before it shows how to pay.'}</dd></div>}
+      {!!b.deposit && <div><dt>Damage deposit</dt><dd>Up to {usd(b.deposit)}. {direct ? 'Arrange this with them yourself. Nothing is collected here.' : !d ? 'No card yet.' : d.answered_at ? d.taken ? `${usd(d.taken)} was charged. ${d.answer}` : `Nothing was charged. ${d.answer}` : d.asked_at ? `${team && !ours ? 'The owner' : 'You'} asked for ${usd(d.asked!)} on ${day(d.asked_at)}. ${team ? '' : ours ? 'It is waiting for an answer.' : 'We are looking at it.'}` : d.dropped_at ? 'Finished. The card is no longer kept.' : `Their card is kept until ${fmt(add(b.checkout, 14))}.`}</dd></div>}
       {t.mailed.length > 0 && <div><dt>Emails sent</dt><dd>{t.mailed.map(m => `${m.kind === 'arrival' ? 'Before arrival' : 'Before leaving'}, ${day(m.at)}`).join('. ')}</dd></div>}
     </dl>
     {can && (open ? <div className="ask">{fields('What was damaged?', 'Say what it costs to put right. The guest reads this.', b.deposit!)}<div className="acts"><button type="button" onClick={() => go(() => store.askDeposit(b.id, +amount, why), ours ? 'Saved. Nothing is charged yet.' : 'Sent to our team. Nothing is charged yet.')}>Ask for {+amount > 0 ? usd(+amount) : 'it'}</button><button type="button" className="ghost" onClick={() => setOpen(false)}>Go back</button></div></div> : <button type="button" className="link" onClick={() => setOpen(true)}>Something was damaged</button>)}

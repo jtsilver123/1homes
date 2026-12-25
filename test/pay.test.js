@@ -2,9 +2,10 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { database, id } from '../testing/db.js';
 import { add, today } from '../lib/pricing.ts';
-import { arrived, cancelled, confirmation } from '../lib/messages.ts';
+import { arrived, cancelled, confirmation, confirmedSubject, partly } from '../lib/messages.ts';
 import { paysOwner } from '../lib/found.ts';
-import { SENT, read, written } from '../lib/howtopay.ts';
+import { OPEN } from '../lib/phase.ts';
+import { read, sentAmount, sentWords, written } from '../lib/howtopay.ts';
 import { handler as checkout } from '../lib/server/checkout.ts';
 
 Object.assign(process.env, { NEXT_PUBLIC_SUPABASE_URL: 'https://db', NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: 'pub', SUPABASE_SERVICE_ROLE_KEY: 'svc', SITE_URL: 'https://site', STRIPE_SECRET_KEY: 'sk', RESEND_API_KEY: 're', EMAIL_FROM: 'a@site' });
@@ -60,9 +61,16 @@ test('with instant card payment on, an owner’s own guest asks instead, and is 
   assert.equal((await w.db.query('select status from bookings where held')).rows[0].status, 'hold');
 });
 
+const SENT = sentWords(9000);
+test('a guest’s “I have sent it” names the amount, so a part payment brings the button back', () => {
+  assert.equal(SENT, 'I have sent $9,000.'); assert.equal(sentAmount(SENT), '$9,000'); assert.notEqual(sentAmount(SENT), '$4,000'); assert.equal(sentAmount('I have sent $9,000. Call me'), undefined);
+  const t = partly({ name: 'Bo Lee' }, 5000, 4000, 'https://p'); assert.match(t, /Hi Bo,[^]*\$5,000\. \$4,000 is still to pay[^]*https:\/\/p/);
+  assert.match(confirmedSubject('H', 10), /yes/); assert.match(confirmedSubject('H'), /confirmed/);
+});
 test('the email says who to pay, and never where to send the money', () => {
   const b = { name: 'Bo', checkin: D(5), checkout: D(9), guests: 2, total: 500, paid: 0 }, say = (x, here) => confirmation({ ...b, ...x }, 'H', '', 'https://p', here);
-  assert.match(say({ sent: true }, true), /You pay the owners directly\. How to pay is on your private page/); assert.match(say({ sent: true }, false), /Reply to this email to ask how to pay/); assert.match(say({}, true), /pay by card/);
+  assert.equal(OPEN, false); // our own home, so the words are ours
+  assert.match(say({ sent: true }, true), /You pay us directly\. How to pay is on your private page/); assert.match(say({ sent: true }, false), /Reply to this email to ask how to pay/); assert.match(say({}, true), /pay by card/);
 });
 
 test('a cancelled guest is told who has their money', () => {

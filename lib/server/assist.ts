@@ -1,7 +1,7 @@
 import 'server-only';
 import Anthropic from '@anthropic-ai/sdk';
 import { db, env, refused, reply, row, runs } from './db.ts';
-import { aiLimit } from './limit.ts';
+import { AI, aiLimit } from './limit.ts';
 import { channelFee, kept as keeps, ourFee } from '../money.ts';
 import { check, change, Locked, run, Told, TOOLS } from './mcp.ts';
 import { hidesContact, noContacts } from '../found.ts';
@@ -12,8 +12,9 @@ import type { Booking, Channel, HomeRow, Settings } from '../types.ts';
 export interface Turn { role: 'user' | 'assistant'; content: string }
 
 const SYSTEM = `You help the owners of one vacation home in Cabo San Lucas run it. You can read their records below, and look things up with your tools.
-You can suggest a change with answer_request, close_nights, open_nights or tick_job. Each one only shows the owner a button with what would happen. The change is made if they tap it, and not before, so never say it is done. Suggest a change only when the owner asks for it. After suggesting, say in one sentence that they can tap the button below.
-You cannot change prices, move money or write to guests yourself, and you cannot see door codes or contact details. Say where the owner can do that: Money, then Rates; Money, then Payments; Stays, then All stays, where opening a stay lets them send its guest a reply; or Home, then Door code and emails.
+You can suggest these changes: answer a request, close or open nights, tick a job, change a price or shortest stay, add a stay booked elsewhere, mark a payment as arrived, and email a guest. Each one only shows the owner a button with what would happen. The change is made if they tap it, and not before, so never say it is done. Suggest a change only when the owner asks for it. After suggesting, say in one sentence that they can tap the button below.
+Suggest that a payment has arrived only if the owner says they saw it in their bank or app. When the owner asks what to charge, look at prices first.
+You cannot cancel a booked stay, move money, or change how guests pay, the booking terms or who can sign in, and you cannot see door codes or contact details. Say where the owner can do that: to cancel, open the stay under Stays; how guests pay is under Money, then Payments; door codes and emails are under Home, then For your guests; the rest is under Home, then Settings.
 
 Use only the records and what the owner tells you. If something is not there, say so plainly. Never guess a price, a date, an amenity or a policy.
 A night is taken only if a stay with status confirmed, blocked or hold covers it. The checkout day is free for a new arrival. Requests hold no dates.
@@ -43,7 +44,7 @@ export function records(settings: Settings, bookings: Booking[], channels: Chann
 }
 
 // The connector's own tools, so this and an owner's own assistant can do the same things. The last step is left out: here it is the owner's button.
-const MINE = TOOLS.filter(t => t.kind === 'ask' || ['whats_happening', 'check_dates', 'good_weeks'].includes(t.name));
+const MINE = TOOLS.filter(t => t.kind === 'ask' || ['whats_happening', 'check_dates', 'prices', 'good_weeks'].includes(t.name));
 const GIVEN = MINE.map(t => ({ name: t.name, description: t.description.replace(' Nothing happens until confirm_change.', ' The owner gets a button for it.'), input_schema: { ...t.inputSchema, type: 'object' as const, properties: Object.fromEntries(Object.entries(t.inputSchema.properties).filter(([k]) => k !== 'home')) } }));
 
 /** Answers an owner's question, or drafts a reply to one guest. It may suggest changes; `code` is the owner tapping yes to one. */
@@ -72,8 +73,7 @@ export async function handler(req: Request) {
     let text = '';
     for (let round = 0; ; round++) {
       const r = await ai.beta.messages.create({
-        model: 'claude-opus-5-6', max_tokens: 16000, output_config: { effort: 'medium' },
-        betas: ['server-side-fallback-2026-07-01'], fallbacks: 'default',
+        model: AI, max_tokens: 16000, output_config: { effort: 'medium' },
         system: `${SYSTEM}\n\n<records>\n${JSON.stringify(records(home.data, bookings, channels)).replaceAll('<', '\\u003c')}\n</records>`,
         messages: talk, ...(!b.id && { tools: GIVEN }), cache_control: { type: 'ephemeral' },
       });

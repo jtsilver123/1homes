@@ -21,6 +21,8 @@ import { Home } from './Home';
 import { Homes } from '@/phase2/admin/Homes';
 import { Payouts } from './Payouts';
 import { Rates } from './Rates';
+import { Rules } from './Rules';
+import { Settings } from './Settings';
 import { Setup } from './Setup';
 import { Invite } from './Invite';
 import { NoHome, SignIn, signInProblem } from './SignIn';
@@ -29,10 +31,12 @@ import { Welcome } from './Welcome';
 import { VIEWS, type View } from '@/phase2/community/parts';
 import { HOME_STATUS, clashesOf, dueCount, payState, requestsOf, type Data, type Draft, type Answered, type Say, type Tab, type Asked, type ViewProps } from './shared';
 
-const TABS: Record<Tab, FC<ViewProps>> = { Today, Bookings, Calendar, Checklist, Payouts, Rates, Home, Welcome, Channels, People: Access, Setup, Invite, Assistant };
-/** What the person sees along the top, and the pages inside each. */
-const PLACES: [string, Tab[]][] = [['Today', ['Today']], ['Stays', ['Bookings', 'Calendar', 'Checklist']], ['Money', ['Payouts', 'Rates']], ['Home', ['Home', 'Welcome', 'Channels', 'People', 'Setup']], ['Invite', ['Invite']], ['Ask', ['Assistant']]];
-const NAMES: Partial<Record<Tab, string>> = { Home: 'Details and photos', Welcome: 'Door code and emails', Bookings: 'All stays', Payouts: 'Payments', Channels: 'Booking sites', People: 'Who can sign in', ...!OPEN && { Setup: 'Go live' } };
+const TABS: Record<Tab, FC<ViewProps>> = { Today, Bookings, Calendar, Checklist, Payouts, Rates, Home, Welcome, Channels, People: Access, Setup, Rules, Settings, Invite, Assistant };
+/** What the person sees along the top, and the pages inside each. Ask has its own button in the header. */
+const PLACES: [string, Tab[]][] = [['Today', ['Today']], ['Stays', ['Bookings', 'Calendar', 'Checklist', 'Invite']], ['Money', ['Rates', 'Payouts']], ['Home', ['Home', 'Welcome', 'Settings', 'Rules', 'Channels', 'People', 'Setup']], ['Ask', ['Assistant']]];
+/** Set once and rarely opened, so these wait behind Settings. */
+const DEEP: Tab[] = ['Rules', 'Channels', 'People', 'Setup'];
+const NAMES: Partial<Record<Tab, string>> = { Home: 'Your page', Welcome: 'For your guests', Bookings: 'All stays', Checklist: 'To do', Invite: 'Invite a guest', Rates: 'Prices', Payouts: 'Payments' };
 const ALL = 'all', KEY = 'admin-home';
 const recall = () => { try { return localStorage.getItem(KEY); } catch { return null; } };
 const remember = (id: string) => { try { localStorage.setItem(KEY, id); } catch {} };
@@ -117,7 +121,7 @@ export function AdminApp() {
   if (!at) return <><NoHome email={me.email} out={out} />{toast}</>;
 
   const ready = data?.at === at, homes = data?.homes ?? [], home = homes.find(h => h.id === at), all = at === ALL;
-  const list = (tabs: Tab[]) => tabs.filter(t => t !== 'Setup' || me.team), inside = PLACES.find(([, tabs]) => tabs.includes(tab))!, shown = list(seen.includes(tab) ? seen : [...seen, tab]);
+  const list = (tabs: Tab[]) => tabs.filter(t => t !== 'Setup' || me.team), inside = PLACES.find(([, tabs]) => tabs.includes(tab))!, subs = inside[1].filter(t => !DEEP.includes(t)), shown = list(seen.includes(tab) ? seen : [...seen, tab]);
   const counts: Partial<Record<Tab, [number, string]>> = ready && home ? {
     Bookings: [requestsOf(data.bookings).length + clashesOf(data.bookings).length, 'waiting'], Checklist: [dueCount(data), 'due'],
     Payouts: [me.team ? data.bookings.filter(b => b.card_paid > 0 && payState(b, home, data.payouts) === 'ready').length : 0, 'to pay'],
@@ -138,9 +142,9 @@ export function AdminApp() {
       {!home ? <Link href="/">View site</Link> : home.status === 'live' ? <Link className="wide" href={`/homes/${home.slug}`}>View page</Link> : null}
       {<button className="q" onClick={out}>Sign out</button>}
     </header>
-    {!all && !social && <nav className="tabs" ref={bar} aria-label="Sections">{PLACES.map(([name, tabs]) => { const n = list(tabs).reduce((n, t) => n + (t === 'Checklist' ? 0 : counts[t]?.[0] ?? 0), 0); // jobs are counted inside, so this number means someone is waiting
-      return <button key={name} className={name === 'Ask' ? 'ask' : undefined} aria-current={name === inside[0]} onClick={() => go(tabs[0])}>{name}{n > 0 && <span className="count" aria-label={`${n} waiting`}>{n}</span>}</button>; })}</nav>}
-    {!all && !social && list(inside[1]).length > 1 && <nav className="subs" aria-label={inside[0]}>{list(inside[1]).map(t => <button key={t} aria-current={t === tab} onClick={() => go(t)}>{NAMES[t] ?? t}{!!counts[t]?.[0] && <span className="count" aria-label={counts[t].join(' ')}>{counts[t][0]}</span>}</button>)}</nav>}
+    {!all && !social && <nav className="tabs" ref={bar} aria-label="Sections">{PLACES.slice(0, -1).map(([name, tabs]) => { const n = list(tabs).reduce((n, t) => n + (t === 'Checklist' ? 0 : counts[t]?.[0] ?? 0), 0); // jobs are counted inside, so this number means someone is waiting
+      return <button key={name} aria-current={name === inside[0]} onClick={() => go(tabs[0])}>{name}{n > 0 && <span className="count" aria-label={`${n} waiting`}>{n}</span>}</button>; })}</nav>}
+    {!all && !social && subs.length > 1 && <nav className="subs" aria-label={inside[0]}>{subs.map(t => <button key={t} aria-current={t === tab || (t === 'Settings' && DEEP.includes(tab))} onClick={() => go(t)}>{NAMES[t] ?? t}{!!counts[t]?.[0] && <span className="count" aria-label={counts[t].join(' ')}>{counts[t][0]}</span>}</button>)}</nav>}
     {met && data?.club && <main className="am" hidden={!social}><Community homes={homes} me={me} say={say} view={social || VIEWS[0]} show={circle} /></main>}
     <main className="am" hidden={!!social} onInput={e => { if ((e.target as Element).closest('form')) typed.current = true; }}>
       {me.team && !all && homes.length > 1 && <p className="crumb"><button className="link" onClick={() => open(ALL)}>All homes</button> <span aria-hidden="true">/</span> {home && homeOf(home.data).name}</p>}
@@ -148,7 +152,7 @@ export function AdminApp() {
       {OPEN && me.team && ready && !all && tab === 'Today' && <Waiting go={() => homes.length > 1 ? open(ALL).then(() => find('applications')) : (go('Setup'), find('applications'))} />}
       {!ready ? <Skeleton /> : all ? <Homes {...data} me={me} act={act} open={open} reports={reports} monitor={() => circle('Monitor')} answered={setReply} />
         // Opened sections stay in place while hidden, so half-typed text is still there on return.
-        : props ? shown.map(t => { const View = TABS[t]; return <section key={at + t} className="view" hidden={t !== tab} aria-label={t}><View {...props} /></section>; }) : <p className="empty">This home was not found. Choose another above.</p>}
+        : props ? shown.map(t => { const View = TABS[t]; return <section key={at + t} className="view" hidden={t !== tab} aria-label={NAMES[t] ?? t}>{DEEP.includes(t) && <p className="crumb"><button className="link" onClick={() => go('Settings')}>‹ Settings</button></p>}<View {...props} /></section>; }) : <p className="empty">This home was not found. Choose another above.</p>}
     </main>
     {draft && props && <EditStay key={draft.id ?? 'new'} b={draft} jobs={<StayJobsFor id={draft.id} {...props} />} toast={toast} {...props} close={() => { shutAt.current = Date.now(); setDraft(undefined); }} />}
     {!draft && toast}
