@@ -29,7 +29,7 @@ export function Stay({ id }: { id: string }) {
 
   if (error) return <Note title="Your page did not load"><p>{error}</p><button className="btn" onClick={load}>Try again</button></Note>;
   if (s === undefined) return <><Demo /><Header /><main className="wait" aria-busy="true"><p className="vh" role="status">Loading your stay</p></main></>;
-  if (!s) return <Note title="This link does not open a stay"><p>Check that the whole link was copied, or reply to the owners’ email.</p><Link className="btn" href="/">Go to the front page</Link></Note>;
+  if (!s) return <Note title="This link does not open a stay"><p>Check that the whole link was copied, or reply to {OPEN ? 'the owners’' : 'our'} email.</p><Link className="btn" href="/">Go to the front page</Link></Note>;
 
   const h = homeOf({ home: s.home } as Settings), days = nights(s.today, s.checkin), n = nights(s.checkin, s.checkout), who = s.name ? `${s.name}, ` : '', page = s.slug ? `/homes/${s.slug}` : '/';
   const past = s.today > s.checkout, here = !past && days <= 0, sure = s.status === 'confirmed', late = s.status === 'request' && s.today > s.checkin, closed = ['declined', 'cancelled', 'expired'].includes(s.status);

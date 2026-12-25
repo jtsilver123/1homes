@@ -46,15 +46,16 @@ const answer = async (b: Booking, status: 'confirmed' | 'declined', { act, say, 
 };
 /** Someone else already has these nights. Nights we kept for this very guest are not in their way. */
 const gone = (b: Booking, bookings: Booking[]) => bookings.find(x => x.id !== b.id && (active(x) || (x.status === 'conflict' && x.channel)) && !(x.held && x.invite && x.invite === b.invite) && meet(x, b));
+/** A yes with nowhere to pay leaves the guest stuck. */
+export const nowhereToPay = async (b: Booking, payOnline?: boolean) => paysOwner(b, payOnline) && Number(b.total) > Number(b.paid) && !await store.guide(b.home).then(g => g.pay.trim(), () => 'unknown');
 /** Approve and Decline, on the list and inside the stay itself. */
 export function Reply({ b, done, ...p }: { b: Booking; done?(): void } & Pick<ViewProps, 'act' | 'say' | 'edit' | 'bookings' | 'settings' | 'main' | 'go'>) {
   const first = b.name.split(' ')[0] || 'the guest', [stop, setStop] = useState(false);
-  // A yes with nowhere to pay leaves the guest stuck, so check once before it goes.
   const yes = async () => {
-    if (paysOwner(b, p.settings.payOnline) && Number(b.total) > Number(b.paid) && !await store.guide(b.home).then(g => g.pay.trim(), () => 'unknown')) return setStop(true);
+    if (await nowhereToPay(b, p.settings.payOnline)) return setStop(true);
     return answer(b, 'confirmed', p, done);
   };
-  if (stop) return <div className="ask whole" role="alert"><p>{first} would not see how to pay {usd(Number(b.total))}. {p.main ? 'Add your Zelle or Venmo first. It takes about 2 minutes.' : 'The main owner adds that, under Bookings, then Payments.'}</p><div className="acts">{p.main && <button type="button" onClick={() => { done?.(); p.go('Payouts'); reveal('pay-words'); }}>Add how to pay</button>}<button type="button" className="ghost" onClick={() => answer(b, 'confirmed', p, done)}>Say yes anyway</button><button type="button" className="link" onClick={() => setStop(false)}>Not yet</button></div></div>;
+  if (stop) return <div className="ask whole" role="alert"><p>{first} would not see how to pay {usd(Number(b.total))}. {p.main ? 'Add your Zelle or Venmo first. It takes about 2 minutes.' : 'The main owner adds that, under Bookings, then Payments.'}</p><div className="acts">{p.main && <button type="button" onClick={() => { setStop(false); done?.(); p.go('Payouts'); reveal('pay-words'); }}>Add how to pay</button>}<button type="button" className="ghost" onClick={() => answer(b, 'confirmed', p, done)}>Say yes anyway</button><button type="button" className="link" onClick={() => setStop(false)}>Not yet</button></div></div>;
   return <><Sure label="Decline" look="ghost" say={`Decline ${b.name}`} ask={`Decline and email ${first}?`} yes="Yes, decline" no="Not yet" go={() => answer(b, 'declined', p, done)} />{!gone(b, p.bookings) && <Sure label="Approve" look="" say={`Approve ${b.name}`} ask={`Approve and email ${first}?`} yes="Yes, approve" no="Not yet" go={yes} />}</>;
 }
 

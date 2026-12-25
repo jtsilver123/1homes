@@ -78,7 +78,7 @@ test('it reads its owner’s home only, without contact details, notes, codes or
 test('a change is described first, made once, and both guest and owner hear', async t => {
   const w = await world(t), b = await w.stay(20, 25, 'request');
   const asked = await w.use('answer_request', { stay: b.id, answer: 'approve' });
-  assert.match(asked.says, /^Approve Dana Reed, .*2 guests, \$1,000, and email them\.$/); assert.equal(await w.status(b), 'request');
+  assert.match(asked.says, /^Approve Dana Reed, .*2 guests, \$1,000, and email them\. They will not see how to pay yet: /); assert.equal(await w.status(b), 'request');
   assert.match((await w.use('confirm_change', { code: id(5) })).error, /not found/);
   assert.equal((await w.use('confirm_change', { code: asked.code })).guest, 'The guest has an email.'); assert.equal(await w.status(b), 'confirmed');
   assert.deepEqual(w.mail.map(m => m.to), ['dana@guest.com', 'ana@x.com']); assert.match(w.mail[1].text, /Approve Dana Reed/);

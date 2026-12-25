@@ -88,7 +88,7 @@ Do these in order. Guests can ask for dates after step 7. Card payment, AI help 
    `insert into admins select id from auth.users where email = 'you@example.com';`
 
    Then open Set up, then Settings, then People, and add your own email first, so you are the home's main owner. Only the main owner can say how guests pay.
-7. **Prices and booking rules.** Refresh `/admin`, then open Calendar, then Prices, and enter real prices. Then open Set up, then Settings, then Booking rules: write your own cancellation terms, add a contact email (it shows on the site), check your tax, switch on “My prices are right. Let guests book”, and press Save. Until then prices say “Sample rates.” and the database refuses requests. It also refuses to open booking on empty or sample terms, and closes it if your terms are later erased.
+7. **Prices and booking rules.** Refresh `/admin`, then open Dates & prices, then Prices, and enter real prices. Then open Set up, then Settings, then Booking rules: write your own cancellation terms, add a contact email (it shows on the site), check your tax, switch on “My prices are right. Let guests book”, and press Save. Until then prices say “Sample rates.” and the database refuses requests. It also refuses to open booking on empty or sample terms, and closes it if your terms are later erased.
 
    The rental agreement is further down the same page. It stays off until you fill in its [brackets] and turn it on.
 8. **How guests pay you (phase 1A).** Leave card payment, under Booking rules, on Straight to you. Open Bookings, then Payments, and fill in Zelle, Venmo or your bank. Then open Set up, then For your guests, and write how to get in, the WiFi and whom to call. For each guest:

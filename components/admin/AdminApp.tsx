@@ -34,10 +34,10 @@ import { HOME_STATUS, clashesOf, dueCount, payState, requestsOf, type Data, type
 
 const TABS: Record<Tab, FC<ViewProps>> = { Today, Bookings, Calendar, Checklist, Payouts, Rates, Home, Welcome, Channels, People: Access, Setup, Rules, Settings, Invite, Assistant };
 /** What the person sees along the top, and the pages inside each. Ask has its own button in the header. */
-const PLACES: [string, Tab[]][] = [['Today', ['Today']], ['Bookings', ['Bookings', 'Payouts', 'Checklist', 'Invite']], ['Calendar', ['Calendar', 'Rates']], ['Set up', ['Home', 'Welcome', 'Settings', 'Rules', 'Channels', 'People', 'Setup']], ['Ask', ['Assistant']]];
+const PLACES: [string, Tab[]][] = [['Today', ['Today']], ['Bookings', ['Bookings', 'Payouts', 'Checklist', 'Invite']], ['Dates & prices', ['Calendar', 'Rates']], ['Set up', ['Home', 'Welcome', 'Settings', 'Rules', 'Channels', 'People', 'Setup']], ['Ask', ['Assistant']]];
 /** Set once and rarely opened, so these wait behind Settings. */
 const DEEP: Tab[] = ['Rules', 'Channels', 'People', 'Setup'];
-const NAMES: Partial<Record<Tab, string>> = { Home: 'Your page', Welcome: 'For your guests', Bookings: 'All bookings', Checklist: 'To do', Invite: 'Invite a guest', Rates: 'Prices', Payouts: 'Payments' };
+const NAMES: Partial<Record<Tab, string>> = { Home: 'Your page', Welcome: 'For your guests', Bookings: 'All bookings', Checklist: 'To do', Invite: 'Invite a guest', Calendar: 'Availability', Rates: 'Prices', Payouts: 'Payments' };
 const ALL = 'all', KEY = 'admin-home';
 const recall = () => { try { return localStorage.getItem(KEY); } catch { return null; } };
 const remember = (id: string) => { try { localStorage.setItem(KEY, id); } catch {} };
@@ -140,7 +140,7 @@ export function AdminApp() {
       {store.demo && <span className="demo wide">Demo with sample bookings</span>}
       {data?.club && <button className="q" aria-pressed={!!social} aria-label={social ? 'Back from the community' : undefined} onClick={() => social ? go(tab) : circle()}>{social ? 'Back' : 'Community'}{team && !social && reports > 0 && <span className="count" aria-label={`${reports} reported`}>{reports}</span>}</button>}
       {home && !all && <button className="q askme" aria-pressed={!social && tab === 'Assistant'} onClick={() => go('Assistant')}>Ask</button>}
-      {!home ? <Link href="/">View site</Link> : home.status === 'live' ? <Link className="wide" href={`/homes/${home.slug}`}>View page</Link> : null}
+      {!home ? <Link href="/">View site</Link> : home.status === 'live' ? <Link href={`/homes/${home.slug}`}>View page</Link> : null}
       {<button className="q" onClick={out}>Sign out</button>}
     </header>
     {!all && !social && <nav className="tabs" ref={bar} aria-label="Sections">{PLACES.slice(0, -1).map(([name, tabs]) => { const n = list(tabs).reduce((n, t) => n + (t === 'Checklist' ? 0 : counts[t]?.[0] ?? 0), 0); // jobs are counted inside, so this number means someone is waiting

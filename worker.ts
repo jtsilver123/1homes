@@ -14,8 +14,8 @@ export default {
     console.log('Calendar sync', text);
     // From 9am in Cabo, four tries an hour: emails owners turned on, reminders to owners, and cards no longer needed.
     if (new Date(event.scheduledTime).getUTCHours() === 16) console.log('Daily', await (await run('daily')).text());
-    // The same hour: what the building asks, for a home not looked at this week.
-    if (new Date(event.scheduledTime).getUTCHours() === 16) console.log('Official rate', await (await run('official')).text());
+    // An hour later, since our host limits how much one run may do: what the building asks, for a home not looked at this week.
+    if (new Date(event.scheduledTime).getUTCHours() === 17) console.log('Official rate', await (await run('official')).text());
     // Once a day, at 3am in Cabo: photos nobody uses any more.
     const at = new Date(event.scheduledTime);
     if (at.getUTCHours() === 10 && at.getUTCMinutes() < 15) console.log('Photos', await (await run('tidy')).text());

@@ -52,7 +52,7 @@ async function owners(home: string, subject: string, text: string, replyTo?: str
 }
 
 /** Their weekly prices moved, because they asked us to keep them a set % below the building. */
-export const pricesMoved = (home: string, lines: string[], under: number, place: string) => quietly('Prices moved', () => owners(home, 'your prices moved', `You asked us to keep your prices ${under}% below ${place}. We looked this week, and changed:\n\n${lines.join('\n')}\n\nStays already booked or asked for keep their price. You can change or stop this under Money, Prices:`));
+export const pricesMoved = (home: string, lines: string[], under: number, place: string) => quietly('Prices moved', () => owners(home, 'your prices moved', `You asked us to keep your prices ${under}% below ${place}. We looked this week, and changed:\n\n${lines.join('\n')}\n\nStays already booked or asked for keep their price. You can change or stop this under Dates & prices, then Prices:`));
 
 /** A guest asked for dates: tell the owners, and tell the guest it arrived. */
 export async function requested(id: string) {
@@ -232,7 +232,7 @@ export async function reviewed(id: string, first: string, words: string, key: st
   await quietly('Review', async () => {
     const b = await booking(id);
     if (!b) return;
-    await quietly('Owner', () => owners(b.home, `${first} wrote about their stay`, `“${words}”\n\n${first} stayed ${dates(b)}. This is on your page now. To answer it, sign in, choose Stays, then What guests said:`));
+    await quietly('Owner', () => owners(b.home, `${first} wrote about their stay`, `“${words}”\n\n${first} stayed ${dates(b)}. This is on your page now. To answer it, sign in, choose Bookings, then What guests said:`));
     const { settings, home } = await site(b.home);
     if (b.email) await mailer.send({ to: b.email, subject: `Thank you for writing about ${home.name}`, text: `Hello,\n\nYour words are on the home’s page now:\n\n“${words}”\n\nTo take them down, or if you did not write this, open this link. It is only for you, so please do not share it:\n${stayUrl(b.guest_key)}?mine=${key}`, ...(settings.contactEmail && { replyTo: settings.contactEmail }) });
   });

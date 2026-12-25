@@ -213,3 +213,12 @@ test('stay or rent: owners see what their dates would bring, and a quieter week 
   const w = bestWeeks(S, 0, [b('2027-05-01', '2027-05-09')], now); assert.deepEqual([w.stay.from, w.stay.worth, w.rent.worth], ['2027-05-09', 7000, 14000]);
   assert.equal(bestWeeks({ ...S, seasons: [] }, 0, [], now), null);
 });
+
+test('a new season goes above the longer one it falls inside, so its price applies', async () => {
+  const { placed, season } = await import('../lib/pricing.ts');
+  const S = (name, from, to) => ({ name, from, to, rate: 1, minNights: 1 }), old = [S('Christmas', '12-20', '01-04'), S('High', '12-01', '04-30'), S('Summer', '06-01', '08-31')];
+  const all = placed(old, [S('New year', '12-30', '01-02'), S('Easter', '03-20', '04-05'), S('Autumn', '10-01', '10-31')]);
+  assert.deepEqual(all.map(s => s.name), ['New year', 'Christmas', 'Easter', 'High', 'Summer', 'Autumn']);
+  assert.equal(season({ seasons: all }, '2027-03-25').name, 'Easter'); assert.equal(season({ seasons: all }, '2027-01-01').name, 'New year');
+  assert.deepEqual(placed(old, []), old);
+});

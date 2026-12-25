@@ -25,7 +25,7 @@ export function Own({ home, say }: ViewProps) {
       <ol className="steps"><li>In your assistant’s settings, find Connectors and choose to add your own. Not every assistant or plan has this.</li>
         <li>Paste this address. <label>Address<input readOnly value={link} onFocus={e => e.target.select()} /></label><button type="button" className="ghost" onClick={copy}>Copy the address</button></li>
         <li>It opens a page here. Sign in, and choose whether it can only look, or make changes too.</li></ol>
-      <p className="small">Your assistant’s company will see what it reads: guest names, messages, dates and amounts. It never sees guests’ contact details, door codes or your bank, and it cannot change prices.</p>
+      <p className="small">Your assistant’s company will see what it reads: guest names, messages, dates and amounts. It never sees guests’ contact details, door codes or your bank.</p>
       {store.demo && <p><Link href="/connect">See what connecting looks like</Link></p>}</details>
   </More>;
 }

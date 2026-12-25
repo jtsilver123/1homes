@@ -9,7 +9,7 @@ import { OPEN } from '@/lib/phase';
 import { we } from '@/lib/voice';
 import { advising, invited, ownLink } from '@/lib/invite';
 import { store } from '@/lib/store';
-import type { Advisor } from '@/lib/types';
+import type { Advisor, Settings } from '@/lib/types';
 import { Done } from './Done';
 import { readStay } from './Browse';
 import { fromRate, useHome, useSiteData } from './SiteData';
@@ -19,6 +19,14 @@ const EMPTY = { name: '', email: '', phone: '', message: '' };
 const ASK = ['You send your dates. Nothing is charged.', 'You get a private page where you can check your request.', OPEN ? 'The owners reply by email. If they say yes, your dates are held for you.' : 'We reply by email. If it is a yes, your dates are held for you.'], CARD = 'Then you pay by card on your private page.', DIRECT = OPEN ? 'Then you pay the owners directly. Your private page says how.' : 'Then you pay us directly, such as by Zelle or Venmo. Your private page says how. We do not take cards yet.', EITHER = we('Then you pay, by card or directly to the owners. Your private page says how.');
 const PAY = ['You pay by card on the next page.', 'Your stay is confirmed as soon as your payment goes through.', 'You get a private page with everything for your stay.'];
 const Line = ({ l, v, c = '' }: { l: string; v: string; c?: string }) => <div className={`ln ${c}`}><span>{l}</span><span>{v}</span></div>;
+
+/** The owner's own prices through the year, next season first. A tap opens that month above. */
+function Year({ S, go }: { S: Settings; go(day: string): void }) {
+  const now = today(), y = +now.slice(0, 4), last = add(now, S.maxAdvanceDays), on = (y: number, md: string) => `${y}-${md}`;
+  const rows = S.seasons.map(s => { const cross = s.from > s.to, live = season(S, now)?.name === s.name, from = live ? now : on(now.slice(5) > s.from ? y + 1 : y, s.from); return { ...s, day: from, dates: `${fmt(on(y, s.from))} to ${fmt(on(cross ? y + 1 : y, s.to))}` }; }).filter(s => s.day <= last).sort((a, b) => a.day < b.day ? -1 : 1);
+  return <div className="g-year"><h3>Prices through the year</h3><p className="small">A night, before tax. Tap one to see its dates.</p><ul>{rows.map(s => <li key={s.name}><button type="button" onClick={() => go(s.day)}><span><b>{s.name}</b><small>{s.dates}</small></span><span><b>{usd(s.rate)}</b><small>{Math.max(S.minNights, s.minNights)} nights or more</small></span></button></li>)}
+    <li><div><span><b>All other dates</b></span><span><b>{usd(S.baseRate)}</b><small>{S.minNights} nights or more</small></span></div></li></ul></div>;
+}
 
 export function Booking() {
   const { id: home, slug, settings: S, blocks: all, failed, refresh } = useSiteData(), { name } = useHome(), DRAFT = 'draft-' + home;
@@ -31,14 +39,15 @@ export function Booking() {
   useEffect(() => { setOwn(ownLink.from(slug) || !!invited.kept(slug)); setAsked(!!invited.get()); setKept(invited.kept(slug)); setAdvisor(advising.get()); }, [slug]);
   // Dates kept for this guest look taken to everyone else.
   const blocks = useMemo(() => kept?.until ? all.filter(x => x.start !== kept.in || x.end !== kept.out) : all, [all, kept]);
-  const [token, setToken] = useState(''), [attempt, setAttempt] = useState(0);
+  const [token, setToken] = useState(''), [attempt, setAttempt] = useState(0), [slow, setSlow] = useState('');
+  const passed = useCallback((t: string) => { setToken(t); if (t) setSlow(''); }, []), slowly = useCallback(() => setSlow('The security check is taking a while. If you see a box above, tap it. If not, refresh the page. Your dates and details are saved.'), []);
   const checkFailed = useCallback(() => setError('The security check did not load. Please refresh the page. Your dates and details are saved.'), []);
 
   // Dates chosen on the list of homes, or a half-finished request, for example after coming back from the payment page.
   useEffect(() => {
     // Open on the first month with a free stay in it.
     let start = today();
-    for (let i = 0; i < 366; i++) { const d = add(today(), i); if (!overlaps(d, add(d, S.minNights), blocks)) { start = d; break; } }
+    for (let i = invited.kept(slug) ? 0 : S.notice ?? 0; i < 366; i++) { const d = add(today(), i); if (!overlaps(d, add(d, S.minNights), blocks)) { start = d; break; } }
     try {
       const d = JSON.parse(sessionStorage.getItem(DRAFT) ?? 'null');
       if (d && (!d.a || d.a >= today())) { setA(d.a); setB(d.b); setGuests(Math.min(d.guests, S.maxGuests)); setWho({ ...EMPTY, ...d.who }); start = d.a || start; }
@@ -95,7 +104,7 @@ export function Booking() {
   // What this month asks for: the shortest stay, and the price a night.
   const days = month ? Array.from({ length: nights(month, addMonths(month, 1)) }, (_, i) => add(month, i)).filter(d => d >= from0) : [], ends = (l: number[]) => [Math.min(...l), Math.max(...l)], mins = days.length ? ends(days.map(least)) : [1, 1], costs = days.length ? ends(days.map(d => season(S, d)?.rate ?? S.baseRate)) : null;
   const message = failed ? 'The calendar did not load. Please refresh the page.' : !ready ? 'Loading the calendar…'
-    : hint.text ? hint.text : !a ? `Choose the day you arrive. ${mins[1] > 1 ? mins[0] === mins[1] ? `Stays this month are ${mins[0]} nights or more.` : `Stays are ${mins[0]} nights or more, and ${mins[1]} on some dates.` : ''}${days.some(d => blocks.some(x => d >= x.start && d < x.end)) ? ' Crossed-out nights are taken.' : ''}` : q && !good ? `${q.error} ${from ? `Leave on ${fmt(from)} or later.` : 'Choose another day to arrive.'}` : !b ? end ? `${fmt(a)} to ${fmt(end)}, ${count(nights(a, end))}` : stop && room < least(a) ? `Only ${count(room)} ${room === 1 ? 'is' : 'are'} free from ${fmt(a)}, and stays then are ${least(a)} nights or more. Please choose another day to arrive.` : `Arriving ${dated(a)}. Now choose the day you leave${least(a) > 1 ? `, at least ${least(a)} nights later` : ''}.`
+    : hint.text ? hint.text : !a ? `Choose the day you arrive. ${S.notice && from0 === first && first.slice(0, 7) === month.slice(0, 7) ? `The first day you can arrive is ${fmt(first)}. ` : ''}${mins[1] > 1 ? mins[0] === mins[1] ? `Stays this month are ${mins[0]} nights or more.` : `Stays are ${mins[0]} nights or more, and ${mins[1]} on some dates.` : ''}${days.some(d => blocks.some(x => d >= x.start && d < x.end)) ? ' Crossed-out nights are taken.' : ''}` : q && !good ? `${q.error} ${from ? `Leave on ${fmt(from)} or later.` : 'Choose another day to arrive.'}` : !b ? end ? `${fmt(a)} to ${fmt(end)}, ${count(nights(a, end))}` : stop && room < least(a) ? `Only ${count(room)} ${room === 1 ? 'is' : 'are'} free from ${fmt(a)}, and stays then are ${least(a)} nights or more. Please choose another day to arrive.` : `Arriving ${dated(a)}. Now choose the day you leave${least(a) > 1 ? `, at least ${least(a)} nights later` : ''}.`
     : `${dated(a, { weekday: 'short', month: 'short', day: 'numeric' })} to ${dated(b, { weekday: 'short', month: 'short', day: 'numeric' })}, ${count(nights(a, b))}${good ? `, ${usd(good.total)}` : ''}`;
 
   const words = agreed(S), terms = (S.cancellation || words || !!S.deposit) && <>{S.cancellation && <div className="terms"><b>If your plans change</b><p>{firm && final ? NO_REFUND : S.cancellation}</p></div>}{!!S.deposit && <div className="terms"><b>Damage deposit, up to {usd(S.deposit)}</b><p>Not part of the price. {own || !S.payOnline ? we('The owners arrange it with you.') : 'We keep your card for it. Nothing is charged unless something is damaged.'}</p></div>}{words && <details className="terms g-terms"><summary>Rental agreement</summary><p>{S.instantBook && !own ? 'You sign this after you pay, so please read it first.' : we('You sign this once the owners say yes. You can read it now.')}</p><p className="g-words">{words}</p></details>}</>;
@@ -122,7 +131,7 @@ export function Booking() {
       {done ? <Done>{done}</Done> : <>
         <div className="g"><span>Guests, up to {S.maxGuests}</span><div><button className="ghost" aria-label="Fewer guests" {...step(guests < 2, () => setGuests(guests - 1))}>−</button><b key={guests}>{guests}</b><button className="ghost" aria-label="More guests" {...step(guests >= S.maxGuests, () => setGuests(guests + 1))}>+</button></div></div>
         <div aria-live="polite">
-          {!ready ? null : !q ? <p className="small">From {usd(fromRate(S))} a night{S.cleaningFee > 0 ? ', plus cleaning' : ', cleaning included'}.{sampleNote(S)} Choose your dates to see the total.</p>
+          {!ready ? null : !q ? <p className="small">From {usd(fromRate(S))} a night before tax{S.cleaningFee > 0 ? ', plus cleaning' : ', cleaning included'}.{sampleNote(S)} Choose your dates to see the total.</p>
             : !good ? <p className="err">{q.error}</p> : <>
               {flex && final && <fieldset className="g-two"><legend>Choose your rate</legend>{([[false, 'Refundable', flex.total, S.cancellation], [true, 'Non-refundable', final.total, 'Nothing is paid back if you cancel.']] as const).map(([on, name, total, say]) => <label key={name}><input type="radio" name="refund" checked={firm === on} onChange={() => setFirm(on)} /><span><b>{name}</b><b>{usd(total)}</b><span className="small">{say}</span></span></label>)}</fieldset>}
               {good.groups.map(g => <Line key={g.name + g.rate} l={`${g.nights} ${g.nights > 1 ? 'nights' : 'night'} at ${usd(g.rate)}`} v={usd(g.rate * g.nights)} />)}
@@ -139,16 +148,17 @@ export function Booking() {
           <label>{advisor ? 'Your email' : 'Email'}<input type="email" autoComplete="email" maxLength={200} required {...field('email')} /></label>
           <label>{advisor ? 'What brings them to Cabo? (optional)' : 'What brings you to Cabo? (optional)'}<textarea rows={2} maxLength={2000} placeholder="A birthday, a quiet week, arriving with a toddler" {...field('message')} /></label>
           <label>{advisor ? 'Your phone (optional)' : 'Phone (optional)'}<input type="tel" autoComplete="tel" maxLength={40} {...field('phone')} /></label>
-          {!store.demo && <Turnstile key={attempt} onToken={setToken} onFail={checkFailed} />}
+          {!store.demo && <Turnstile key={attempt} onToken={passed} onFail={checkFailed} onSlow={slowly} />}
           {terms}
           <p className="g-check">{dated(a)} to {dated(b)}, {people(guests)}, <b>{usd(good.total)}</b>{!S.taxRate && ', taxes not included'}</p>
           <button disabled={!ready || busy || (!store.demo && !token)}>{busy ? 'Sending…' : S.instantBook && !own ? 'Go to payment' : 'Request these dates'}</button>
+          {!store.demo && !token && !busy && !error && <p className="small" role="status">{slow || 'Checking that you are a person…'}</p>}
           {S.contactEmail && <p className="small">A question first? <a href={`mailto:${S.contactEmail}?subject=${encodeURIComponent(`${name}, ${fmt(a)} to ${fmt(b)}`)}`}>{we('Write to the owners')}</a></p>}
           <p className="small">By sending this you accept our <Link href="/terms">terms</Link>. Our <Link href="/privacy">privacy page</Link> says how we use your details.</p>
         </form>}
         <p className="err" role="alert">{error}</p>
-        <div className="next"><h3>What happens next</h3><ol>{(own ? [...ASK, DIRECT] : asked && S.payOnline && !S.instantBook ? [...ASK, EITHER] : S.instantBook ? PAY : [...ASK, S.payOnline ? CARD : DIRECT]).map(x => <li key={x}>{x}</li>)}</ol></div>
+        <div className="next"><h3>What happens next</h3><ol>{(own ? [...ASK, DIRECT] : asked && S.payOnline && !S.instantBook ? [...ASK, EITHER] : S.instantBook ? PAY : [...ASK, S.payOnline ? CARD : DIRECT]).map(x => <li key={x}>{x}{x === DIRECT && !!S.payDays && ` You have ${S.payDays === 1 ? '1 day' : `${S.payDays} days`} after our yes, or until the day before you arrive if that is sooner.`}</li>)}</ol></div>
       </>}
     </div>
-  </div></div></section>;
+  </div>{!soon && !!S.seasons.length && <Year S={S} go={d => { setMonth(d.slice(0, 7) + '-01'); title.current?.focus({ preventScroll: true }); title.current?.scrollIntoView({ block: 'center' }); }} />}</div></section>;
 }

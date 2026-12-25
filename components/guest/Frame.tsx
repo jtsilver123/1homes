@@ -36,7 +36,7 @@ function Switch({ places, at }: { places: Property[]; at: PropertyId }) {
 /** Everything around a guest page: the look, the switch, the header and the footer. */
 export function Page({ place, sites, mark, clear, links, book, foot, children }: { place: Property; sites: SiteData[]; mark?: string; clear?: boolean; links: [string, string][]; book?: string; foot?: { place?: string; email?: string }; children: ReactNode }) {
   const places = placesOf(sites);
-  return <Look at={place.id}>{places.length > 1 && <Switch places={places} at={place.id} />}<Demo /><Header mark={mark} home={places.length > 1 ? place.path : '/'} clear={clear} links={links} book={book} /><main>{children}</main><Footer mark={mark} note={place.note} cabo={caboOf(place, sites)} {...foot} /></Look>;
+  return <Look at={place.id}>{places.length > 1 && <Switch places={places} at={place.id} />}<Demo /><Header mark={mark} home={places.length > 1 ? place.path : '/'} clear={clear} links={links} book={book} /><main>{children}</main><Footer mark={mark} note={place.note} cabo={caboOf(place, sites)} {...foot} email={foot?.email || (sites.length === 1 ? sites[0].settings.contactEmail : undefined)} /></Look>;
 }
 /** The top of an inner page. */
 export const Title = ({ over, children }: { over: string; children: ReactNode }) => <div className="g-title"><p className="where">{over}</p><h1>{children}</h1></div>;

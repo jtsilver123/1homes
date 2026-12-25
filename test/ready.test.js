@@ -142,3 +142,19 @@ test('a card nobody needs is forgotten two weeks after the stay', async () => {
   await w.move(a.id, 20, 25); await w.db.query(`update bookings set status = 'cancelled'`); assert.equal(await due(), 1);
   assert.deepEqual(cardKept(0), {});
 });
+
+test('what a guest agreed to stays as it was, and a moved stay is still paid before arrival', async () => {
+  const w = await world({ payOnline: false, ours: true, payDays: 7 }), a = (await w.S(`select request_stay($1, $2, $3, 2, 'Sam Guest', 's@x.com') r`, [w.home, D(40), D(49)]))[0].r;
+  const row = async () => (await w.S('select terms, no_refund, withdrawn, guest_key, pay_by from bookings where id = $1', [a.id]))[0], was = await row();
+  await w.as('authenticated', ana, `update bookings set terms = 'Nothing back', no_refund = true, withdrawn = true, guest_key = gen_random_uuid(), notes = 'Mine' where id = $1`, [a.id]);
+  assert.deepEqual(await row(), was); assert.equal((await w.S('select notes from bookings where id = $1', [a.id]))[0].notes, 'Mine');
+  assert.equal((await w.as('authenticated', ana, 'select terms from my_bookings where id = $1', [a.id]))[0].terms, was.terms); assert.ok(was.terms);
+  await w.as('authenticated', ana, `update bookings set status = 'confirmed' where id = $1`, [a.id]); assert.equal((await w.page(a.key)).pay_by, D(7));
+  await w.as('authenticated', ana, 'update bookings set checkin = $1, checkout = $2 where id = $3', [D(5), D(14), a.id]); assert.equal((await w.page(a.key)).pay_by, D(4));
+  // Requests already reminded about never hold up a new one.
+  await w.db.query(`insert into bookings (home, status, checkin, checkout, name, email, total, created_at) select $1, 'request', $2::date + i * 10, $2::date + i * 10 + 5, 'Old', 'o' || i || '@x.com', 100, now() - interval '5 days' from generate_series(1, 12) i`, [w.home, D(60)]);
+  let n = 0; for (let i = 0; i < 4; i++) { const got = (await w.S('select * from take_nudges()')).length; assert.ok(got <= 5); n += got; } assert.equal(n, 12);
+  // The building is looked at once in that time, whatever came of it.
+  const look = async h => (await w.S('select may_look($1, $2) r', [w.home, h]))[0].r; assert.deepEqual([await look(156), await look(156), await look(1)], [true, false, false]);
+  await assert.rejects(w.as('authenticated', ana, 'select may_look($1, 1)', [w.home]), /permission/);
+});

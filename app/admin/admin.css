@@ -166,7 +166,7 @@ summary{cursor:pointer;padding:12px 0}
 .opts{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;padding-top:20px!important}
 .opts label{display:flex;gap:12px;padding:14px;border:1px solid var(--line);color:var(--ink);font-size:16px;cursor:pointer;transition:border-color .2s,background .2s}
 .opts label:hover{border-color:#8c8478}
-.opts label.on{border-color:var(--sea);background:#f7f8f3}
+.opts label.on,.opts label:has(input:checked){border-color:var(--sea);background:#f7f8f3}
 .opts input{width:20px;height:20px;min-height:20px;flex:none;margin:3px 0 0;accent-color:var(--sea)}
 .opts b{font-weight:500;display:block}
 .opts label>span{margin:0}

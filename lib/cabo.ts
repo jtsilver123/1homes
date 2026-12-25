@@ -7,7 +7,7 @@ export const SIGHTS: Sight[] = [
   { name: 'The Arch at Land’s End', text: 'El Arco stands at the southern tip of Baja California, where the Pacific meets the Sea of Cortez. Boats go out to it from the marina and Médano Beach, past a colony of sea lions.', photo: {
     src: '/cabo/arch.webp', w: 960, h: 640, alt: 'The stone arch at Land’s End rising from blue water', by: 'Diego Delso, delso.photo', page: 'https://commons.wikimedia.org/wiki/File:El_Arco,_Cabo_San_Lucas,_M%C3%A9xico,_2024-12-22,_DD_03.jpg',
     licence: 'CC BY-SA 4.0', licenceUrl: 'https://creativecommons.org/licenses/by-sa/4.0/', changes: 'resized' } },
-  { name: 'Humpback whales', text: 'Humpback whales come here to have their young, from about mid-December to mid-April. Boats go out daily in season. You can often see the whales’ spray from the shore.', photo: {
+  { name: 'Humpback whales', text: 'Humpback whales come here to have their young, from about mid-December to mid-April. Boats go out daily in season. Sometimes you can see their spray from the shore.', photo: {
     src: '/cabo/whale.webp', w: 960, h: 672, alt: 'A humpback whale breaching close to the coast', by: 'Juan Cruzado Cortés', page: 'https://commons.wikimedia.org/wiki/File:Humpback_whale_breaching_off_Cabo_San_Lucas.jpg',
     licence: 'CC BY 4.0', licenceUrl: 'https://creativecommons.org/licenses/by/4.0/', changes: 'cropped and adjusted' } },
   { name: 'Médano Beach', text: 'The main swimming beach in Cabo San Lucas, on the calm side of the bay. Many other beaches nearby have surf and currents too strong to swim in.' },
@@ -20,6 +20,7 @@ export const YEAR: { from: number; to: number; row: number; name: string; short?
   { from: 1, to: 4, row: 1, name: 'Humpback whales', color: 'var(--sea)' },
   { from: 5, to: 7, row: 2, name: 'Warm, dry, quieter', color: '#7d5c40' },
   { from: 8, to: 10, row: 1, name: 'Hottest, with the most rain', color: 'var(--clay)' },
-  { from: 10, to: 11, row: 2, name: 'Marlin season', color: 'var(--wood)' },
+  { from: 11, to: 12, row: 2, name: 'Striped marlin', color: 'var(--wood)' },
+  { from: 1, to: 3, row: 2, name: 'Striped marlin', color: 'var(--wood)' },
   { from: 12, to: 12, row: 1, name: 'Humpback whales', short: 'Whales', color: 'var(--sea)' },
 ];

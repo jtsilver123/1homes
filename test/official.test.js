@@ -96,11 +96,12 @@ test('only our server saves a price as looked up, and old ones are cleared', asy
   assert.deepEqual((await as('authenticated', ana, 'select nightly::float n, auto from official_rates order by nightly')), [{ n: 2, auto: false }, { n: 1688.81, auto: true }]);
 });
 test('the look answers only the schedule or the home’s own people, and never twice in an hour', async () => {
-  process.env.SYNC_KEY = 'k'; const was = globalThis.fetch, hits = []; let last = [];
+  process.env.SYNC_KEY = 'k'; const was = globalThis.fetch, hits = []; let free = true;
   globalThis.fetch = async (u, i = {}) => { u = String(u); hits.push(u); const j = x => Response.json(x);
     if (u.includes('rpc/my_homes')) return j(i.headers.authorization === 'Bearer ana' ? [id(9)] : []);
     if (u.includes('/homes?')) return j([{ id: id(9), data: { ...SAMPLE, home: { property: 'one', bedrooms: 3 } } }]);
-    if (u.includes('/official_rates?')) return j(last);
+    if (u.includes('/official_rates?')) return j([]);
+    if (u.includes('rpc/may_look')) return j(free);
     if (u.includes('/tokens')) return j({ accessToken: 't' });
     if (u.includes('/room-stays')) return j([{ roomRates: [{ roomTypeCode: 'H3OVBC', rates: [{ total: { amountBeforeTax: 400000, currencyCode: 'USD', decimals: 2 } }] }] }]);
     return j(1); };
@@ -108,7 +109,7 @@ test('the look answers only the schedule or the home’s own people, and never t
     const go = (h, body) => handler(new Request('https://x.co/api/official', { method: 'POST', headers: h, body: JSON.stringify(body ?? {}) }));
     assert.equal((await go({ authorization: 'Bearer bo' }, { home: id(9) })).status, 403); assert.equal((await go({ 'x-sync-key': 'no' })).status, 403);
     assert.ok((await (await go({ 'x-sync-key': 'k' })).json()).found > 18); assert.ok(hits.some(u => u.includes('rpc/save_official')));
-    last = [{ created_at: new Date().toISOString() }]; hits.length = 0;
+    free = false; hits.length = 0;
     assert.equal((await (await go({ authorization: 'Bearer ana' }, { home: id(9) })).json()).recent, true); assert.ok(!hits.some(u => u.includes('dolli')));
   } finally { globalThis.fetch = was; }
 });

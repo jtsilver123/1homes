@@ -16,7 +16,7 @@ export function Reviews({ home, me, act, bookings }: Props) {
   return <>
     {flagged.length > 0 && <><h2>Reported reviews</h2>{flagged.map(r => <div className="card rv" key={r.id}><One r={r} /><p><b>The owner says:</b> {r.reported_why}</p><Judge r={r} go={go} /></div>)}</>}
     <More title="What guests said" hint={up.length ? `${up.length} ${up.length === 1 ? 'review is' : 'reviews are'} on your page` : 'Nothing is on your page now'}>
-      <p className="small">Only guests who booked here and stayed can write one. Guests trust reviews because owners cannot change or remove them. You can answer each one, and report one that breaks the rules.</p>
+      <p className="small">Only guests who booked here and stayed can write one. Guests trust reviews because owners cannot change or remove them. {me.team ? 'You can answer each one. Take one down only if it breaks the rules.' : 'You can answer each one, and report one that breaks the rules.'}</p>
       {list.map(r => <div className="rv" key={r.id}><One r={r} />{r.removed_at ? <p className="small">Our team took this down: {r.removed_why}</p> : <Answer r={r} go={go} team={me.team} />}</div>)}
     </More></>;
 }

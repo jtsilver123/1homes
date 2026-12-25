@@ -3,13 +3,12 @@ import { fmt, usd } from '@/lib/format';
 import type { Season } from '@/lib/types';
 import { beside } from '@/lib/advice';
 import { propertyOf } from '@/lib/properties';
-import { today } from '@/lib/pricing';
+import { store } from '@/lib/store';
+import { meet, placed, today } from '@/lib/pricing';
 import { Below, gapText, RateHelp, useOfficial, type OfficialRows } from './Advice';
 import { More, saveData, type ViewProps } from './shared';
 
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'], two = (n: number) => String(n).padStart(2, '0');
-const has = (s: Season, day: string) => s.from <= s.to ? day >= s.from && day <= s.to : day >= s.from || day <= s.to;
-const meet = (a: Season, b: Season) => has(a, b.from) || has(b, a.from);
 const said = (day: string) => fmt(`2024-${day}`);
 
 /** A month and a day, kept as "12-20". */
@@ -34,7 +33,7 @@ function Form({ home, settings: S, act, go, dirty, touch, mine, official }: View
   const now = today(), side = beside({ ...S, baseRate: base, cleaningFee: clean, seasons: seasons.map(x => ({ ...x.s, name: String(x.id) })) }, official.rows ?? [], now).filter(x => !x.old);
   const gap = (id?: number) => { const x = side.find(y => y.season === (id === undefined ? null : String(id))); return x && x.rate > 0 ? <span className={`small gap ${x.saves > 0 ? 'under' : 'over'}`}>{gapText(x, place, mine)}</span> : null; };
   const up = (i: number) => setSeasons(l => l.map((x, n) => n === i - 1 ? l[i] : n === i ? l[i - 1] : x));
-  const save = (e: FormEvent<HTMLFormElement>) => {
+  const save = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     const d = new FormData(e.currentTarget), text = (k: string) => String(d.get(k)), num = (k: string) => +text(k);
     // A slip of the finger, such as 150 for 1500, is asked about once.
@@ -42,12 +41,14 @@ function Form({ home, settings: S, act, go, dirty, touch, mine, official }: View
     const odd = S.sample ? undefined : pairs.find(([, a, b]) => b < a / 2 || b > a * 2), q = odd ? `${odd[0]} goes from ${usd(odd[1])} to ${usd(odd[2])} a night. Is that right?` : '';
     if (q && sure.current !== q) { setAsk(q); return; }
     setAsk(''); setOut(undefined);
+    const list = seasons.map(x => ({ ...x, s: { ...x.s, name: x.s.name.trim() } })), ordered = placed(list.filter(x => !x.fresh).map(x => x.s), list.filter(x => x.fresh).map(x => x.s));
+    const rule = home.status === 'live' ? await store.rateRule(home.id).catch(() => null) : null;
     act(() => saveData(home.id, now => ({
       ...now,
       baseRate: num('baseRate'), cleaningFee: num('cleaningFee'),
       noRefund: num('noRefund'), minNights: num('minNights'),
-      seasons: seasons.map(({ s }) => ({ ...s, name: s.name.trim() })),
-    })), home.status === 'live' ? 'Saved. The site shows your new prices now.' : 'Prices saved');
+      seasons: ordered,
+    })), rule?.keep ? `Saved. Next week we move your prices to ${rule.under}% below ${place} again. To keep these, tap Stop near the top.` : home.status === 'live' ? 'Saved. The site shows your new prices now.' : 'Prices saved');
   };
   useEffect(() => { if (!dirty) return; const stay = (e: BeforeUnloadEvent) => e.preventDefault(); addEventListener('beforeunload', stay); return () => removeEventListener('beforeunload', stay); }, [dirty]);
   const num = (name: string, label: string, value: number, step = 1, min = 0) => <label>{label}<input name={name} type="number" min={min} step={step} defaultValue={value} required /></label>;
@@ -61,7 +62,7 @@ function Form({ home, settings: S, act, go, dirty, touch, mine, official }: View
     </div></div>
     <h2>Seasons</h2>
     <div className="card">{!seasons.length && <p>Your usual rate applies all year. Add a season to charge a different rate for some weeks.</p>}
-      {seasons.map(({ id, s, fresh }, i) => { const over = seasons.slice(0, i).filter(x => meet(x.s, s)).map(x => x.s.name || 'the one above'); return <details className="season" key={id} open={fresh}>
+      {seasons.map(({ id, s, fresh }, i) => { const over = fresh ? [] : seasons.slice(0, i).filter(x => meet(x.s, s)).map(x => x.s.name || 'the one above'); return <details className="season" key={id} open={fresh}>
         <summary><b>{s.name || 'New season'}</b><span>{said(s.from)} to {said(s.to)}</span><span>{usd(s.rate)} a night</span>{gap(id)}{over.length > 0 && <span className="small">Overlaps {over.join(' and ')}, which comes first on shared days.</span>}</summary>
         <div className="f"><label>Name<input required maxLength={40} pattern=".*\S.*" value={s.name} onChange={e => put(id, { name: e.target.value })} /></label><Day label="From" value={s.from} set={from => put(id, { from })} /><Day label="To" value={s.to} set={to => put(id, { to })} />
           <label>Night, $<input type="number" min="1" required value={s.rate || ''} onChange={e => put(id, { rate: +e.target.value })} /></label><label>Minimum nights<input type="number" min="1" required value={s.minNights || ''} onChange={e => put(id, { minNights: +e.target.value })} /></label></div>

@@ -45,7 +45,7 @@ export function Connect() {
         <p>It will see your home’s stays, guest names and messages, rates and jobs. It will not see guests’ contact details, door codes or your bank.</p>
         <fieldset className="opts" style={{ gridTemplateColumns: '1fr', border: 0, padding: 0, margin: 0 }}><legend className="vh">What it may do</legend>
           <label><input type="radio" name="may" checked={!changes} onChange={() => setChanges(false)} /><span><b>Only look</b><span className="small">It answers questions about your home.</span></span></label>
-          <label><input type="radio" name="may" checked={changes} onChange={() => setChanges(true)} /><span><b>Look and make changes</b><span className="small">It can answer requests, close nights and tick jobs. It is told to ask you first, and we email you after each answer or closed night.</span></span></label></fieldset>
+          <label><input type="radio" name="may" checked={changes} onChange={() => setChanges(true)} /><span><b>Look and make changes</b><span className="small">It can answer requests, write to guests, change prices, add stays, close nights and mark money as arrived. It is told to ask you first, and we email you after each change.</span></span></label></fieldset>
         <p className="err" role="alert">{error}</p>
         <div className="acts"><button disabled={busy} onClick={() => go(true)}>{busy ? 'One moment…' : 'Connect'}</button><button className="ghost" disabled={busy} onClick={() => go(false)}>No, thank you</button></div>
         <p className="small">Signed in as {email}. You can disconnect it at any time under Ask.</p></>

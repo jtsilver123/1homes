@@ -13,6 +13,8 @@ interface Entry {
   amenities: string;
   /** Photos of exactly those shared places, used with permission. Only places every guest there may use: never a private pool, a logo or a sign. */
   shared: Shot[];
+  /** What people who stayed in the building wrote elsewhere: short, exact, credited and linked. About the place only, never staff or services a guest of ours may not get. */
+  said?: { site: string; url: string; seen: string; list: readonly { words: string; by: string; when: string; url: string }[] };
   /** Its page. `/` for the first, then one word such as `/hacienda` that no other page uses. */
   path: string;
   /** Where the property sells homes itself: its number in its booking system, and the rooms like ours by number of bedrooms, closest first. Used for the official rate. */
@@ -36,6 +38,16 @@ export const PROPERTIES = [
       { id: 'spa', name: 'Spa', text: 'At Hacienda Beach Club & Residences.', src: '/shared/spa.webp' },
       { id: 'gym', name: 'Gym', text: 'At Hacienda Beach Club & Residences.', src: '/shared/gym.webp' },
     ],
+    said: {
+      site: 'Tripadvisor', seen: 'December 2026',
+      url: 'https://www.tripadvisor.com/Hotel_Review-g152515-d21267174-Reviews-1_Homes_Preview_Cabo-Cabo_San_Lucas_Los_Cabos_Baja_California.html',
+      list: [
+        { words: '…views of both the Cabo rocks and the marina.', by: 'mattgrace', when: 'November 2024', url: 'https://www.tripadvisor.com/ShowUserReviews-g152515-d21267174-r983185990-1_Homes_Preview_Cabo-Cabo_San_Lucas_Los_Cabos_Baja_California.html' },
+        { words: 'Perfect location near beach and Marina (we do a lot of fishing) and close to the town. … Very quiet and peaceful.', by: 'Booth A', when: 'August 2025', url: 'https://www.tripadvisor.com/ShowUserReviews-g152515-d21267174-r1023710240-1_Homes_Preview_Cabo-Cabo_San_Lucas_Los_Cabos_Baja_California.html' },
+        { words: '…the direct beach access—the waves are calm, making it perfect for swimming.', by: 'ID', when: 'July 2025', url: 'https://www.tripadvisor.com/ShowUserReviews-g152515-d21267174-r1021163156-1_Homes_Preview_Cabo-Cabo_San_Lucas_Los_Cabos_Baja_California.html' },
+        { words: 'The pool is mostly tranquil and has a great view of the beach.', by: 'VirginiaTraveler2011', when: 'December 2025', url: 'https://www.tripadvisor.com/ShowUserReviews-g152515-d21267174-r1041039989-1_Homes_Preview_Cabo-Cabo_San_Lucas_Los_Cabos_Baja_California.html' },
+      ],
+    },
     official: { hotel: '7918', book: 'https://www.1hotels.com/book/7918', rooms: { 3: ['H3OVBC', 'H3OVB'] }, called: { H3OVBC: 'Three Bedroom Ocean View Home - Baja Collection', H3OVB: 'Three Bedroom Ocean View Home' } },
     note: 'Not operated by or affiliated with 1 Hotels.',
     guest: {},

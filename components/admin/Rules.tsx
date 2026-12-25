@@ -26,11 +26,11 @@ function Form({ me, home, settings: S, act, go, mine }: ViewProps) {
     })), !real ? 'Saved. Guests cannot book until you switch on “Let guests book”.' : S.sample ? 'Booking is on. Guests can ask for dates now.' : 'Saved');
   };
   const num = (name: string, label: string, value: number, step = 1, min = 0, most?: number) => <label>{label}<input name={name} type="number" min={min} step={step} defaultValue={value} required {...most && { max: most }} /></label>;
-  const pays = <fieldset><legend>Who can pay, and how</legend>{([
+  const pays = <fieldset className="opts in-card"><legend>Who can pay, and how</legend>{([
     ['direct', S.ours ? 'Straight to you: Zelle, Venmo or bank transfer' : 'No card payment yet', 'You say yes to each stay, and mark it as paid when the money arrives'],
     ['card', 'By card, once you say yes', 'Needs Stripe. Each stay is marked as paid by itself'],
     ['instant', 'By card, straight away', 'Needs Stripe. Guests book without waiting for your yes'],
-  ] as const).map(([k, t, hint]) => <label key={k} className="sw tick"><input type="radio" name="pays" value={k} defaultChecked={k === (S.instantBook ? 'instant' : S.payOnline ? 'card' : 'direct')} /><span>{t}<span className="hint">{hint}</span></span></label>)}</fieldset>;
+  ] as const).map(([k, t, hint]) => <label key={k}><input type="radio" name="pays" value={k} defaultChecked={k === (S.instantBook ? 'instant' : S.payOnline ? 'card' : 'direct')} /><span>{t}<span className="hint">{hint}</span></span></label>)}</fieldset>;
   return <form ref={form} onSubmit={save} onChange={() => { setDirty(true); setAsk(''); setNeed(''); sure.current = false; }} onInvalidCapture={e => { const d = (e.target as HTMLElement).closest('details'); if (d) d.open = true; }}>
     <h2>Booking rules</h2>
     {S.sample && <p className="lead">Three things, then guests can book. Your price is {usd(S.baseRate)} a night most of the year. <button type="button" className="link" onClick={() => go('Rates')}>Change prices</button></p>}

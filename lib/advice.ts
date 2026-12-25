@@ -100,7 +100,7 @@ export const matching = (rate: number, home: Pick<HomeRow, 'direct_pct'>, channe
   return { keep, list: channels.filter(c => Number(c.fee) > 0).map(c => ({ name: c.name, fee: Number(c.fee), rate: Math.ceil(keep / (1 - Number(c.fee) / 100) / 5) * 5 })).filter(c => c.rate > 0) };
 };
 
-const ALSO: Record<string, string> = { 'Humpback whales': 'whale season', 'Marlin season': 'marlin season' };
+const ALSO: Record<string, string> = { 'Humpback whales': 'whale season', 'Striped marlin': 'striped marlin season' };
 /** Whether any run of nights in a gap is long enough for a guest to book. */
 const fits = (S: Settings, from: string, n: number) => {
   const least = Array.from({ length: n }, (_, i) => Math.max(S.minNights, season(S, add(from, i))?.minNights ?? 0));

@@ -69,6 +69,7 @@ export interface Booking {
   gift?: Partial<Gift>;
   advisor?: Partial<Advisor>; advisor_fee?: number; advisor_paid?: string | null;
   /** They took the non-refundable rate. Fixed when they booked. */ no_refund?: boolean;
+  /** The cancellation terms they booked on. */ terms?: string;
   /** The day to pay by, set by the database when an owner says yes. */ pay_by?: string | null;
   /** Both fixed when they booked. */
   needs_sign?: boolean; deposit?: number;
@@ -98,7 +99,7 @@ export interface InviteInput { kind: 'guest' | 'owner'; home: string; sender: st
 export interface Invite extends InviteInput { key: string; credit?: number | null; from_stay?: string | null; opened_at: string | null; used_at: string | null; created_at: string }
 /** An invitation as the person invited sees it. */
 export interface OpenInvite { kind: 'guest' | 'owner'; sender: string; name: string; note: string; checkin: string | null; checkout: string | null; rate?: number | null; slug: string; home: { name: string; photo?: string } | null; /** The last day these dates are kept for them. */ held: string | null }
-export type BookingInput = Omit<Booking, 'direct_price' | 'pay_by' | 'no_refund' | 'needs_sign' | 'deposit' | 'typed' | 'sent' | 'hidden' | 'claim' | 'claim_ok' | 'refunded_at' | 'guest_key' | 'trip' | 'invite' | 'id' | 'uid' | 'message' | 'our_pct' | 'card_paid' | 'created_at' | 'alerted_at'> & { refunded_at?: string | null };
+export type BookingInput = Omit<Booking, 'direct_price' | 'terms' | 'pay_by' | 'no_refund' | 'needs_sign' | 'deposit' | 'typed' | 'sent' | 'hidden' | 'claim' | 'claim_ok' | 'refunded_at' | 'guest_key' | 'trip' | 'invite' | 'id' | 'uid' | 'message' | 'our_pct' | 'card_paid' | 'created_at' | 'alerted_at'> & { refunded_at?: string | null };
 
 export type HomeStatus = 'draft' | 'live' | 'paused';
 /** A home as the people who run it see it. Owners cannot change the slug, status, fees or Stripe fields. */

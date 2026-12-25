@@ -32,7 +32,7 @@ export function Jobs() {
   if (!board.homes.length) return <main className="in1"><p className="small brand">{BRAND}</p><h2>No jobs here yet</h2><p>You are signed in as <b>{email}</b>, and no owner has added this email. Ask them to add it, or sign out and use another.</p><button className="ghost" onClick={out}>Sign out</button></main>;
 
   const now = board.today, stays = board.stays.map(s => ({ ...s, status: s.owners ? 'blocked' : 'confirmed' }) as unknown as Booking), done = (j: Job) => early[j.booking.id + j.task.id] ?? j.done;
-  const all = jobs(stays, board.tasks, board.done), due = dueNow(all.map(j => ({ ...j, done: j.done && !(j.booking.id + j.task.id in early) })), now), soon = all.filter(j => j.due > now && j.due <= add(now, 14)), did = all.filter(j => j.done && j.due <= now && !due.some(d => d.booking.id === j.booking.id && d.task.id === j.task.id)).reverse();
+  const all = jobs(stays, board.tasks, board.done), due = dueNow(all.map(j => ({ ...j, done: j.done && !(j.booking.id + j.task.id in early) })), now), soon = all.filter(j => !j.done && j.due > now && j.due <= add(now, 14)), did = all.filter(j => j.done && j.due <= add(now, 14) && !due.some(d => d.booking.id === j.booking.id && d.task.id === j.task.id)).reverse();
   const flip = async (j: Job) => {
     const k = j.booking.id + j.task.id, to = !done(j); setEarly(x => ({ ...x, [k]: to })); setError('');
     try { await store.helperTick(j.booking.id, j.task.id, to); await load(); if (to) await new Promise(r => setTimeout(r, 500)); } catch (e) { setError(errorText(e)); load().catch(() => {}); }
@@ -52,6 +52,6 @@ export function Jobs() {
       <HelperCheck homes={board.homes} />
       {soon.length > 0 && <More title="Next two weeks" hint={`${soon.length} ${soon.length === 1 ? 'job' : 'jobs'} coming up`}>{list(soon)}</More>}
       {did.length > 0 && <More title="Done lately" hint={`${did.length} ${did.length === 1 ? 'job' : 'jobs'}`}>{list(did)}</More>}
-      <p className="small" style={{ marginTop: 24 }}>Dates can change, so look here before you go. For how to get in, or for anything urgent, contact the owner.</p>
+      <p className="small" style={{ marginTop: 24 }}>Dates can change, so look here before you go. If anything is wrong at the home, tick “Something is wrong” above and send it to the owner. For how to get in, ask the owner who added you.</p>
     </main></>;
 }

@@ -25,7 +25,7 @@ export function toAsk(S: Settings, now: string): Dates[][] {
     if (Array.from({ length: least }, (_, n) => at(add(checkin, n))).some(x => x !== name)) continue;
     by.set(name, [...by.get(name) ?? [], { checkin, checkout: add(checkin, least) }]);
   }
-  const each = Math.min(3, Math.max(1, Math.floor(36 / by.size))); // our host allows 50 requests in one go
+  const each = Math.min(3, Math.max(1, Math.floor(30 / by.size))); // our host allows 50 requests in one go, and the calendars are read in the same one
   return [...by.values()].map(l => [...new Set([.5, .2, .8].slice(0, each).map(p => l[Math.floor(p * (l.length - 1))]))]);
 }
 
@@ -82,8 +82,8 @@ export async function handler(req: Request) {
     for (const h of await db<HomeRow[]>(`homes?${home ? `id=eq.${home}` : 'status=eq.live'}&select=id,data`, 'GET')) {
       const o = officialRooms(homeOf(h.data));
       if (!o) { if (home) return reply({ error: 'We cannot look up prices for this home. You can type one in.' }, 409); continue; }
-      const last = (await db<{ created_at: string }[]>(`official_rates?home=eq.${h.id}&auto=is.true&order=created_at.desc&limit=1&select=created_at`, 'GET'))[0];
-      if (last && Date.now() - Date.parse(last.created_at) < (home ? 36e5 : 6.5 * 864e5)) { if (home) return reply({ found: 0, recent: true }); continue; }
+      // Counted before we look, so a look that finds nothing is not repeated either.
+      if (!await db<boolean>('rpc/may_look', 'POST', { p_home: h.id, p_hours: home ? 1 : 156 })) { if (home) return reply({ found: 0, recent: true }); continue; }
       const found = await look(h.data, o);
       if (found.length) await db('rpc/save_official', 'POST', { p_home: h.id, p_rows: found });
       return reply({ found: found.length, moved: found.length ? await move(h) : 0 });

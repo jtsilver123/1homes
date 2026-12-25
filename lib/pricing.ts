@@ -1,5 +1,5 @@
 // The estimate a guest sees. The database recalculates it with the same rules:
-// quote() in supabase/migrations/0036_easier_rates.sql. Change the two together.
+// quote() in supabase/migrations/0038_on_time.sql. Change the two together.
 import type { Block, Settings, Season } from './types.ts';
 
 export interface RateGroup { name: string; rate: number; nights: number }
@@ -17,6 +17,15 @@ export const overlaps = (a: string, b: string, blocks: Block[]) => blocks.some(x
 export function season(S: Settings, d: string): Season | undefined {
   const m = d.slice(5);
   return S.seasons.find(s => s.from <= s.to ? m >= s.from && m <= s.to : m >= s.from || m <= s.to);
+}
+
+const day = (md: string) => Math.round((Date.parse('2024-' + md) - Date.parse('2024-01-01')) / DAY), long = (s: Season) => (day(s.to) - day(s.from) + 366) % 366 + 1;
+const holds = (s: Season, md: string) => s.from <= s.to ? md >= s.from && md <= s.to : md >= s.from || md <= s.to;
+/** Two seasons share a day. */
+export const meet = (a: Season, b: Season) => holds(a, b.from) || holds(b, a.from);
+/** The first season that covers a night sets its price, so a new one goes above any longer season it shares days with. Without this, a holiday added inside high season would never apply. */
+export function placed(old: Season[], fresh: Season[]): Season[] {
+  return fresh.reduce((l, s) => { const i = l.findIndex(x => meet(x, s) && long(x) > long(s)); return i < 0 ? [...l, s] : [...l.slice(0, i), s, ...l.slice(i)]; }, old);
 }
 
 /** `deal`: an owner chose these dates on a personal link, so any length is agreed, and may have set their own nightly rate. `noRefund`: the guest gives up their refund for the owner's % off the nights. */
