@@ -1,7 +1,7 @@
 import 'server-only';
 import { sentAmount } from '../howtopay.ts';
 import { db, env, row, siteUrl } from './db.ts';
-import { homeOf } from '../site.ts';
+import { asksPrice, homeOf } from '../site.ts';
 import { arrived, auto, autoSubject, confirmation, confirmedSubject, cancelled, declined, partly, received } from '../messages.ts';
 import { fmt, people, usd } from '../format.ts';
 import { hidesContact, paysOwner, noContacts } from '../found.ts';
@@ -60,8 +60,8 @@ export async function requested(id: string) {
     const found = await booking(id);
     if (!found) return;
     const { settings, home } = await site(found.home), b = marked(found, settings), plain = b.hidden ? noContacts : (t: string) => t;
-    await quietly('Owner', () => owners(b.home, `New request: ${dates(b)}`, `${plain(b.name)} would like ${dates(b)}, ${people(b.guests)}, ${usd(Number(b.total))}${b.no_refund ? ', at the non-refundable rate' : ''}.${b.hidden ? `\nTheir email and phone appear in your admin once ${settings.payOnline ? 'they have paid' : 'you say yes'}. Until then you can write to them from their stay there.` : `\nEmail: ${b.email}${b.phone ? `\nPhone: ${b.phone}` : ''}`}${b.advisor?.name ? `\nBooked by a travel advisor: ${b.advisor.name}, ${b.advisor.agency}` : ''}${b.message ? `\n\n“${plain(b.message)}”` : ''}\n\nApprove or decline:`, b.hidden ? undefined : b.email));
-    if (settings.contactEmail) await mailer.send({ to: b.email, subject: `We have your request for ${home.name}`, text: received(b, home.name, stayUrl(b.guest_key)), ...back(b, settings) });
+    await quietly('Owner', () => owners(b.home, `New request: ${dates(b)}`, `${plain(b.name)} would like ${dates(b)}, ${people(b.guests)}, ${asksPrice(settings) ? `by your rates ${usd(Number(b.total))}` : usd(Number(b.total))}${b.no_refund ? ', non-refundable' : ''}.${asksPrice(settings) ? ' They have not seen a price. You set it when you say yes.' : ''}${b.hidden ? `\nTheir email and phone appear in your admin once ${settings.payOnline ? 'they have paid' : 'you say yes'}. Until then you can write to them from their stay there.` : `\nEmail: ${b.email}${b.phone ? `\nPhone: ${b.phone}` : ''}`}${b.advisor?.name ? `\nBooked by a travel advisor: ${b.advisor.name}, ${b.advisor.agency}` : ''}${b.message ? `\n\n“${plain(b.message)}”` : ''}\n\nApprove or decline:`, b.hidden ? undefined : b.email));
+    if (settings.contactEmail) await mailer.send({ to: b.email, subject: `We have your request for ${home.name}`, text: received(b, home.name, stayUrl(b.guest_key), asksPrice(settings)), ...back(b, settings) });
   });
 }
 
@@ -69,11 +69,11 @@ export async function requested(id: string) {
 export async function confirmed(id: string) {
   const found = await booking(id);
   if (!found || !['confirmed', 'declined', 'cancelled'].includes(found.status) || !found.email) throw new Error('Only a stay that was answered, with an email address, can be emailed.');
-  const { settings, home } = await site(found.home), direct = paysOwner(found, settings.payOnline), b = { ...marked(found, settings), sent: direct };
+  const { settings, home } = await site(found.home), direct = paysOwner(found, settings.payOnline), first = asksPrice(settings) && !found.typed && !Number(found.paid), /* the first price they see */ b = { ...marked(found, settings), sent: direct };
   if (!settings.contactEmail) throw new Error('Add a contact email under Booking rules first, so guests can reply.');
   if (b.status === 'declined') { await mailer.send({ to: b.email, subject: `Your request for ${home.name}`, text: declined(b, home.name, stayUrl(b.guest_key)), ...back(b, settings) }); return; }
   if (b.status === 'cancelled') { await mailer.send({ to: b.email, subject: `Your stay at ${home.name} is cancelled`, text: cancelled(b, home.name, stayUrl(b.guest_key)), ...back(b, settings) }); return; }
-  await mailer.send({ to: b.email, subject: confirmedSubject(home.name, Number(b.total) - Number(b.paid)), text: confirmation(b, home.name, home.arrival, stayUrl(b.guest_key), direct ? !!(await db<{ pay: string }[]>(`guides?home=eq.${b.home}&select=pay`, 'GET').catch(() => []))?.[0]?.pay : !!settings.payOnline), ...back(b, settings) });
+  await mailer.send({ to: b.email, subject: confirmedSubject(home.name, Number(b.total) - Number(b.paid), first), text: confirmation(b, home.name, home.arrival, stayUrl(b.guest_key), direct ? !!(await db<{ pay: string }[]>(`guides?home=eq.${b.home}&select=pay`, 'GET').catch(() => []))?.[0]?.pay : !!settings.payOnline, first), ...back(b, settings) });
 }
 
 /** Photos or a note about the home, for its owners. The photos stay in the admin. An owner who writes that all is well is not emailed their own words. */

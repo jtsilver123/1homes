@@ -2,7 +2,7 @@ import { PROPERTIES, homesAt, placesOf, propertyOf, type Property } from '@/lib/
 import type { SiteData } from '@/lib/types';
 
 /** Each part of a home has its own address, to share and to find in search. */
-export const PAGES = { rooms: 'The rooms', building: 'Pools and building', book: 'Dates and prices' } as const;
+export const PAGES = { rooms: 'The rooms', building: 'Pools and building', book: 'Dates and booking' } as const;
 export type PageId = keyof typeof PAGES;
 export const isPage = (p: string): p is PageId => p in PAGES;
 

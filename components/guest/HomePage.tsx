@@ -4,7 +4,7 @@ import { useEffect, type CSSProperties, type ReactNode } from 'react';
 import { usd } from '@/lib/format';
 import { amenitiesOf, homesAt, isShared } from '@/lib/properties';
 import { PLANS } from '@/lib/plans';
-import { factsOf, homeOf, sampleNote } from '@/lib/site';
+import { asksPrice, factsOf, homeOf, sampleNote } from '@/lib/site';
 import type { Settings, Shot, SiteData } from '@/lib/types';
 import { Booking } from './Booking';
 import { keepStay } from './Browse';
@@ -24,10 +24,10 @@ export const Next = ({ to, name }: { to: string; name: string }) => <Link classN
 /** What happens from asking to arriving, and the last way to book on the front page. */
 function How({ S, name, to }: { S: Settings; name: string; to: string }) {
   const pay: [string, string] = ['You pay', S.payOnline ? 'By card, on your private page.' : we('Straight to the owners, such as by Zelle or Venmo. Your private page says how.')], steps: [string, string][] = [
-    ...(S.instantBook && S.payOnline ? [['You choose your dates', 'You see the price before you decide.'], pay] : [['You ask for your dates', 'You see the price first. Nothing is charged when you ask.'], [we('The owners say yes'), we('The owners reply by email, and your dates are held for you.')], pay]) as [string, string][],
+    ...(S.instantBook && S.payOnline ? [['You choose your dates', 'You see the price before you decide.'], pay] : [['You ask for your dates', asksPrice(S) ? 'Nothing is charged when you ask.' : 'You see the price first. Nothing is charged when you ask.'], asksPrice(S) ? [we('The owners send your price'), we('The owners reply by email. If your dates are free, they are held for you.')] : [we('The owners say yes'), we('The owners reply by email, and your dates are held for you.')], pay]) as [string, string][],
     ['You arrive', 'The address and how to get in are on your private page before you travel.']];
   return <section className="band know asking"><div className="in"><h2>How booking works</h2><ol>{steps.map(([t, d]) => <li key={t}><b>{t}</b><span>{d}</span></li>)}</ol>
-    <p className="then"><Link className="btn" href={to}>See dates and prices</Link>{S.contactEmail && <a href={`mailto:${S.contactEmail}?subject=${encodeURIComponent(`A question about ${name}`)}`}>{we('Ask the owners a question')}</a>}</p></div></section>;
+    <p className="then"><Link className="btn" href={to}>{asksPrice(S) ? 'See dates' : 'See dates and prices'}</Link>{S.contactEmail && <a href={`mailto:${S.contactEmail}?subject=${encodeURIComponent(`A question about ${name}`)}`}>{we('Ask the owners a question')}</a>}</p></div></section>;
 }
 
 /** One home, a page at a time. Without `page`, its front. */
@@ -63,7 +63,7 @@ export function HomePage({ site, sites, page }: { site: SiteData; sites: SiteDat
         <ul>{place.said.list.map(q => <li key={q.by}><blockquote>“{q.words}”</blockquote><p className="by"><a href={q.url} target="_blank" rel="noopener nofollow">{q.by}, {q.when}</a></p></li>)}</ul>
         <p className="more"><a href={place.said.url} target="_blank" rel="noopener nofollow">Read the reviews on {place.said.site}</a></p></div></section>}
       <Next to={cabo} name="Cabo" /></>,
-    book: () => <><Title over={h.name}>Dates and prices</Title><Booking />
+    book: () => <><Title over={h.name}>Dates and booking</Title><Booking />
       <section className="band know"><div className="in"><h2>Before you book</h2><dl><Rows rows={[['Check-in and check-out', h.arrival], ['House rules', h.rules]]} />{S.contactEmail && <div><dt>Questions</dt><dd><a href={`mailto:${S.contactEmail}?subject=${encodeURIComponent(`A question about ${h.name}`)}`}>{we('Write to the owners')}</a></dd></div>}</dl></div></section></>,
   };
   return <SiteDataProvider site={site}>
@@ -71,7 +71,7 @@ export function HomePage({ site, sites, page }: { site: SiteData; sites: SiteDat
       {page ? pages[page]() : <>
         <section className={`hero ${cover?.src ? '' : 'plain'}`}>
           <div className="art"><Photo shot={cover} alt={`${h.name}: ${cover?.name}`} eager /></div>
-          <div className="t"><div><p className="where">{h.area}</p><h1>{h.name}</h1></div><div>{h.tagline && <p>{h.tagline}</p>}<Link className="btn" href={to('book')}>Book your stay</Link><p className="direct">From {usd(fromRate(S))} a night{S.cleaningFee > 0 && ', plus cleaning'}.{sampleNote(S)} Book direct with the owners.</p></div></div>
+          <div className="t"><div><p className="where">{h.area}</p><h1>{h.name}</h1></div><div>{h.tagline && <p>{h.tagline}</p>}<Link className="btn" href={to('book')}>Book your stay</Link><p className="direct">{!asksPrice(S) && <>From {usd(fromRate(S))} a night{S.cleaningFee > 0 && ', plus cleaning'}.{sampleNote(S)} </>}Book direct with the owners.</p></div></div>
         </section>
         <section className="band intro"><div className="in">
           {h.headline && <h2>{h.headline}</h2>}{h.intro && <p>{h.intro}</p>}

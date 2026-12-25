@@ -1,4 +1,4 @@
-// Only non-refundable stays, and a price that says nothing about tax or cleaning unless it charges them.
+// Only non-refundable stays, prices on request, and a price that says nothing about tax or cleaning unless it charges them.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -6,7 +6,7 @@ import { database } from '../testing/db.js';
 import { beside } from '../lib/advice.ts';
 import { confirmation, received } from '../lib/messages.ts';
 import { add, today } from '../lib/pricing.ts';
-import { NO_REFUND, SAMPLE, hasTerms, termsOf } from '../lib/site.ts';
+import { NO_REFUND, SAMPLE, hasTerms, publicSettings, termsOf } from '../lib/site.ts';
 
 const D = n => add(today(), n), read = f => fs.readFileSync(new URL(`../${f}`, import.meta.url), 'utf8');
 
@@ -39,4 +39,26 @@ test('guests read nothing about tax or cleaning that is not charged', () => {
   const pages = ['Booking', 'HomePage', 'Browse', 'Stay', 'Advisors'].map(f => read(`components/guest/${f}.tsx`)).join('\n');
   assert.doesNotMatch(pages, /before tax|taxes (are )?not included|cleaning included/i);
   assert.match(pages, /taxRate > 0 && <Line l="Taxes"/); assert.match(pages, /good\.cleaning > 0 && <Line l="Cleaning"/);
+});
+
+test('with prices on request, nobody outside can read a price until the owner says yes with one', async () => {
+  const { db, as } = await database(), home = (await db.query('select id from homes')).rows[0].id, anon = async (q, a) => (await as('anon', null, q, a))[0];
+  await db.query(`update homes set status = 'live', data = data || '{"askPrice": true, "payDays": 7, "baseRate": 1771, "cleaningFee": 353}'`);
+  const { data, slug } = (await db.query('select data, slug from homes')).rows[0], { s } = await anon('select get_site($1) s', [slug]), { l } = await anon('select get_sites() l');
+  assert.deepEqual(s.settings, publicSettings(data)); assert.deepEqual(l[0].settings, s.settings); assert.equal(s.settings.seasons.length, data.seasons.length);
+  assert.doesNotMatch(JSON.stringify([s, l]), new RegExp(`1771|353|"rate": ?[1-9]`));
+  const { r } = (await as('service_role', null, `select request_stay($1,$2,$3,2,'Guest','g@x.com','555 010 9999') r`, [home, D(200), D(209)]))[0]; assert.ok(r.key); assert.ok(!('total' in r));
+  const page = async () => (await anon('select guest_stay($1) s', [r.key])).s;
+  assert.equal((await page()).total, null); assert.ok(+(await db.query('select total from bookings where id = $1', [r.id])).rows[0].total > 0); // the owner sees what their rates come to
+  await assert.rejects(anon('select guest_stay_all($1)', [r.key]), /permission denied/); await assert.rejects(anon('select public_settings($1)', [data]), /permission denied/);
+  await db.query(`update bookings set status = 'declined' where id = $1`, [r.id]); assert.equal((await page()).total, null);
+  await db.query(`update bookings set status = 'request' where id = $1`, [r.id]); await db.query(`update bookings set status = 'confirmed', total = 9000 where id = $1`, [r.id]);
+  const p = await page(); assert.equal(+p.total, 9000); assert.ok(p.pay_by);
+  await db.query(`update homes set data = data || '{"askPrice": false}'`); assert.equal((await anon('select get_site($1) s', [slug])).s.settings.baseRate, 1771);
+  await db.query(`update homes set data = data || '{"askPrice": true, "instantBook": true}'`); assert.equal((await anon('select get_site($1) s', [slug])).s.settings.baseRate, 1771);
+});
+test('the emails say no price at first, then the price, the terms and that they owe nothing if they pass', () => {
+  const b = { name: 'Bo', checkin: D(50), checkout: D(57), guests: 2, total: 9000, paid: 0, no_refund: true };
+  const first = received(b, 'H', 'https://p', true); assert.doesNotMatch(first, /\$/); assert.match(first, /with your price/);
+  const yes = confirmation({ ...b, sent: true }, 'H', '', 'https://p', true, true); assert.match(yes, /Your price for the whole stay: \$9,000\. Once you have paid, it is non-refundable/); assert.match(yes, /you owe nothing/); assert.match(yes, /1\. Pay us directly: \$9,000/);
 });

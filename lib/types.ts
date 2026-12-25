@@ -32,6 +32,8 @@ export interface Settings {
   noRefund?: number;
   /** Every stay is non-refundable, at the usual price. */
   noRefundOnly?: boolean;
+  /** Guests see no prices. The owner sends one with their yes. */
+  askPrice?: boolean;
   /** The fewest days between asking and arriving, and how many days a guest has to pay after a yes. None when blank or 0. */
   notice?: number; payDays?: number;
   /** What a guest signs before they pay and arrive. */

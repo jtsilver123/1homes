@@ -1,6 +1,6 @@
 'use client';
 import Link from 'next/link';
-import { NO_REFUND, sampleNote, termsOf } from '@/lib/site';
+import { NO_REFUND, asksPrice, sampleNote, termsOf } from '@/lib/site';
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { agreed } from '@/lib/agreement';
 import { dated, errorText, fmt, people, usd } from '@/lib/format';
@@ -18,6 +18,7 @@ import { Turnstile } from './Turnstile';
 
 const EMPTY = { name: '', email: '', phone: '', message: '' };
 const ASK = ['You send your dates. Nothing is charged.', 'You get a private page where you can check your request.', OPEN ? 'The owners reply by email. If they say yes, your dates are held for you.' : 'We reply by email. If it is a yes, your dates are held for you.'], CARD = 'Then you pay by card on your private page.', DIRECT = OPEN ? 'Then you pay the owners directly. Your private page says how.' : 'Then you pay us directly, such as by Zelle or Venmo. Your private page says how. We do not take cards yet.', EITHER = we('Then you pay, by card or directly to the owners. Your private page says how.');
+const QUOTED = [...ASK.slice(0, 2), we('The owners reply by email. If your dates are free, they send you the price and hold the dates for you.')];
 const PAY = ['You pay by card on the next page.', 'Your stay is confirmed as soon as your payment goes through.', 'You get a private page with everything for your stay.'];
 const Line = ({ l, v, c = '' }: { l: string; v: string; c?: string }) => <div className={`ln ${c}`}><span>{l}</span><span>{v}</span></div>;
 
@@ -65,6 +66,7 @@ export function Booking() {
   // Someone else took the dates while this visitor was choosing.
   useEffect(() => { if (a && b && overlaps(a, b, blocks)) { setA(''); setB(''); setHint({ on: '', text: 'Those dates have just been taken. Please choose others.' }); } }, [a, b, blocks]);
 
+  const priced = !asksPrice(S); // otherwise the owner sends a price with their yes, and none is sent to this page
   const soon = S.sample && !store.demo; // the database refuses requests until the prices are real
   const least = (d: string) => Math.max(S.minNights, season(S, d)?.minNights ?? 0);
   const ready = !failed && !!month, now = today(), last = add(now, S.maxAdvanceDays), first = add(now, S.notice ?? 0), from0 = kept && kept.in >= now && kept.in < first ? kept.in : first; // dates an owner chose for this guest need no notice
@@ -95,7 +97,7 @@ export function Booking() {
     try {
       const r = await store.request({ home, checkin: a, checkout: b, guests, ...who, ...(ownLink.from(slug) && { sent: true }), ...(advisor && { advisor }), ...(firm && final && { noRefund: true }) }, token);
       if (r.url) { location.href = r.url; return; }
-      setDone(<><h3>{OPEN ? 'We sent your request to the owners' : 'Thank you. We have your request.'}</h3><p>{name}, {dated(a)} to {dated(b)}, {people(guests)}, {usd(r.total ?? 0)}. {store.demo ? <>In this preview it goes to the <Link href="/admin">owner side</Link> in this browser.</> : `${we('The owners will reply')} to ${who.email}.`}</p><p>Nothing has been charged. {we('If the owners say yes, your dates are held for you.')}</p>{r.key && <><Link className="btn" href={`/stay/${r.key}`}>{advisor ? 'Open their stay page' : 'Open your stay page'}</Link><p className="small">{advisor ? 'Pass this page on to your client when you are ready. It shows the price, and not your commission.' : 'Everything for your stay will be there.'} Keep the link private, since anyone who has it can open the page.</p></>}</>);
+      setDone(<><h3>{OPEN ? 'We sent your request to the owners' : 'Thank you. We have your request.'}</h3><p>{name}, {dated(a)} to {dated(b)}, {people(guests)}{r.total ? `, ${usd(r.total)}` : ''}. {store.demo ? <>In this preview it goes to the <Link href="/admin">owner side</Link> in this browser.</> : `${we('The owners will reply')} to ${who.email}.`}</p><p>Nothing has been charged. {we(priced ? 'If the owners say yes, your dates are held for you.' : 'If your dates are free, the owners send you the price and hold them for you.')}</p>{r.key && <><Link className="btn" href={`/stay/${r.key}`}>{advisor ? 'Open their stay page' : 'Open your stay page'}</Link><p className="small">{advisor ? 'Pass this page on to your client when you are ready. It shows the price, and not your commission.' : 'Everything for your stay will be there.'} Keep the link private, since anyone who has it can open the page.</p></>}</>);
       setA(''); setB(''); setWho(EMPTY);
     } catch (x) { setError(errorText(x)); setToken(''); setAttempt(n => n + 1); await refresh(); }
     setBusy(false);
@@ -106,7 +108,7 @@ export function Booking() {
   const days = month ? Array.from({ length: nights(month, addMonths(month, 1)) }, (_, i) => add(month, i)).filter(d => d >= from0) : [], ends = (l: number[]) => [Math.min(...l), Math.max(...l)], mins = days.length ? ends(days.map(least)) : [1, 1], costs = days.length ? ends(days.map(d => season(S, d)?.rate ?? S.baseRate)) : null;
   const message = failed ? 'The calendar did not load. Please refresh the page.' : !ready ? 'Loading the calendar…'
     : hint.text ? hint.text : !a ? `Choose the day you arrive. ${S.notice && from0 === first && first.slice(0, 7) === month.slice(0, 7) ? `The first day you can arrive is ${fmt(first)}. ` : ''}${mins[1] > 1 ? mins[0] === mins[1] ? `Stays this month are ${mins[0]} nights or more.` : `Stays are ${mins[0]} nights or more, and ${mins[1]} on some dates.` : ''}${days.some(d => blocks.some(x => d >= x.start && d < x.end)) ? ' Crossed-out nights are taken.' : ''}` : q && !good ? `${q.error} ${from ? `Leave on ${fmt(from)} or later.` : 'Choose another day to arrive.'}` : !b ? end ? `${fmt(a)} to ${fmt(end)}, ${count(nights(a, end))}` : stop && room < least(a) ? `Only ${count(room)} ${room === 1 ? 'is' : 'are'} free from ${fmt(a)}, and stays then are ${least(a)} nights or more. Please choose another day to arrive.` : `Arriving ${dated(a)}. Now choose the day you leave${least(a) > 1 ? `, at least ${least(a)} nights later` : ''}.`
-    : `${dated(a, { weekday: 'short', month: 'short', day: 'numeric' })} to ${dated(b, { weekday: 'short', month: 'short', day: 'numeric' })}, ${count(nights(a, b))}${good ? `, ${usd(good.total)}` : ''}`;
+    : `${dated(a, { weekday: 'short', month: 'short', day: 'numeric' })} to ${dated(b, { weekday: 'short', month: 'short', day: 'numeric' })}, ${count(nights(a, b))}${good && priced ? `, ${usd(good.total)}` : ''}`;
 
   const words = agreed(S), terms = (termsOf(S) || words || !!S.deposit) && <>{termsOf(S) && <div className="terms"><b>If your plans change</b><p>{firm && final || S.noRefundOnly ? we(NO_REFUND) : S.cancellation}</p></div>}{!!S.deposit && <div className="terms"><b>Damage deposit, up to {usd(S.deposit)}</b><p>Not part of the price. {own || !S.payOnline ? we('The owners arrange it with you.') : 'We keep your card for it. Nothing is charged unless something is damaged.'}</p></div>}{words && <details className="terms g-terms"><summary>Rental agreement</summary><p>{S.instantBook && !own ? 'You sign this after you pay, so please read it first.' : we('You sign this once the owners say yes. You can read it now.')}</p><p className="g-words">{words}</p></details>}</>;
   // aria-disabled, so keyboard focus stays on a button that has just reached its limit.
@@ -114,7 +116,7 @@ export function Booking() {
   return <section className="band" id="book"><div className="in"><h2 className="g-vh">Book your stay</h2>{kept && kept.in >= today() && (kept.until || kept.rate) && <p className="g-kept">{gone ? `${dated(kept.in)} to ${dated(kept.out)} has now been taken. Ask ${kept.from} about other dates.` : kept.until ? `${dated(kept.in)} to ${dated(kept.out)} is held for you until ${fmt(kept.until)}${kept.rate ? `, at ${usd(kept.rate)} a night` : ''}.` : `From ${kept.from}: ${dated(kept.in)} to ${dated(kept.out)} at ${usd(kept.rate!)} a night.`} {!theirs && !gone && <button type="button" className="g-link" onClick={() => { setA(kept.in); setB(kept.out); setMonth(kept.in.slice(0, 7) + '-01'); }}>Use these dates</button>}</p>}<div className="bk">
     <div className="g-cal">
       <header><button className="ghost" aria-label="Previous month" {...step(!month || month <= now, () => setMonth(addMonths(month, -1)))}>‹</button><h3 aria-live="polite" ref={title} tabIndex={-1}>{month && fmt(month, { month: 'long', year: 'numeric' })}</h3><button className="ghost" aria-label="Next month" {...step(!month || addMonths(month, 1) > last, () => setMonth(addMonths(month, 1)))}>›</button></header>
-      {costs && ready && !theirs && <p className="small g-cost">{costs[0] === costs[1] ? usd(costs[0]) : `${usd(costs[0])} to ${usd(costs[1])}`} a night this month</p>}
+      {costs && ready && priced && !theirs && <p className="small g-cost">{costs[0] === costs[1] ? usd(costs[0]) : `${usd(costs[0])} to ${usd(costs[1])}`} a night this month</p>}
       <p role="status" className={`g-say ${(q && !good) || hint.text || (picking && !!stop && room < least(a)) ? 'err' : ''}`}>{message}</p>
       <div className="grid" key={month} ref={grid} onPointerLeave={() => setOver('')}>
         {['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'].map(d => <small key={d}>{d}</small>)}
@@ -132,8 +134,8 @@ export function Booking() {
       {done ? <Done>{done}</Done> : <>
         <div className="g"><span>Guests, up to {S.maxGuests}</span><div><button className="ghost" aria-label="Fewer guests" {...step(guests < 2, () => setGuests(guests - 1))}>−</button><b key={guests}>{guests}</b><button className="ghost" aria-label="More guests" {...step(guests >= S.maxGuests, () => setGuests(guests + 1))}>+</button></div></div>
         <div aria-live="polite">
-          {!ready ? null : !q ? <p className="small">From {usd(fromRate(S))} a night{S.cleaningFee > 0 && ', plus cleaning'}.{sampleNote(S)} Choose your dates to see the total.</p>
-            : !good ? <p className="err">{q.error}</p> : <>
+          {!ready ? null : !q ? !priced ? <p className="small">Choose your dates and ask. {we('The owners reply by email with your price.')}</p> : <p className="small">From {usd(fromRate(S))} a night{S.cleaningFee > 0 && ', plus cleaning'}.{sampleNote(S)} Choose your dates to see the total.</p>
+            : !good ? <p className="err">{q.error}</p> : !priced ? <><Line l="Your dates" v={count(good.nights)} c="tot" /><p className="small">{theirs && kept!.rate ? `Your rate is ${usd(kept!.rate)} a night, set by ${kept!.from}.` : we('The owners send you the price by email. You only pay if you want the stay.')}</p></> : <>
               {flex && final && <fieldset className="g-two"><legend>Choose your rate</legend>{([[false, 'Refundable', flex.total, S.cancellation], [true, 'Non-refundable', final.total, 'Nothing is paid back if you cancel.']] as const).map(([on, name, total, say]) => <label key={name}><input type="radio" name="refund" checked={firm === on} onChange={() => setFirm(on)} /><span><b>{name}</b><b>{usd(total)}</b><span className="small">{say}</span></span></label>)}</fieldset>}
               {good.groups.map(g => <Line key={g.name + g.rate} l={`${g.nights} ${g.nights > 1 ? 'nights' : 'night'} at ${usd(g.rate)}`} v={usd(g.rate * g.nights)} />)}
               {good.off > 0 && <Line l={`Non-refundable, ${S.noRefund}% less`} v={`−${usd(good.off)}`} />}
@@ -144,22 +146,22 @@ export function Booking() {
         </div>
         {good && !soon ? <button className="btn g-tell" onClick={() => named.current?.focus()}>Next: your details</button> : <>{!soon && ready && <button className="btn g-choose" onClick={choose}>{a ? 'Choose the day you leave' : 'Choose your dates'}</button>}{terms}</>}
         {soon && <div className="g-check"><p>You cannot book here yet. {OPEN ? 'The owners are still setting their prices.' : 'We are still setting our prices.'}</p>{S.contactEmail && <a className="btn" href={`mailto:${S.contactEmail}?subject=${encodeURIComponent(`${name}${good ? `, ${fmt(a)} to ${fmt(b)}` : ''}`)}`}>{we('Write to the owners')}</a>}</div>}{good && !soon && <form onSubmit={submit}>
-          {advisor && <p className="small">Booking for a client, as {advisor.name}, {advisor.agency}{S.advisorPct ? `. Your ${S.advisorPct}% on the nights is about ${usd(good.room * S.advisorPct / 100)}, paid by the owners after the stay` : ''}. <button type="button" className="g-link" onClick={() => { advising.set(); setAdvisor(undefined); }}>I am booking for myself</button></p>}
+          {advisor && <p className="small">Booking for a client, as {advisor.name}, {advisor.agency}{S.advisorPct ? `. Your ${S.advisorPct}% on the nights${priced ? ` is about ${usd(good.room * S.advisorPct / 100)},` : ' is'} paid by the owners after the stay` : ''}. <button type="button" className="g-link" onClick={() => { advising.set(); setAdvisor(undefined); }}>I am booking for myself</button></p>}
           <label>{advisor ? 'Your client’s name' : 'Name'}<input autoComplete={advisor ? 'off' : 'name'} maxLength={120} ref={named} required {...field('name')} /></label>
           <label>{advisor ? 'Your email' : 'Email'}<input type="email" autoComplete="email" maxLength={200} required {...field('email')} /></label>
+          <label>{advisor ? 'Your phone' : 'Phone'}<input type="tel" autoComplete="tel" minLength={7} maxLength={40} required {...field('phone')} /></label>
           <label>{advisor ? 'What brings them to Cabo? (optional)' : 'What brings you to Cabo? (optional)'}<textarea rows={2} maxLength={2000} placeholder="A birthday, a quiet week, arriving with a toddler" {...field('message')} /></label>
-          <label>{advisor ? 'Your phone (optional)' : 'Phone (optional)'}<input type="tel" autoComplete="tel" maxLength={40} {...field('phone')} /></label>
           {!store.demo && <Turnstile key={attempt} onToken={passed} onFail={checkFailed} onSlow={slowly} />}
           {terms}
-          <p className="g-check">{dated(a)} to {dated(b)}, {people(guests)}, <b>{usd(good.total)}</b>{(firm && final || S.noRefundOnly) && ', non-refundable'}</p>
+          <p className="g-check">{dated(a)} to {dated(b)}, {people(guests)}{priced && <>, <b>{usd(good.total)}</b></>}{(firm && final || S.noRefundOnly) && ', non-refundable'}</p>
           <button disabled={!ready || busy || (!store.demo && !token)}>{busy ? 'Sending…' : S.instantBook && !own ? 'Go to payment' : 'Request these dates'}</button>
           {!store.demo && !token && !busy && !error && <p className="small" role="status">{slow || 'Checking that you are a person…'}</p>}
           {S.contactEmail && <p className="small">A question first? <a href={`mailto:${S.contactEmail}?subject=${encodeURIComponent(`${name}, ${fmt(a)} to ${fmt(b)}`)}`}>{we('Write to the owners')}</a></p>}
           <p className="small">By sending this you accept our <Link href="/terms">terms</Link>. Our <Link href="/privacy">privacy page</Link> says how we use your details.</p>
         </form>}
         <p className="err" role="alert">{error}</p>
-        <div className="next"><h3>What happens next</h3><ol>{(own ? [...ASK, DIRECT] : asked && S.payOnline && !S.instantBook ? [...ASK, EITHER] : S.instantBook ? PAY : [...ASK, S.payOnline ? CARD : DIRECT]).map(x => <li key={x}>{x}{x === DIRECT && !!S.payDays && ` You have ${S.payDays === 1 ? '1 day' : `${S.payDays} days`} after our yes, or until the day before you arrive if that is sooner.`}</li>)}</ol></div>
+        <div className="next"><h3>What happens next</h3><ol>{(own ? [...(priced ? ASK : QUOTED), DIRECT] : asked && S.payOnline && !S.instantBook ? [...(priced ? ASK : QUOTED), EITHER] : S.instantBook ? PAY : [...(priced ? ASK : QUOTED), S.payOnline ? CARD : DIRECT]).map(x => <li key={x}>{x}{x === DIRECT && !!S.payDays && ` You have ${S.payDays === 1 ? '1 day' : `${S.payDays} days`} after our yes, or until the day before you arrive if that is sooner.`}</li>)}</ol></div>
       </>}
     </div>
-  </div>{!soon && !!S.seasons.length && <Year S={S} go={d => { setMonth(d.slice(0, 7) + '-01'); title.current?.focus({ preventScroll: true }); title.current?.scrollIntoView({ block: 'center' }); }} />}</div></section>;
+  </div>{!soon && priced && !!S.seasons.length && <Year S={S} go={d => { setMonth(d.slice(0, 7) + '-01'); title.current?.focus({ preventScroll: true }); title.current?.scrollIntoView({ block: 'center' }); }} />}</div></section>;
 }

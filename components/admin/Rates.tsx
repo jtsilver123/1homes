@@ -4,7 +4,7 @@ import { fmt, usd } from '@/lib/format';
 import type { Season } from '@/lib/types';
 import { beside } from '@/lib/advice';
 import { propertyOf } from '@/lib/properties';
-import { ownTerms } from '@/lib/site';
+import { asksPrice, ownTerms } from '@/lib/site';
 import { store } from '@/lib/store';
 import { meet, placed, today } from '@/lib/pricing';
 import { Below, gapText, RateHelp, useOfficial, type OfficialRows } from './Advice';
@@ -50,13 +50,14 @@ function Form({ home, settings: S, act, go, dirty, touch, mine, official }: View
       baseRate: num('baseRate'), cleaningFee: num('cleaningFee'),
       noRefund: refunds === 'choose' ? num('noRefund') : 0, noRefundOnly: refunds === 'none', minNights: num('minNights'),
       seasons: ordered,
-    })), rule?.keep ? `Saved. Next week we move your prices to ${rule.under}% below ${place} again. To keep these, tap Stop near the top.` : home.status === 'live' ? 'Saved. The site shows your new prices now.' : 'Prices saved');
+    })), rule?.keep ? `Saved. Next week we move your prices to ${rule.under}% below ${place} again. To keep these, tap Stop near the top.` : home.status === 'live' ? asksPrice(S) ? 'Saved. We suggest these when a guest asks.' : 'Saved. The site shows your new prices now.' : 'Prices saved');
   };
   useEffect(() => { if (!dirty) return; const stay = (e: BeforeUnloadEvent) => e.preventDefault(); addEventListener('beforeunload', stay); return () => removeEventListener('beforeunload', stay); }, [dirty]);
   const num = (name: string, label: string, value: number, step = 1, min = 0) => <label>{label}<input name={name} type="number" min={min} step={step} defaultValue={value} required /></label>;
   // A closed season with something missing is opened, so the browser can point at it.
   return <form ref={form} onSubmit={save} onChange={() => { touch(); setAsk(''); }} onInvalidCapture={e => { const d = (e.target as HTMLElement).closest('details'); if (d) d.open = true; }}>
     <h2>Set prices yourself</h2>
+    {asksPrice(S) && <p>Guests do not see these. We use them to suggest a price when someone asks for dates.</p>}
     {S.sample && <p className="lead">Guests cannot book yet. When these are right, <button type="button" className="link" onClick={() => go('Rules')}>turn on booking</button>.</p>}
     <div className="card"><div className="f level">
       <label>Usual price a night, $<input name="baseRate" type="number" min={1} step={1} defaultValue={S.baseRate} required onChange={e => setBase(+e.target.value)} />{gap()}</label><label>Cleaning fee, $ (optional)<span className="hint">Leave it empty if your price includes cleaning</span><input name="cleaningFee" type="number" min={0} step={1} defaultValue={S.cleaningFee || ''} onChange={e => setClean(+e.target.value)} /></label>

@@ -48,7 +48,7 @@ export function Invite({ home, say, asked, bookings, reload, act, edit, go }: Vi
   const both = !!from && !!till && till > from, usual = both ? quote(S, from, till, 1, today(), {}) : null, own = both && Number(rate) >= 1 ? quote(S, from, till, 1, today(), { rate: Number(rate) }) : null;
   const clash = both ? bookings.find(b => (active(b) || b.status === 'conflict') && b.checkin < till && b.checkout > from) : undefined;
   const pays = own && own.error === undefined ? own : usual && usual.error === undefined ? usual : null, wrong = usual?.error;
-  const general = `Our place in Cabo, ${name}. You can see the rooms, the open dates and prices, and book with us direct:\n\n${page}`;
+  const general = `Our place in Cabo, ${name}. You can see the rooms, the open dates, and book with us direct:\n\n${page}`;
   return <><h2>Invite</h2>
     {OPEN && <div className="who" role="group" aria-label="Who are you inviting?">{([['guest', 'A guest, to book', `They stay at ${name}`], ['owner', 'An owner, to join', 'They list a home or join the community']] as const).map(([k, l, why]) => <button key={k} type="button" aria-pressed={to === k} onClick={() => { setTo(k); setMade(undefined); setGiven(''); setError(''); }}><b>{l}</b><span>{why}</span></button>)}</div>}
     {to === 'guest' && !present && live && S.sample && way !== 'gift' && <p className="ask">Booking is off, so guests can look but not ask for dates. <button type="button" className="link" onClick={() => go('Rules')}>Turn on booking</button></p>}

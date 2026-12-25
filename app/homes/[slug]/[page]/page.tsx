@@ -16,7 +16,7 @@ export async function generateMetadata(p: Props): Promise<Metadata> {
   const { slug, page } = await p.params, site = isPage(page) ? await loadSite(slug) : null;
   if (!site || !isPage(page)) return {};
   const h = homeOf(site.settings);
-  return meta(`${PAGES[page]}: ${h.name}, ${h.area}`, { rooms: `${h.beds} ${h.inside}`, building: `${amenitiesOf(h)} ${h.nearby}`, book: `See which dates are free and the price at ${h.name}. Book direct with the owners.` }[page].trim(), `/homes/${slug}/${page}`, h.photos[page === 'rooms' ? 1 : 0]?.src);
+  return meta(`${PAGES[page]}: ${h.name}, ${h.area}`, { rooms: `${h.beds} ${h.inside}`, building: `${amenitiesOf(h)} ${h.nearby}`, book: `See which dates are free at ${h.name}. Book direct with the owners.` }[page].trim(), `/homes/${slug}/${page}`, h.photos[page === 'rooms' ? 1 : 0]?.src);
 }
 
 export default async function Page(p: Props) {

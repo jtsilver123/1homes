@@ -37,7 +37,7 @@ export function Stay({ id }: { id: string }) {
   const say = (t: string) => who ? who + t : t[0].toUpperCase() + t.slice(1);
   const toldAt = sure && due > 0 ? s.said.find(x => sentAmount(x.body) === usd(due))?.at : undefined;
   const [title, text] = (([a, b]: string[]) => [we(a), we(b)])(s.status === 'request' && s.today > s.checkin ? ['These dates have passed', 'The owners did not answer in time. Nothing was charged. You are welcome to choose other dates.']
-    : s.status === 'request' ? [OPEN ? 'We sent your request to the owners' : say('we have your request'), 'The owners will reply by email. If it is a yes, your dates are held for you. Nothing has been charged. If you do not see the email, check your junk folder, or come back to this page any time.']
+    : s.status === 'request' ? [OPEN ? 'We sent your request to the owners' : say('we have your request'), `${s.total === null ? 'The owners will reply by email with your price. If your dates are free, they are held for you.' : 'The owners will reply by email. If it is a yes, your dates are held for you.'} Nothing has been charged. If you do not see the email, check your junk folder, or come back to this page any time.`]
     : s.status === 'hold' && s.payable && !back ? ['Your dates are held while you pay', `Pay ${usd(due)} to book them. If you do not, they open up again soon.`]
     : s.status === 'hold' ? ['Finishing your payment', 'This page updates by itself once your payment is through.']
     : s.status === 'conflict' ? s.paid ? ['These dates are no longer free', `We have your payment of ${usd(s.paid)}. The owners will email you about it. You can also write to them.`] : ['There is a problem with these dates', 'The owners will email you about it. You can also write to them.']
@@ -156,7 +156,7 @@ function Calendar({ s, name }: { s: GuestStay; name: string }) {
 
 /** Where things stand, from asking to arriving. */
 function Steps({ s, due, here }: { s: GuestStay; due: number; here: boolean }) {
-  const sure = s.status === 'confirmed', list: [string, boolean][] = [['You asked', true], [sure ? OPEN ? 'Owners said yes' : 'We said yes' : OPEN ? 'Owners reply' : 'We reply', sure], ...(s.agreement && !s.agreement.name || s.agreement?.name ? [[s.agreement.name ? 'Signed' : 'Sign', !!s.agreement.name] as [string, boolean]] : []), ...(s.total ? [[sure && due <= 0 ? 'Paid' : 'Payment', sure && due <= 0] as [string, boolean]] : []), ['In Cabo', sure && here]];
+  const sure = s.status === 'confirmed', list: [string, boolean][] = [['You asked', true], [sure ? OPEN ? 'Owners said yes' : 'We said yes' : OPEN ? 'Owners reply' : 'We reply', sure], ...(s.agreement && !s.agreement.name || s.agreement?.name ? [[s.agreement.name ? 'Signed' : 'Sign', !!s.agreement.name] as [string, boolean]] : []), ...(s.total || !sure ? [[sure && due <= 0 ? 'Paid' : 'Payment', sure && due <= 0] as [string, boolean]] : []), ['In Cabo', sure && here]];
   const now = list.findIndex(([, done]) => !done);
   return <ol className="s-steps" aria-label="Where your stay stands">{list.map(([t, done], i) => <li key={t} className={done ? 's-done' : i === now ? 's-now' : ''} aria-current={i === now ? 'step' : undefined}><span>{t}<span className="vh">{done ? ', done' : i === now ? ', next' : ''}</span></span></li>)}</ol>;
 }

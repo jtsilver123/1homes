@@ -62,6 +62,10 @@ type Terms = Pick<Settings, 'cancellation' | 'noRefundOnly'>;
 export const termsOf = (S: Terms) => S.noRefundOnly ? NO_REFUND : S.cancellation;
 /** Can booking open on these? The database asks the same in open_booking() (0040_no_refunds.sql). */
 export const hasTerms = (S: Terms) => !!S.noRefundOnly || ownTerms(S.cancellation);
+/** Do guests ask before they see a price? Never where they pay by card straight away. As price_hidden() in 0041_ask_price.sql. */
+export const asksPrice = (S: Pick<Settings, 'askPrice' | 'instantBook'>) => !!S.askPrice && !S.instantBook;
+/** The settings anyone may read. The same as public_settings() in the database. */
+export const publicSettings = (S: Settings): Settings => asksPrice(S) ? { ...S, baseRate: 0, cleaningFee: 0, noRefund: 0, seasons: S.seasons.map(s => ({ ...s, rate: 0 })) } : S;
 /** Goes beside every price until the owner says the prices are real. */
 export const sampleNote = (S: Pick<Settings, 'sample'>) => S.sample ? ' Sample rates.' : '';
 

@@ -25,7 +25,7 @@ export function Invitation({ id }: { id: string }) {
         {suits && <p>{i.held ? `${dated(i.checkin!)} to ${dated(i.checkout!)} is held for you until ${fmt(i.held)}.` : `${i.sender} suggested ${dated(i.checkin!)} to ${dated(i.checkout!)}.`} {i.rate ? <>For these dates your rate is {usd(Number(i.rate))} a night.</> : 'You can choose other dates.'}</p>}
         {guest && i.checkin && !suits && <p>The dates suggested have passed. You can choose others.</p>}
         {!guest && <p>A small number of private homes, each chosen with care. One place for every booking, and a private community of owners. You can join the community without renting your home.</p>}
-        <Link className="btn" href={guest ? `/homes/${i.slug}${suits ? `/book?in=${i.checkin}&out=${i.checkout}` : ''}` : '/join'}>{guest ? suits ? i.held ? 'See your dates' : 'See dates and prices' : 'See the home' : 'Accept the invitation'}</Link>
+        <Link className="btn" href={guest ? `/homes/${i.slug}${suits ? `/book?in=${i.checkin}&out=${i.checkout}` : ''}` : '/join'}>{guest ? suits ? i.held ? 'See your dates' : 'See the dates' : 'See the home' : 'Accept the invitation'}</Link>
         <p className="small">{guest ? 'You book direct with the owners.' : 'We confirm each owner, and look at each home before guests see it.'}</p>
       </div></main>
   </>;

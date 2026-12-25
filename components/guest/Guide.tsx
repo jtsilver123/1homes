@@ -41,6 +41,6 @@ export function GuidePage({ guide: g, sites, at = 'one' }: { guide: Guide; sites
       </div>
     </article>
     <Guides place={place} sites={list} only={g.next} title="Read next" />
-    {list.length > 0 && <Next to={bookFor(place, list)} name="Dates and prices" />}
+    {list.length > 0 && <Next to={bookFor(place, list)} name="Dates and booking" />}
   </Page>;
 }

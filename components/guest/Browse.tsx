@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 import { usd } from '@/lib/format';
 import { add, ok, overlaps, quote, today } from '@/lib/pricing';
 import type { Property } from '@/lib/properties';
-import { BRAND, factsOf, homeOf, sampleNote } from '@/lib/site';
+import { BRAND, asksPrice, factsOf, homeOf, sampleNote } from '@/lib/site';
 import type { SiteData } from '@/lib/types';
 import { Page, Photo } from './Frame';
 import { linksFor } from './pages';
@@ -56,7 +56,7 @@ export function Browse({ sites, all, place }: { sites: SiteData[]; all: SiteData
             <div className="frame"><Photo shot={h.photos[0]} alt="" /></div>
             <div className="g-words"><p className="where">{h.area}</p><h3>{h.name}</h3>{h.tagline && <p>{h.tagline}</p>}
               <p className="g-line">{factsOf(s.settings).map(f => f.join(' ')).join(', ')}</p>
-              <p className="g-line" key={query}>{!q ? `From ${usd(fromRate(s.settings))} a night${s.settings.cleaningFee > 0 ? ', plus cleaning' : ''}${s.settings.sample ? `.${sampleNote(s.settings)}` : ''}` : q.error !== undefined ? q.error : `${usd(q.total)} for ${q.nights} ${q.nights > 1 ? 'nights' : 'night'}${s.settings.sample ? `.${sampleNote(s.settings)}` : ''}`}</p>
+              <p className="g-line" key={query}>{asksPrice(s.settings) ? q?.error ?? 'Price on request' : !q ? `From ${usd(fromRate(s.settings))} a night${s.settings.cleaningFee > 0 ? ', plus cleaning' : ''}${s.settings.sample ? `.${sampleNote(s.settings)}` : ''}` : q.error !== undefined ? q.error : `${usd(q.total)} for ${q.nights} ${q.nights > 1 ? 'nights' : 'night'}${s.settings.sample ? `.${sampleNote(s.settings)}` : ''}`}</p>
               <span className="go">See the home</span></div>
           </Link></article>;
         })}

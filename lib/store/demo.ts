@@ -4,7 +4,7 @@ import { shrink } from '../image.ts';
 import { add, overlaps, quote, today, yearOf } from '../pricing.ts';
 import { fmt } from '../format.ts';
 import { ourFee } from '../money.ts';
-import { NO_REFUND, SAMPLE, hasTerms, homeOf } from '../site.ts';
+import { NO_REFUND, SAMPLE, asksPrice, hasTerms, homeOf, publicSettings } from '../site.ts';
 import type { Link, AutoMail, StayTerms, Application, Check, Cost, Official, Gift, Review, Guide, Helper, Letter, Invite, Booking, Channel, Credit, Done, HomeRow, Owner, Payout, SiteData, Status, Task } from '../types.ts';
 import type { RateRule } from '../advice.ts';
 import { agreed } from '../agreement.ts';
@@ -116,7 +116,7 @@ const clash = (b: Booking) => {
 
 /** Keeps our fee on a guest we introduced in the last year, as the database does. */
 const own = (b: Booking, h: HomeRow) => { if ((!b.sent && !b.channel) || b.status === 'blocked' || b.held || b.gift?.from) return; b.claim = whoseGuest(b, load().bookings, today()); if (b.claim && !b.claim.flag) { b.sent = false; b.our_pct = h.direct_pct; } };
-const open = (h: HomeRow): SiteData => structuredClone({ id: h.id, slug: h.slug, settings: h.data, blocks: load().bookings.filter(b => b.home === h.id && taken(b.status) && !over(b)).map(b => ({ start: b.checkin, end: b.checkout })),
+const open = (h: HomeRow): SiteData => structuredClone({ id: h.id, slug: h.slug, settings: publicSettings(h.data), blocks: load().bookings.filter(b => b.home === h.id && taken(b.status) && !over(b)).map(b => ({ start: b.checkin, end: b.checkout })),
   reviews: load().reviews.filter(r => r.home === h.id && !r.removed_at).sort((a, b) => a.stayed < b.stayed ? 1 : -1).slice(0, 30).map(r => ({ first: r.first, month: r.stayed.slice(0, 7), words: r.words, reply: r.reply })) });
 const small = async (file: File, size: number) => { const b = await shrink(file, size); return new Promise<string>(ok => { const r = new FileReader(); r.onload = () => ok(String(r.result)); r.readAsDataURL(b); }); };
 const review = (id: string) => { const r = load().reviews.find(r => r.id === id && !r.removed_at); if (!r) throw new Error('That review is no longer here.'); return r; };
@@ -141,7 +141,7 @@ export const demoStore: Store = {
     d.bookings.push({ id: uid(), status: 'request', notes: '', paid: 0, card_paid: 0, channel: null, fee_pct: 0, sent, our_pct: sent ? 0 : h.direct_pct, total: q.total, created_at: new Date().toISOString(), guest_key: uid(), trip: {}, ...fixed(h, { channel: null, status: 'request' }), ...r2, ...by, no_refund: noRefund || !!h.data.noRefundOnly, invite: invited.get() });
     own(d.bookings.at(-1)!, h);
     const i = d.invites.find(i => i.key === invited.get()); if (i) i.used_at = new Date().toISOString();
-    save(); return { total: q.total, key: d.bookings.at(-1)!.guest_key };
+    save(); return { ...!asksPrice(h.data) && { total: q.total }, key: d.bookings.at(-1)!.guest_key };
   },
   async communityOpen() { if (!OPEN) return false; const d = load(); return d.owners.some(o => o.home !== d.homes[0].id); },
   async guestStay(key) {
@@ -153,7 +153,7 @@ export const demoStore: Store = {
     const agreement = x.signed ? { text: x.signed.words, name: x.signed.name, at: x.signed.at } : unsigned ? { text: agreed(h.data), name: '', at: null } : null;
     const deposit = b.deposit ? { amount: b.deposit, card: b.sent ? 'owner' as const : x.deposit?.dropped_at ? 'gone' as const : x.deposit ? 'saved' as const : cards ? 'needed' as const : 'owner' as const, asked: x.deposit?.asked ?? null, why: x.deposit?.why ?? '', taken: x.deposit?.taken ?? null, answer: x.deposit?.answer ?? '' } : null;
     const again = share && now >= b.checkout && !overlaps(a, z, open(h).blocks) && quote(h.data, a, z, b.guests ?? 1, now).error === undefined ? { in: a, out: z } : null;
-    return structuredClone({ agreement, deposit, status: b.status, checkin: b.checkin, checkout: b.checkout, guests: b.guests, today: now, share, withdrawn: !!b.withdrawn, again: b.gift?.from ? null : again, gift: b.gift?.from ? b.gift as Gift : null, theirs: !!b.sent && direct, pay: !unsigned && sure && paysOwner(b, h.data.payOnline) && !b.gift?.from && b.total > b.paid ? d.guides[h.id]?.pay ?? '' : '', payable: !unsigned && sure && direct && !b.sent && !b.card_paid && b.total > b.paid && b.checkout >= now && !!h.data.payOnline, name: sure && direct && !b.advisor?.name ? b.name.split(' ')[0] : '', direct, total: direct && !b.gift?.from ? b.total : null, paid: direct ? b.paid : null,
+    return structuredClone({ agreement, deposit, status: b.status, checkin: b.checkin, checkout: b.checkout, guests: b.guests, today: now, share, withdrawn: !!b.withdrawn, again: b.gift?.from ? null : again, gift: b.gift?.from ? b.gift as Gift : null, theirs: !!b.sent && direct, pay: !unsigned && sure && paysOwner(b, h.data.payOnline) && !b.gift?.from && b.total > b.paid ? d.guides[h.id]?.pay ?? '' : '', payable: !unsigned && sure && direct && !b.sent && !b.card_paid && b.total > b.paid && b.checkout >= now && !!h.data.payOnline, name: sure && direct && !b.advisor?.name ? b.name.split(' ')[0] : '', direct, total: direct && !b.gift?.from && !(asksPrice(h.data) && !b.paid && (['request', 'declined', 'expired'].includes(b.status) || b.withdrawn)) ? b.total : null, paid: direct ? b.paid : null,
       trip: sure ? b.trip : {}, slug: h.status === 'live' ? h.slug : null, home: h.data.home ?? {}, email: hidden ? '' : h.data.contactEmail, write: hidden && !['hold', 'expired'].includes(b.status) && b.checkout >= now, found: direct && !b.sent && b.our_pct > 0 && !!h.data.payOnline, said: d.letters.filter(l => l.booking === b.id && l.from_guest).map(l => ({ body: l.body, at: l.sent_at, team: !!l.to_team })), cancellation: b.no_refund ? NO_REFUND : h.data.cancellation, no_refund: !!b.no_refund, pay_by: sure && b.total > b.paid ? b.pay_by ?? null : null, opens: add(b.checkin, -7), locked, guide: sure && now >= add(b.checkin, -7) && now <= b.checkout && d.guides[h.id] ? { ...d.guides[h.id], ...(locked && { entry: '' }) } : null });
   },
   async sign(key, name, words) {
