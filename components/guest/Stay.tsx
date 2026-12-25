@@ -115,7 +115,7 @@ function About({ id, s, reload }: { id: string; s: GuestStay; reload(): Promise<
     setBusy(false);
   };
   return <section className="about"><h2>{we('Tell the owners about your trip')}</h2>
-    {open ? <form onSubmit={save}><p>This helps them get ready for you.</p>
+    {open ? <form onSubmit={save}><p>{OPEN ? 'This helps them get ready for you.' : 'This helps us get ready for you.'}</p>
       <label>When do you land?<input name="arriving" maxLength={200} placeholder="Flight number and time" defaultValue={s.trip.arriving} /></label>
       <label>Celebrating anything?<input name="occasion" maxLength={200} defaultValue={s.trip.occasion} /></label>
       <label>What would make it special?<textarea name="wishes" rows={3} maxLength={1000} placeholder="A crib, a quiet table for two, somewhere to surf" defaultValue={s.trip.wishes} /></label>

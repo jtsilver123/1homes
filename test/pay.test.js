@@ -5,6 +5,7 @@ import { add, today } from '../lib/pricing.ts';
 import { arrived, cancelled, confirmation, confirmedSubject, partly } from '../lib/messages.ts';
 import { paysOwner } from '../lib/found.ts';
 import { OPEN } from '../lib/phase.ts';
+import { we } from '../lib/voice.ts';
 import { read, sentAmount, sentWords, written } from '../lib/howtopay.ts';
 import { handler as checkout } from '../lib/server/checkout.ts';
 
@@ -98,4 +99,8 @@ test('phase 1A: with no card payment, guests of our own home see how to pay us, 
 test('Venmo is a choice, and the email about money names no account', () => {
   const f = { zelle: { 'Send to': 'a@x.com', 'Name it shows': 'Ana' }, venmo: { 'Send to': '@ana', 'Name it shows': 'Ana' } }; assert.match(written(f), /Venmo, in the US\nSend to: @ana/); assert.deepEqual(read(written(f)), f);
   assert.match(arrived({ name: 'Bo Lee' }, 500, 'https://p'), /Hi Bo,[^]*\$500 has arrived[^]*https:\/\/p/);
+});
+
+test('for our own home, guests read “we” and “us” in the right places', () => {
+  for (const [from, to] of [['You told the owners on May 1.', 'You told us on May 1.'], ['The owners will reply.', 'We will reply.'], ['This is between you and the owners.', 'This is between you and us.'], ['If the owners say yes, pay the owners.', 'If we say yes, pay us.'], ['Reply to the owners’ email.', 'Reply to our email.']]) assert.equal(we(from), to);
 });

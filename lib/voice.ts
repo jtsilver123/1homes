@@ -4,5 +4,5 @@ import { OPEN } from './phase.ts';
 export const we = OPEN ? (t: string) => t : (t: string) => t
   .replace(/\bthe owners said yes/g, 'it’s a yes')
   .replace(/\bthe owners’ /g, 'our ').replace(/\bThe owners’ /g, 'Our ')
-  .replace(/\b(to|pay|paid|ask|tell|with|from|help) the owners\b/gi, '$1 us')
+  .replace(/\b(to|pay|paid|ask|tell|told|with|from|help|and|for|by) the owners\b/gi, '$1 us')
   .replace(/\bthe owners\b/g, 'we').replace(/\bThe owners\b/g, 'We');

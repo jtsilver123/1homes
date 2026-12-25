@@ -204,6 +204,15 @@ figcaption a { text-underline-offset: 3px; text-decoration-color: #9a9184; }
 .s-direct .s-copy { grid-area: 1 / 2 / 3 / 3; min-height: 44px; padding: 0 18px; border: 1px solid var(--line); border-radius: 99px; background: none; color: var(--ink); font: inherit; cursor: pointer; }
 .s-direct .s-own { white-space: pre-wrap; }
 .s-direct summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; }
+/* The picture behind sets light text; this card is white. */
+.stay .hello .s-direct, .stay .hello .s-direct :is(b, p, dd, .s-way, summary, a, button.s-copy) { color: var(--ink); text-shadow: none; }
+.stay .hello .s-direct :is(dt:not(.s-way), .small) { color: var(--mute); text-shadow: none; }
+.stay .hello .s-direct :is(dl, p) { max-width: none; width: 100%; }
+.stay .hello .s-direct > b { font-size: 21px; font-weight: 500; }
+.stay .hello .s-direct .btn { background: var(--ink); color: #fff; border-color: var(--ink); width: 100%; }
+.stay .hello .s-direct .err { color: #8f2d1c; } .stay .hello .s-direct .err:empty { display: none; }
+.stay .hello .s-direct dl > div { grid-template-columns: minmax(0, 1fr) max-content; }
+.stay .hello .s-direct dl > div > * { width: auto; line-height: 1.35; }
 .g-cost { text-align: center; margin: 0; }
 /* Refundable or not: two plain cards. */
 .g-two { border: 0; margin: 0 0 16px; padding: 0; display: grid; gap: 10px; }
