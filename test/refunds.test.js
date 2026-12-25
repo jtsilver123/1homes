@@ -59,6 +59,6 @@ test('with prices on request, nobody outside can read a price until the owner sa
 });
 test('the emails say no price at first, then the price, the terms and that they owe nothing if they pass', () => {
   const b = { name: 'Bo', checkin: D(50), checkout: D(57), guests: 2, total: 9000, paid: 0, no_refund: true };
-  const first = received(b, 'H', 'https://p', true); assert.doesNotMatch(first, /\$/); assert.match(first, /with your price/);
+  const first = received(b, 'H', 'https://p', true); assert.doesNotMatch(first, /\$/); assert.match(first, /with your price and the cancellation terms/); assert.doesNotMatch(first, /refundable/); // said with the price, not before it
   const yes = confirmation({ ...b, sent: true }, 'H', '', 'https://p', true, true); assert.match(yes, /Your price for the whole stay: \$9,000\. Once you have paid, it is non-refundable/); assert.match(yes, /you owe nothing/); assert.match(yes, /1\. Pay us directly: \$9,000/);
 });
