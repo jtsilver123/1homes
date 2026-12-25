@@ -1,6 +1,6 @@
 import { OPEN } from '@/lib/phase';
 import Link from 'next/link';
-import { useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import { errorText } from '@/lib/format';
 import { BRAND } from '@/lib/site';
 import { store } from '@/lib/store';
@@ -23,9 +23,20 @@ export function SignIn({ problem, done }: { problem: string; /** The preview sig
     <Link href="/">Back to the site</Link></main>;
 }
 
+/** Whether Google sign-in is turned on in Supabase, so its button never shows before it works. The preview always shows it. */
+function useGoogle(): boolean {
+  const [on, setOn] = useState(store.demo);
+  useEffect(() => {
+    if (store.demo) return;
+    fetch(`${process.env.NEXT_PUBLIC_SUPABASE_URL}/auth/v1/settings`, { headers: { apikey: process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ?? '' } })
+      .then(r => r.json() as Promise<{ external?: { google?: boolean } }>).then(d => setOn(d.external?.google === true)).catch(() => {});
+  }, []);
+  return on;
+}
+
 /** Google, or a link by email. Also used at /join, which comes back there. */
 export function SignInForm({ problem, title, hint, google, send }: { problem: string; title: string; hint: string; google(): Promise<void>; send(email: string): Promise<void> }) {
-  const [error, setError] = useState(problem), [busy, setBusy] = useState<'google' | 'email'>(), [sent, setSent] = useState(''), [email, setEmail] = useState('');
+  const withGoogle = useGoogle(), [error, setError] = useState(problem), [busy, setBusy] = useState<'google' | 'email'>(), [sent, setSent] = useState(''), [email, setEmail] = useState('');
   const run = async (kind: 'google' | 'email', f: () => Promise<void>) => { setBusy(kind); setError(''); try { await f(); return true; } catch (e) { setError(errorText(e)); return false; } finally { setBusy(undefined); } };
   const link = async (e?: FormEvent) => { e?.preventDefault(); if (await run('email', () => send(email.trim().toLowerCase()))) setSent(email.trim()); };
   return <>
@@ -34,8 +45,8 @@ export function SignInForm({ problem, title, hint, google, send }: { problem: st
       <p>We sent a sign-in link to <b>{sent}</b>. Open it on this device. If it is not there in a minute, look in spam.</p>
       <div className="acts"><button className="ghost" disabled={!!busy} onClick={() => link()}>{busy ? 'Sending…' : 'Send it again'}</button><button className="link" onClick={() => setSent('')}>Use another email</button></div></div>
       : <><h2>{title}</h2>
-        <button className="ghost google" disabled={!!busy} onClick={() => run('google', google)}><Google />{busy === 'google' ? 'Opening Google…' : 'Continue with Google'}</button>
-        <p className="or"><span>or</span></p>
+        {withGoogle && <><button className="ghost google" disabled={!!busy} onClick={() => run('google', google)}><Google />{busy === 'google' ? 'Opening Google…' : 'Continue with Google'}</button>
+        <p className="or"><span>or</span></p></>}
         <form className="stack" onSubmit={link}><label>Email<input type="email" autoComplete="email" required value={email} onChange={e => setEmail(e.target.value)} /></label><button disabled={!!busy}>{busy === 'email' ? 'Sending…' : 'Email me a sign-in link'}</button></form>
         <p className="small">{hint}</p></>}
   </>;
