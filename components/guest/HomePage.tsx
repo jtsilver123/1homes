@@ -5,7 +5,7 @@ import { usd } from '@/lib/format';
 import { amenitiesOf, homesAt, isShared } from '@/lib/properties';
 import { PLANS } from '@/lib/plans';
 import { factsOf, homeOf, sampleNote } from '@/lib/site';
-import type { Shot, SiteData } from '@/lib/types';
+import type { Settings, Shot, SiteData } from '@/lib/types';
 import { Booking } from './Booking';
 import { keepStay } from './Browse';
 import { FloorPlan } from './FloorPlan';
@@ -14,11 +14,21 @@ import { bookFor, caboOf, linksFor, pageOf, placeOf, type PageId } from './pages
 import { Reviews } from './Reviews';
 import { Rooms } from './Rooms';
 import { SiteDataProvider, fromRate } from './SiteData';
+import { we } from '@/lib/voice';
 
 const Rows = ({ rows }: { rows: [string, string][] }) => rows.filter(r => r[1]).map(([t, d]) => <div key={t}><dt>{t}</dt><dd>{d}</dd></div>);
 const Door = ({ to, name, text, shot }: { to: string; name: string; text: string; shot?: Shot }) => <Link className={`door ${shot?.src ? '' : 'bare'}`} href={to}><Photo shot={shot} alt="" /><span><b>{name}</b><small>{text}</small></span></Link>;
 /** The way on from each page, so nobody has to go back to the menu. */
 export const Next = ({ to, name }: { to: string; name: string }) => <Link className="onward" href={to}><span>Next</span><b>{name}</b><i aria-hidden="true">→</i></Link>;
+
+/** What happens from asking to arriving, and the last way to book on the front page. */
+function How({ S, name, to }: { S: Settings; name: string; to: string }) {
+  const pay: [string, string] = ['You pay', S.payOnline ? 'By card, on your private page.' : we('Straight to the owners, such as by Zelle or Venmo. Your private page says how.')], steps: [string, string][] = [
+    ...(S.instantBook && S.payOnline ? [['You choose your dates', 'You see the price before you decide.'], pay] : [['You ask for your dates', 'You see the price first. Nothing is charged when you ask.'], [we('The owners say yes'), we('The owners reply by email, and your dates are held for you.')], pay]) as [string, string][],
+    ['You arrive', 'The address and how to get in are on your private page before you travel.']];
+  return <section className="band know asking"><div className="in"><h2>How booking works</h2><ol>{steps.map(([t, d]) => <li key={t}><b>{t}</b><span>{d}</span></li>)}</ol>
+    <p className="then"><Link className="btn" href={to}>See dates and prices</Link>{S.contactEmail && <a href={`mailto:${S.contactEmail}?subject=${encodeURIComponent(`A question about ${name}`)}`}>{we('Ask the owners a question')}</a>}</p></div></section>;
+}
 
 /** One home, a page at a time. Without `page`, its front. */
 export function HomePage({ site, sites, page }: { site: SiteData; sites: SiteData[]; page?: PageId }) {
@@ -70,7 +80,8 @@ export function HomePage({ site, sites, page }: { site: SiteData; sites: SiteDat
         </section>
         {h.hosts && <section className={`band hosts ${h.hostPhoto ? '' : 'alone'}`}><div className="in">{h.hostPhoto && <Photo shot={{ id: 'hosts', name: 'The owners', text: '', src: h.hostPhoto }} />}<div><h2>Meet your hosts</h2>{h.hosts.split(/\n+/).map(t => <p key={t}>{t}</p>)}</div></div></section>}
         {!!loved.length && <section className="band know loved"><div className="in"><h2>Places we love</h2><p>Our own favorites in Cabo.</p><dl><Rows rows={loved} /></dl></div></section>}
-        <Reviews list={site.reviews} /></>}
+        <Reviews list={site.reviews} />
+        {!S.sample && <How S={S} name={h.name} to={to('book')} />}</>}
     </Page>
   </SiteDataProvider>;
 }

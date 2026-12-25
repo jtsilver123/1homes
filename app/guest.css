@@ -242,6 +242,12 @@ figcaption a { text-underline-offset: 3px; text-decoration-color: #9a9184; }
 .know dl, .rent dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); gap: 44px clamp(32px, 5vw, 72px); margin-top: 56px; }
 .know dt, .rent dt { border-top: 1px solid var(--ink); padding-top: 16px; }
 .know dd, .rent dd { margin-top: 6px; max-width: 34em; }
+.asking ol { list-style: none; counter-reset: n; margin: 56px 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); gap: 32px clamp(24px, 3vw, 48px); }
+.asking li { counter-increment: n; border-top: 1px solid var(--ink); padding-top: 16px; display: grid; gap: 6px; align-content: start; }
+.asking li b { font-weight: 500; }
+.asking li b::before { content: counter(n) '. '; color: var(--sea); }
+.asking .then { display: flex; flex-wrap: wrap; align-items: center; gap: 16px 28px; margin-top: 44px; }
+.asking .then a:not(.btn) { padding-block: 10px; }
 .know dd a { padding-block: 10px; }
 @media (min-width: 701px) and (max-width: 1000px) { .yr li { padding-inline: 4px; font-size: 14px; text-align: center; } }
 @media (max-width: 389px) { .top .mark { gap: 8px; font-size: 13px; letter-spacing: .04em; } .top .mark .logo { width: 24px; height: 24px; } }
