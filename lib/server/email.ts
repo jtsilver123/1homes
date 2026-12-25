@@ -124,7 +124,7 @@ export async function clashes() {
 /** A calendar that has been unreadable for hours, so new bookings there are not reaching us. */
 export async function calendarDown(c: Pick<Channel, 'id' | 'home' | 'name'>, error: string, table = 'channels') {
   await quietly('Calendar', async () => {
-    await owners(c.home, `${c.name} ${table === 'links' ? 'need a look' : 'calendar needs a look'}`, `${table === 'links' ? `The direct connection to ${c.name} is not working` : `We have not been able to read the ${c.name} calendar for over 3 hours`}, so two guests could book the same nights.\n\nReason: ${error}\n\nSign in, choose Listing, then Settings, then Airbnb, Vrbo and other sites${table === 'links' ? '' : ', and check the link'}:`);
+    await owners(c.home, `${c.name} ${table === 'links' ? 'need a look' : 'calendar needs a look'}`, `${table === 'links' ? `The direct connection to ${c.name} is not working` : `We have not been able to read the ${c.name} calendar for over 3 hours`}, so two guests could book the same nights.\n\nReason: ${error}\n\nSign in, choose Home, then Settings, then Airbnb, Vrbo and other sites${table === 'links' ? '' : ', and check the link'}:`);
     await done(table, c.id);
   });
 }
