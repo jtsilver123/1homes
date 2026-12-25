@@ -381,6 +381,10 @@ figcaption a { text-underline-offset: 3px; text-decoration-color: #9a9184; }
 @media (max-width: 700px) { .g-plan svg { min-width: 1500px; } }
 .g-m, .g-continue { display: none !important; }
 .g-tell { width: 100%; margin-top: 18px; } @media (max-width: 860px) { .g-tell { display: none !important; } }
+.g-choose { width: 100%; margin: 18px 0 0; }
+.hosts .in { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: clamp(32px, 6vw, 96px); align-items: center; }
+.hosts.alone .in { grid-template-columns: minmax(0, 40em); } .hosts .ph { width: 100%; height: auto; aspect-ratio: 4 / 5; object-fit: cover; object-position: 50% 30%; border-radius: calc(var(--r) + 10px); }
+.hosts p { margin-top: 20px; font-size: clamp(18px, 1.5vw, 21px); line-height: 1.7; max-width: 32em; } @media (max-width: 760px) { .hosts .in { grid-template-columns: 1fr; } }
 .sum :is(input, textarea) { scroll-margin-top: 40px; }
 @media (max-width: 860px) { .g-continue.g-continue { display: flex !important; width: 100%; margin-top: 16px; } #book .sum { scroll-margin-top: 84px; } }
 @media (max-width: 700px) { .g-m.g-m { display: block !important; } .g-l { display: none; } }

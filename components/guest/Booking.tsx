@@ -23,7 +23,7 @@ export function Booking() {
   const [month, setMonth] = useState(''); // set in the browser, so a page built last week still opens on this month
   const [a, setA] = useState(''), [b, setB] = useState(''), [guests, setGuests] = useState(2), [who, setWho] = useState(EMPTY);
   const [error, setError] = useState(''), [busy, setBusy] = useState(false), [done, setDone] = useState<ReactNode>(null);
-  const [over, setOver] = useState(''), [hint, setHint] = useState({ on: '', text: '' }), result = useRef<HTMLDivElement>(null), title = useRef<HTMLHeadingElement>(null), named = useRef<HTMLInputElement>(null);
+  const [over, setOver] = useState(''), [hint, setHint] = useState({ on: '', text: '' }), result = useRef<HTMLDivElement>(null), title = useRef<HTMLHeadingElement>(null), named = useRef<HTMLInputElement>(null), grid = useRef<HTMLDivElement>(null);
   const [kept, setKept] = useState<ReturnType<typeof invited.kept>>(null), [advisor, setAdvisor] = useState<Advisor>(), [own, setOwn] = useState(false), [asked, setAsked] = useState(false);
   // An owner's own guest pays the owner, so they always ask first.
   useEffect(() => { setOwn(ownLink.from(slug) || !!invited.kept(slug)); setAsked(!!invited.get()); setKept(invited.kept(slug)); setAdvisor(advising.get()); }, [slug]);
@@ -67,6 +67,8 @@ export function Booking() {
   const from = q && !good ? Array.from({ length: 30 }, (_, i) => add(a, i + 1)).find(d => canLeave(d) && quote(S, a, d, guests, now).error === undefined) : undefined;
   // The dates the owner chose for them, unless someone has booked those since.
   const gone = !!kept && overlaps(kept.in, kept.out, blocks), room = a && stop ? nights(a, stop) : 0;
+  // The one button on the page before there are dates: it takes them to the first day they can tap.
+  const choose = () => { const first = grid.current?.querySelector<HTMLButtonElement>('button:not(:disabled)'); first?.focus({ preventScroll: true }); title.current?.scrollIntoView({ block: 'center' }); grid.current?.parentElement?.animate([{ boxShadow: '0 0 0 3px var(--ink)' }, { boxShadow: '0 0 0 3px var(--ink)', offset: .7 }, { boxShadow: '0 0 0 3px transparent' }], 1600); };
   const pick = (d: string) => {
     if (done) setDone(null); // asking for a second stay
     if (picking && d > a && stop && d > stop && hint.on !== d) { setB(''); setHint({ on: d, text: `Some nights before ${fmt(d)} are taken. Leave by ${fmt(stop)}, or tap ${fmt(d)} again to arrive that day.` }); return; }
@@ -97,7 +99,7 @@ export function Booking() {
     <div className="g-cal">
       <header><button className="ghost" aria-label="Previous month" {...step(!month || month <= now, () => setMonth(addMonths(month, -1)))}>‹</button><h3 aria-live="polite" ref={title} tabIndex={-1}>{month && fmt(month, { month: 'long', year: 'numeric' })}</h3><button className="ghost" aria-label="Next month" {...step(!month || addMonths(month, 1) > last, () => setMonth(addMonths(month, 1)))}>›</button></header>
       <p role="status" className={`g-say ${(q && !good) || hint.text || (picking && !!stop && room < least(a)) ? 'err' : ''}`}>{message}</p>
-      <div className="grid" key={month} onPointerLeave={() => setOver('')}>
+      <div className="grid" key={month} ref={grid} onPointerLeave={() => setOver('')}>
         {['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'].map(d => <small key={d}>{d}</small>)}
         {month && Array.from({ length: new Date(month).getUTCDay() }, (_, i) => <span key={'x' + i} />)}
         {month && Array.from({ length: nights(month, addMonths(month, 1)) }, (_, i) => {
@@ -113,16 +115,16 @@ export function Booking() {
       {done ? <Done>{done}</Done> : <>
         <div className="g"><span>Guests, up to {S.maxGuests}</span><div><button className="ghost" aria-label="Fewer guests" {...step(guests < 2, () => setGuests(guests - 1))}>−</button><b key={guests}>{guests}</b><button className="ghost" aria-label="More guests" {...step(guests >= S.maxGuests, () => setGuests(guests + 1))}>+</button></div></div>
         <div aria-live="polite">
-          {!ready ? null : !q ? <p className="small">From {usd(fromRate(S))} a night{S.cleaningFee > 0 && ', plus cleaning'}.{sampleNote(S)} Choose your dates to see the total.</p>
+          {!ready ? null : !q ? <p className="small">From {usd(fromRate(S))} a night{S.cleaningFee > 0 ? ', plus cleaning' : ', cleaning included'}.{sampleNote(S)} Choose your dates to see the total.</p>
             : !good ? <p className="err">{q.error}</p> : <>
               {good.groups.map(g => <Line key={g.name + g.rate} l={`${g.nights} ${g.nights > 1 ? 'nights' : 'night'} at ${usd(g.rate)}`} v={usd(g.rate * g.nights)} />)}
-              <Line l="Cleaning" v={usd(good.cleaning)} />{S.taxRate > 0 && <Line l="Taxes" v={usd(good.tax)} />}<Line l="Total" v={usd(good.total)} c="tot" key={good.total} />
+              <Line l="Cleaning" v={good.cleaning ? usd(good.cleaning) : 'Included'} />{S.taxRate > 0 && <Line l="Taxes" v={usd(good.tax)} />}<Line l="Total" v={usd(good.total)} c="tot" key={good.total} />
               {theirs && kept!.rate && <p className="small">Your rate, set by {kept!.from}. Other dates are at the usual rate.</p>}
               <p className="small">Prices are in US dollars.{!S.taxRate && ' Taxes are not included. Ask the owners about them.'}</p>{S.sample && <p className="small">{sampleNote(S).trim()}</p>}
             </>}
         </div>
-        {good && !soon ? <button className="btn g-tell" onClick={() => named.current?.focus()}>Next: your details</button> : terms}
-        {good && soon && <p className="g-check">You cannot book yet. The owners are still setting their prices, so please come back soon.</p>}{good && !soon && <form onSubmit={submit}>
+        {good && !soon ? <button className="btn g-tell" onClick={() => named.current?.focus()}>Next: your details</button> : <>{!soon && ready && <button className="btn g-choose" onClick={choose}>{a ? 'Choose the day you leave' : 'Choose your dates'}</button>}{terms}</>}
+        {soon && <div className="g-check"><p>You cannot book here yet. The owners are still setting their prices.</p>{S.contactEmail && <a className="btn" href={`mailto:${S.contactEmail}?subject=${encodeURIComponent(`${name}${good ? `, ${fmt(a)} to ${fmt(b)}` : ''}`)}`}>Email the owners</a>}</div>}{good && !soon && <form onSubmit={submit}>
           {advisor && <p className="small">Booking for a client, as {advisor.name}, {advisor.agency}{S.advisorPct ? `. Your ${S.advisorPct}% on the nights is about ${usd(good.room * S.advisorPct / 100)}, paid by the owners after the stay` : ''}. <button type="button" className="g-link" onClick={() => { advising.set(); setAdvisor(undefined); }}>I am booking for myself</button></p>}
           <label>{advisor ? 'Your client’s name' : 'Name'}<input autoComplete={advisor ? 'off' : 'name'} maxLength={120} ref={named} required {...field('name')} /></label>
           <label>{advisor ? 'Your email' : 'Email'}<input type="email" autoComplete="email" maxLength={200} required {...field('email')} /></label>

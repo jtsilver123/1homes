@@ -25,6 +25,7 @@ export function HomePage({ site, sites, page }: { site: SiteData; sites: SiteDat
   const { settings: S } = site, h = homeOf(S), place = placeOf(site), own = h.photos.filter(p => !isShared(p)), [cover, ...rest] = own.length ? own : h.photos, facts = factsOf(S), many = homesAt(sites, place).length > 1;
   const find = (r: RegExp) => rest.find(p => r.test(p.name)) ?? rest[0], shared: Shot[] = [...(place?.shared ?? []), ...h.photos.filter(isShared)], view = shared[0], may = amenitiesOf(h), cabo = caboOf(place, sites), plan = PLANS[h.plan ?? ''], to = (p: PageId) => pageOf(site, p);
 
+  const loved = (h.loved ?? '').split('\n').map(l => l.trim()).filter(Boolean).map((l): [string, string] => { const i = l.indexOf(':'); return i < 1 ? [l, 'One of our favorites.'] : [l.slice(0, i).trim(), l.slice(i + 1).trim() || 'One of our favorites.']; });
   useEffect(() => { if (page !== 'book') keepStay(site.id); }, [page, site.id]);
 
   // Once the front has loaded, fetch the first rooms' photos quietly, so they are there when the visitor walks in. Not on a data-saving connection.
@@ -56,7 +57,7 @@ export function HomePage({ site, sites, page }: { site: SiteData; sites: SiteDat
       {page ? pages[page]() : <>
         <section className={`hero ${cover?.src ? '' : 'plain'}`}>
           <div className="art"><Photo shot={cover} alt={`${h.name}: ${cover?.name}`} eager /></div>
-          <div className="t"><div><p className="where">{h.area}</p><h1>{h.name}</h1></div><div>{h.tagline && <p>{h.tagline}</p>}<Link className="btn" href={to('book')}>Book your stay</Link><p className="direct">From {usd(fromRate(S))} a night{S.cleaningFee > 0 && ', plus cleaning'}.{sampleNote(S)} Book direct with the owners.</p></div></div>
+          <div className="t"><div><p className="where">{h.area}</p><h1>{h.name}</h1></div><div>{h.tagline && <p>{h.tagline}</p>}<Link className="btn" href={to('book')}>Book your stay</Link><p className="direct">From {usd(fromRate(S))} a night{S.cleaningFee > 0 ? ', plus cleaning' : ', cleaning included'}.{sampleNote(S)} Book direct with the owners.</p></div></div>
         </section>
         <section className="band intro"><div className="in">
           {h.headline && <h2>{h.headline}</h2>}{h.intro && <p>{h.intro}</p>}
@@ -67,6 +68,8 @@ export function HomePage({ site, sites, page }: { site: SiteData; sites: SiteDat
           <Door to={to('building')} name="Pools and building" text="What you can use" shot={view} />
           <Door to={cabo} name="Cabo" text="What to do, and when to come" shot={{ id: 'arch', name: 'The arch', text: '', src: '/cabo/arch.webp' }} />
         </section>
+        {h.hosts && <section className={`band hosts ${h.hostPhoto ? '' : 'alone'}`}><div className="in">{h.hostPhoto && <Photo shot={{ id: 'hosts', name: 'The owners', text: '', src: h.hostPhoto }} />}<div><h2>Meet your hosts</h2>{h.hosts.split(/\n+/).map(t => <p key={t}>{t}</p>)}</div></div></section>}
+        {!!loved.length && <section className="band know loved"><div className="in"><h2>Places we love</h2><p>Our own favorites in Cabo.</p><dl><Rows rows={loved} /></dl></div></section>}
         <Reviews list={site.reviews} /></>}
     </Page>
   </SiteDataProvider>;

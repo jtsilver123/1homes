@@ -42,7 +42,7 @@ function Form({ me, home, settings: S, act, dirty, touch, mine, official }: View
     if (d.has('real') && !ownTerms(text('cancellation'))) { setNeed(true); setAsk(''); const t = e.currentTarget.elements.namedItem('cancellation') as HTMLTextAreaElement; t.closest('details')!.open = true; t.focus(); return; }
     // A slip of the finger, such as 150 for 1500, is asked about once.
     const pairs: [string, number, number][] = [['Your usual price', S.baseRate, num('baseRate')], ...seasons.flatMap(({ s }) => { const was = S.seasons.find(x => x.name === s.name.trim()); return was ? [[s.name, was.rate, s.rate] as [string, number, number]] : []; })];
-    const odd = S.sample ? undefined : pairs.find(([, a, b]) => b < a / 2 || b > a * 2), first = S.sample && d.has('real') ? `Guests will see ${usd(num('baseRate'))} a night, plus ${usd(num('cleaningFee'))} for cleaning. Is that right?` : '', q = first ? first : odd ? `${odd[0]} goes from ${usd(odd[1])} to ${usd(odd[2])} a night. Is that right?` : '';
+    const odd = S.sample ? undefined : pairs.find(([, a, b]) => b < a / 2 || b > a * 2), first = S.sample && d.has('real') ? `Guests will see ${usd(num('baseRate'))} a night, ${num('cleaningFee') ? `plus ${usd(num('cleaningFee'))} for cleaning` : 'cleaning included'}. Is that right?` : '', q = first ? first : odd ? `${odd[0]} goes from ${usd(odd[1])} to ${usd(odd[2])} a night. Is that right?` : '';
     if (q && sure.current !== q) { setAsk(q); return; }
     setAsk(''); setOut(undefined);
     act(() => saveData(home.id, now => ({
@@ -59,7 +59,7 @@ function Form({ me, home, settings: S, act, dirty, touch, mine, official }: View
   return <form ref={form} onSubmit={save} onChange={() => { touch(); setAsk(''); setNeed(false); }} onInvalidCapture={e => { const d = (e.target as HTMLElement).closest('details'); if (d) d.open = true; }}>
     <h2>Rates</h2>
     <div className="card"><div className="f level">
-      <label>Usual price a night, $<input name="baseRate" type="number" min={1} step={1} defaultValue={S.baseRate} required onChange={e => setBase(+e.target.value)} />{gap()}</label><label>Cleaning, $<input name="cleaningFee" type="number" min={0} step={1} defaultValue={S.cleaningFee} required onChange={e => setClean(+e.target.value)} /></label>
+      <label>Usual price a night, $<input name="baseRate" type="number" min={1} step={1} defaultValue={S.baseRate} required onChange={e => setBase(+e.target.value)} />{gap()}</label><label>Cleaning fee, $ (optional)<span className="hint">Leave it empty if your price includes cleaning</span><input name="cleaningFee" type="number" min={0} step={1} defaultValue={S.cleaningFee || ''} onChange={e => setClean(+e.target.value)} /></label>
       {num('minNights', 'Minimum nights', S.minNights, 1, 1)}
     </div></div>
     <h2>Seasons</h2>

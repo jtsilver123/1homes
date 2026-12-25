@@ -41,7 +41,7 @@ This repo is public. Keep addresses, guest details, keys, real calendar links an
 - Shapes are soft: pill buttons, rounded cards, arches on the Hacienda side. Small interactions should mean something, such as the calendar's ribbon of nights, and stop when the visitor asks for less motion.
 - Guests want to book fast, understand everything and feel expected. A confirmed or requested stay has a private page at `/stay/<key>`; door codes and similar show there only near arrival. How to get in also waits until a stay booked here is paid in full; Today asks the owner to mark it when a guest paid another way.
 - Owners want little to do. The admin opens on Today: who is there, what is waiting, what comes next.
-- Every home has one main owner, who alone handles the bank and who else has access, and may have a second owner. A couple shares one profile in the community with both names on it.
+- Every home has one main owner, who alone handles the bank and who else has access, and up to five more owners, such as family (`0035_more_owners.sql`). A couple shares one profile in the community with both names on it.
 - Owners can invite a guest to book direct or another owner to list. They send the link themselves.
 
 ## Decisions to keep
@@ -56,6 +56,8 @@ This repo is public. Keep addresses, guest details, keys, real calendar links an
 - Invite has two paths. A guest gets the home's general link, a special link (a note, and if the owner likes, exact dates and their own nightly rate) or a gifted stay. Another owner gets an invitation to join. The database applies a special rate only through that link and only for exactly its dates.
 - Invite credit: the amount is saved on the invitation, is earned when the new home's first stay is paid out, and covers our fee on the inviter's own payouts until it is used up. Every deduction names its stay. It is never paid out as money. Only we set the amount.
 - Each person has one private calendar link per home (`/schedule/<key>.ics`). It never carries names or amounts, and it stops when they no longer have the home.
+- "Meet your hosts" on a home's page is the owners' own words and one photo (`hosts`, `hostPhoto` in the home's settings, under Home). "Places we love" (`loved`) works the same way, one place a line. First names only, and never in this public repo.
+- The cleaning fee is optional (decided): empty means the nightly price includes it and guests read "cleaning included". Our own home has none.
 - A gifted stay is a confirmed stay with a `gift` and a total of 0. The database refuses a price on it, no page shows one, and it stays out of earnings.
 - An owner's phone, email and socials each start as only theirs; they choose nobody, friends or all owners.
 - `/owners` has two parts: the home (when to stay, when to rent, booked here or on other sites) and the community. One place for both.

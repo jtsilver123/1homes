@@ -54,7 +54,9 @@ test('each home keeps one main owner, who looks after the bank and the second ow
   const w = await world(), main = () => w.db.query('select email from owners where home = $1 and main', [w.first]).then(r => r.rows.map(x => x.email)), leads = who => w.as('authenticated', who, 'select main_homes() h').then(r => r.length);
   assert.deepEqual(await main(), ['ana@x.com']); assert.equal(await leads(ana), 1); assert.equal(await leads(alex), 0); assert.equal(await leads(us), 2);
   assert.equal((await w.as('authenticated', alex, 'select id from homes')).length, 1);
-  await assert.rejects(w.as('service_role', null, `select add_owner($1, 'third@x.com', false)`, [w.first]), /already has two owners/);
+  for (const n of [3, 4, 5, 6]) await w.as('service_role', null, 'select add_owner($1, $2, false)', [w.first, `kin${n}@x.com`]);
+  for (const team of [true, false]) await assert.rejects(w.as('service_role', null, `select add_owner($1, 'seventh@x.com', $2)`, [w.first, team]), /up to 6 owners/);
+  assert.equal((await w.db.query('select 1 from owners where home = $1 and main', [w.first])).rows.length, 1); await w.db.query(`delete from owners where email like 'kin%'`);
   await assert.rejects(w.as('authenticated', ana, `select add_owner($1, 'third@x.com', true)`, [w.first]), /permission denied/);
   await assert.rejects(w.as('authenticated', ana, `update owners set main = true where email = 'alex@x.com'`), /permission denied/);
   const drop = (who, e) => w.as('authenticated', who, 'delete from owners where email = $1 returning email', [e]).then(r => r.length);

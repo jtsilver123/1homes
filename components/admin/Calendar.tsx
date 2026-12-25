@@ -15,10 +15,10 @@ const on = (list: Booking[], d: string) => list.find(b => d >= b.checkin && d < 
 /** The coming four weeks at a glance, on Today. */
 export function Coming4({ bookings, channels, go, mine }: ViewProps) {
   const now = today(), taken = bookings.filter(active), days = Array.from({ length: 28 }, (_, i) => add(now, i)), kinds = days.map(d => { const b = on(taken, d); return b ? kindOf(b) : 'open'; });
-  const count = (k: string[]) => kinds.filter(x => k.includes(x)).length, line = [[count(['open']), 'open'], [count(['guest', 'ch']), 'with guests'], [count(['us']), mine ? 'yours' : 'the owners’']].filter(([n]) => n).map(([n, t]) => `${n} ${t}`).join(', ');
+  const count = (k: string[]) => kinds.filter(x => k.includes(x)).length, line = [[count(['open']), count(['open']) === 1 ? 'night open' : 'nights open'], [count(['guest', 'ch']), 'with guests'], [count(['us']), mine ? 'yours' : 'the owners’']].filter(([n]) => n).map(([n, t]) => `${n} ${t}`).join(', ');
   const say = (d: string, k: string) => { const b = on(taken, d); return `${fmt(d)}: ${k === 'open' ? 'open' : k === 'us' ? mine ? 'you are here' : 'the owners are here' : k === 'held' ? 'held' : k === 'shut' ? 'closed' : `guest, ${sourceOf(b!, channels)}`}`; };
-  return <><h2>The next four weeks</h2><button className="card four" onClick={() => go('Calendar')} aria-label={`The next 28 nights: ${line}. Open the calendar`}>
-    <span className="nights" aria-hidden="true">{days.map((d, i) => <i key={d} className={`n-${kinds[i]} ${kinds[i - 1] !== kinds[i] || on(taken, d) !== on(taken, days[i - 1] ?? '') ? 'a' : ''}`} title={say(d, kinds[i])}>{Number(d.slice(8))}</i>)}</span>
+  return <><h2>The next four weeks</h2><button className="card four" onClick={() => go('Calendar')} aria-label={`The next four weeks: ${line}. Open the calendar`}>
+    <span className="nights" aria-hidden="true">{days.slice(0, 7).map(d => <b key={d}>{new Date(d + 'T12:00:00Z').toLocaleDateString('en-US', { weekday: 'short', timeZone: 'UTC' })}</b>)}{days.map((d, i) => <i key={d} className={`n-${kinds[i]} ${kinds[i - 1] !== kinds[i] || on(taken, d) !== on(taken, days[i - 1] ?? '') ? 'a' : ''}`} title={say(d, kinds[i])}>{!d.endsWith('-01') ? Number(d.slice(8)) : fmt(d).replace(/,.*/, '')}</i>)}</span>
     <span className="small">{line} <u>Open the calendar</u></span></button></>;
 }
 

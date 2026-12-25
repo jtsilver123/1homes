@@ -12,6 +12,10 @@ export interface Home {
   building: string; amenities: string;
   placeTitle: string; placeText: string; nearby: string; gettingHere: string;
   arrival: string; rules: string; photos: Shot[];
+  /** The people who own it, in their own words. First names only. Kept in the database, never in this public code. */
+  hosts?: string; hostPhoto?: string;
+  /** Restaurants and places the owners love, one a line: "Name: why". */
+  loved?: string;
   /** Its floor plan in lib/plans.ts, once we have drawn one. */
   plan?: string;
 }

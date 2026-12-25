@@ -342,13 +342,13 @@ dialog{border-radius:calc(var(--r) + 6px)}
 .skel i{border-radius:var(--r)}
 
 /* Four weeks at a glance on Today. */
-#admin button.four{display:grid;gap:12px;width:100%;text-align:left;font-weight:400;color:var(--ink);background:#fff;border-radius:var(--r);white-space:normal}
+#admin button.four{display:grid;justify-content:stretch;gap:12px;width:100%;text-align:left;font-weight:400;color:var(--ink);background:#fff;border-radius:var(--r);white-space:normal}
 #admin button.four:hover{border-color:var(--sea)}
-.nights{display:grid;grid-template-columns:repeat(28,1fr);row-gap:6px;width:100%}
-.nights i{font-style:normal;font-size:13px;text-align:center;line-height:36px;min-width:0}
-.nights .n-open{color:var(--mute);box-shadow:inset 0 -1px var(--line)}
+.nights{display:grid;grid-template-columns:repeat(7,1fr);row-gap:6px;width:100%}
+.nights b{font-size:14px;font-weight:500;text-align:center;color:var(--mute)}
+.nights i{font-style:normal;font-size:16px;text-align:center;line-height:40px;min-width:0;white-space:nowrap}
+.nights .n-open{box-shadow:inset 0 -1px var(--line)}
 .nights i.a:not(.n-open){border-radius:999px 0 0 999px;margin-left:2px}
-@media(max-width:760px){.nights{grid-template-columns:repeat(14,1fr)}}
 
 /* Invite: who first, then what to send. */
 .who{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:18px 0}

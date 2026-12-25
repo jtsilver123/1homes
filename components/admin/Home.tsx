@@ -24,7 +24,7 @@ export function listing(s: Settings) {
 }
 
 const NUMBERS = ['bedrooms', 'bedCount', 'bathrooms', 'sqft'] as const;
-const WORDS = ['name', 'area', 'headline', 'tagline', 'intro', 'beds', 'inside', 'building', 'amenities', 'placeTitle', 'placeText', 'nearby', 'gettingHere', 'arrival', 'rules', 'property'] as const;
+const WORDS = ['name', 'area', 'headline', 'tagline', 'intro', 'beds', 'inside', 'building', 'amenities', 'placeTitle', 'placeText', 'nearby', 'gettingHere', 'arrival', 'rules', 'property', 'hosts', 'loved'] as const;
 
 export function Home({ home, settings: S, act, say, go }: ViewProps) {
   const h = homeOf(S), text = listing(S), [dirty, setDirty] = useState(false), [busy, setBusy] = useState(false), [fresh, setFresh] = useState(0), start = useRef(!h.intro).current, stale = useRef(false);
@@ -55,6 +55,8 @@ export function Home({ home, settings: S, act, say, go }: ViewProps) {
       </Group>
       <Group title="First impression">{field('headline', 'Headline', 'The big line at the top of the page', 0, 120)}{field('tagline', 'One line under it', undefined, 0, 160)}{field('intro', 'Introduction', undefined, 4, 900)}</Group>
       <h3>When you have time</h3>
+      <Group fold title="Meet your hosts" note="Guests like to know who they are booking with. First names are enough. Leave it blank to hide it.">{field('hosts', 'About you and your family', undefined, 5, 900)}<HostPhoto {...{ home, act, say }} src={h.hostPhoto} /></Group>
+      <Group fold title="Places you love" note="Your own favorite restaurants, beaches and spots in Cabo. Guests see them on your home’s page.">{field('loved', 'One place on each line', 'The name, a colon, then why: “Sample Café: breakfast by the water”', 5, 900)}</Group>
       <Group fold title="Inside the home" note="Only for your guests. Nobody else uses these.">{field('beds', 'Beds in each room', undefined, 2)}{field('inside', 'What is in the home', 'Kitchen, laundry, WiFi, a private pool', 3, 600)}</Group>
       <Group fold title="Shared, in the building" note="Used by other residents and guests too. Leave blank for a stand-alone home.">{field('building', 'About the building', undefined, 2)}{field('amenities', 'Anything else guests can use there', 'The property’s pools, beach, spa and gym are added for you. List only what guests who book here may use.', 3, 600)}</Group>
       <Group fold title="The area">{field('placeTitle', 'Title', undefined, 0, 80)}{field('placeText', 'What it is like', undefined, 4, 900)}<div className="f">{field('nearby', 'Nearby', undefined, 2)}{field('gettingHere', 'Getting here', undefined, 2)}</div></Group>
@@ -67,6 +69,13 @@ export function Home({ home, settings: S, act, say, go }: ViewProps) {
 }
 
 const Group = ({ title, note, fold, children }: { title: string; note?: string; /** Can wait, so it starts closed. */ fold?: boolean; children: ReactNode }) => fold ? <details className="card fold"><summary>{title}</summary><div className="stack">{note && <p className="small">{note}</p>}{children}</div></details> : <fieldset className="card stack"><legend>{title}</legend>{note && <p className="small">{note}</p>}{children}</fieldset>;
+
+/** One photo of the owners, saved at once like the home's other photos. */
+function HostPhoto({ home, src, act, say }: { src?: string } & Pick<ViewProps, 'home' | 'act' | 'say'>) {
+  const [busy, setBusy] = useState(false), save = (hostPhoto: string, done: string) => act(() => saveData(home.id, s => ({ ...s, home: { ...s.home, hostPhoto } })), done);
+  const add = async (file?: File) => { if (!file) return; setBusy(true); try { await save(await store.uploadPhoto(home.id, file), 'Photo saved'); } catch (e) { say(errorText(e), true); } setBusy(false); };
+  return <div className="acts">{src && <img src={src} alt="You, as guests see you" width={96} height={96} style={{ objectFit: 'cover', borderRadius: 'var(--r-s)' }} />}<label className={`btn file ghost ${busy ? 'off' : ''}`}>{busy ? 'Adding…' : src ? 'Change the photo' : 'Add a photo of you'}<input type="file" accept="image/*" disabled={busy} onChange={e => { const f = e.target.files?.[0]; e.target.value = ''; add(f); }} /></label>{src && <button type="button" className="link" onClick={() => save('', 'Photo removed')}>Remove photo</button>}</div>;
+}
 
 type Change = (l: Shot[]) => Shot[];
 function Photos({ home, photos, act, say }: { photos: Shot[] } & Pick<ViewProps, 'home' | 'act' | 'say'>) {
