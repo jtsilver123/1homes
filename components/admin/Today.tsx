@@ -58,7 +58,7 @@ export function Today(p: ViewProps) {
   return <>
     {cover && !lead && <div className="vista"><img src={cover.src} alt="" /></div>}
     <section className="now"><div><h2>{own ? us ? 'You are at home in Cabo' : 'Your home is yours alone' : fresh && mine ? 'Welcome. Let’s get your home ready.' : lead ? need.replace(/\.$/, '') : state}</h2>
-      <p>{lead && `${state}. `}{own ? 'Guests do not see it.' : p.home.status !== 'live' ? p.home.status === 'paused' ? 'It is hidden from guests for now. ' : `It is not open to guests yet. ${gaps ? `${gaps} ${gaps === 1 ? 'step' : 'steps'} to go. ` : p.me.team ? `It is ready to go live, under Home, then Settings. ` : 'You have done your part. We look at every home before guests see it, then we open it. '}` : ''}{next ? <>{(inside || us) && 'Next, '}<button className="link" onClick={() => edit(next)}>{inside || us ? who(next).replace(/^(Your|The) /, s => s.toLowerCase()) : who(next)}</button> arrives {soon(next.checkin, now)}{next.guests ? `, ${people(next.guests)}` : ''}.</> : p.home.status === 'live' ? inside ? 'Nobody else is booked yet.' : 'No arrivals booked yet.' : ''} {lead ? '' : need ? <b>{need}</b> : gaps && p.home.status !== 'live' ? '' : gap ? '' : 'Nothing needs you.'}</p></div>
+      <p>{lead && `${state}. `}{own ? 'Guests do not see it.' : p.home.status !== 'live' ? p.home.status === 'paused' ? 'It is hidden from guests for now. ' : `It is not open to guests yet. ${gaps ? `${gaps} ${gaps === 1 ? 'step' : 'steps'} to go. ` : p.me.team ? `It is ready to go live, under Set up, then Settings. ` : 'You have done your part. We look at every home before guests see it, then we open it. '}` : ''}{next ? <>{(inside || us) && 'Next, '}<button className="link" onClick={() => edit(next)}>{inside || us ? who(next).replace(/^(Your|The) /, s => s.toLowerCase()) : who(next)}</button> arrives {soon(next.checkin, now)}{next.guests ? `, ${people(next.guests)}` : ''}.</> : p.home.status === 'live' ? inside ? 'Nobody else is booked yet.' : 'No arrivals booked yet.' : ''} {lead ? '' : need ? <b>{need}</b> : gaps && p.home.status !== 'live' ? '' : gap ? '' : 'Nothing needs you.'}</p></div>
       {!fresh && <button className="fig" onClick={() => go('Bookings')}><b>{usd(earned)}</b><span>{mine ? 'you keep' : 'owner keeps'} from {fmt(now, { month: 'long' })} stays, all booking sites</span></button>}</section>
     {fresh && <Ready {...p} />}
     <Rule {...p} />
@@ -79,7 +79,7 @@ const How = ({ done }: { done(): void }) => <section className="card how1" aria-
   <li><b>Today</b> shows what needs you. If nothing does, you are done.</li>
   <li><b>Bookings</b> has every guest, from here, Airbnb and anywhere else you connect, and what they paid.</li>
   <li><b>Calendar</b> is where you block nights and set prices.</li>
-  <li><b>Home</b> is your page, your notes for guests and your settings. You rarely need it.</li>
+  <li><b>Set up</b> has your page, your notes for guests and your settings. You do it once, and change it when you like.</li>
   <li><b>Ask</b>, at the top, answers questions in plain words and can do things for you.</li></ul><button onClick={done}>Got it</button></section>;
 
 const TOLD: [keyof Booking['trip'], string][] = [['arriving', 'Landing'], ['occasion', 'Celebrating'], ['wishes', 'Would love']];

@@ -2,7 +2,7 @@ import type { Home, Shot, SiteData } from './types.ts';
 
 /**
  * Every property our homes can be in. Adding one is one entry here: the switch at the top of the site, its pages, the sitemap,
- * the owners' sign-up, the owner side's colours and the choices under Home all read this list. Homes point to a property by `id`, so never change one in use.
+ * the owners' sign-up, the owner side's colours and the choices under Set up all read this list. Homes point to a property by `id`, so never change one in use.
  * The first is the front page. Names are plain facts about where a home is; each look is our own, never the property's logo or branding.
  */
 interface Entry {

@@ -34,7 +34,7 @@ import { HOME_STATUS, clashesOf, dueCount, payState, requestsOf, type Data, type
 
 const TABS: Record<Tab, FC<ViewProps>> = { Today, Bookings, Calendar, Checklist, Payouts, Rates, Home, Welcome, Channels, People: Access, Setup, Rules, Settings, Invite, Assistant };
 /** What the person sees along the top, and the pages inside each. Ask has its own button in the header. */
-const PLACES: [string, Tab[]][] = [['Today', ['Today']], ['Bookings', ['Bookings', 'Payouts', 'Checklist', 'Invite']], ['Calendar', ['Calendar', 'Rates']], ['Home', ['Home', 'Welcome', 'Settings', 'Rules', 'Channels', 'People', 'Setup']], ['Ask', ['Assistant']]];
+const PLACES: [string, Tab[]][] = [['Today', ['Today']], ['Bookings', ['Bookings', 'Payouts', 'Checklist', 'Invite']], ['Calendar', ['Calendar', 'Rates']], ['Set up', ['Home', 'Welcome', 'Settings', 'Rules', 'Channels', 'People', 'Setup']], ['Ask', ['Assistant']]];
 /** Set once and rarely opened, so these wait behind Settings. */
 const DEEP: Tab[] = ['Rules', 'Channels', 'People', 'Setup'];
 const NAMES: Partial<Record<Tab, string>> = { Home: 'Your page', Welcome: 'For your guests', Bookings: 'All bookings', Checklist: 'To do', Invite: 'Invite a guest', Rates: 'Prices', Payouts: 'Payments' };

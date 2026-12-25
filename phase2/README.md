@@ -49,11 +49,11 @@ Rewrite `/terms` and `/privacy` (`lib/legal.ts`) with a lawyer. They say that â€
 
 ## More homes and owners
 
-While there is one home, open Home, then Settings, then Setup, then Add another home. Once there are two, choose All homes, then Add a home. Give its name, property (1 Homes or Hacienda) and web address. It starts as a draft that guests cannot see, with its own rates, channels, checklist and calendar links. Under Home, Who can sign in, add its owners; the first is the main owner. Under Calendar, Rates, change How guests pay to By card, once you say yes; a new home starts with no card payment. Make it live under Setup when it is ready. Guests see the toggle between the two properties once each has a live home. Owners sign in with Google or an emailed link, using that address. Only a Superadmin can change a home's web address, status, fees or online payment.
+While there is one home, open Set up, then Settings, then Who can see your home, then Add another home. Once there are two, choose All homes, then Add a home. Give its name, property (1 Homes or Hacienda) and web address. It starts as a draft that guests cannot see, with its own rates, channels, checklist and calendar links. Under Set up, Settings, People, add its owners; the first is the main owner. Under Calendar, Rates, change How guests pay to By card, once you say yes; a new home starts with no card payment. Make it live under Setup when it is ready. Guests see the toggle between the two properties once each has a live home. Owners sign in with Google or an emailed link, using that address. Only a Superadmin can change a home's web address, status, fees or online payment.
 
 ## Owners who apply
 
-Owners join at `/join`: they sign in, say who they are and which home is theirs, and add a document that shows it. Superadmins get an email and answer under Owners who applied, in All homes (or under Home, Settings, Setup while there is one home). Open the document, then approve, ask for something more, or decline. Approving adds a private draft home with them as its main owner, which opens the admin and the community to them; guests see nothing until you make the home live. Documents are deleted when you decide, with the 15-minute schedule trying again if one could not be.
+Owners join at `/join`: they sign in, say who they are and which home is theirs, and add a document that shows it. Superadmins get an email and answer under Owners who applied, in All homes (or under Set up, Settings, Who can see your home while there is one home). Open the document, then approve, ask for something more, or decline. Approving adds a private draft home with them as its main owner, which opens the admin and the community to them; guests see nothing until you make the home live. Documents are deleted when you decide, with the 15-minute schedule trying again if one could not be.
 
 ## Paying owners
 
@@ -65,4 +65,4 @@ This does not cover the damage deposit: after a Superadmin charges a guest for d
 
 ## Invite credit
 
-Under All homes (or Home, Settings, Setup while there is one home), set what an owner earns for bringing in another. Empty means off. It is earned when the new home's first stay is paid out, and covers our fee on their next payouts until it is used up.
+Under All homes (or Set up, Settings, Who can see your home while there is one home), set what an owner earns for bringing in another. Empty means off. It is earned when the new home's first stay is paid out, and covers our fee on their next payouts until it is used up.
