@@ -1,11 +1,12 @@
-import { useCallback, useEffect, useState } from 'react';
-import { matching, openWeeks, owed, rateAdvice, toThank } from '@/lib/advice';
+import { useCallback, useEffect, useState, type FormEvent } from 'react';
+import { beside, matching, openWeeks, owed, rateAdvice, toThank } from '@/lib/advice';
 import { errorText, fmt, usd } from '@/lib/format';
 import { mailto, thanks } from '@/lib/messages';
 import { add, today } from '@/lib/pricing';
+import { propertyOf } from '@/lib/properties';
 import { homeOf } from '@/lib/site';
 import { store } from '@/lib/store';
-import type { Booking } from '@/lib/types';
+import type { Booking, Official } from '@/lib/types';
 import { OWNER_STAY } from './Today';
 import { More, saveData, type ViewProps } from './shared';
 
@@ -49,6 +50,32 @@ export function OpenWeeks(p: ViewProps) {
   </article>)}{list.length > 2 && !all && <button className="link" onClick={() => setAll(true)}>See all {list.length}</button>}</>;
 }
 
+/** What the building asks for a home like this, beside the owner's own rate. The owner types it in: the hotels' terms do not let anyone collect their prices. */
+function OfficialRate({ home, settings: S, act, say, mine, dirty }: ViewProps & { dirty: boolean }) {
+  const [rows, setRows] = useState<Official[]>(), [open, setOpen] = useState(false), [from, setFrom] = useState(''), now = today(), h = homeOf(home.data), place = propertyOf(h.property)?.name ?? 'The building';
+  const load = useCallback(() => store.official(home.id).then(setRows, e => say(errorText(e), true)), [home.id, say]);
+  useEffect(() => { load(); }, [load]);
+  if (!rows) return null;
+  const list = beside(S, rows, now), old = list.some(x => x.old), form = open || !list.length;
+  const add1 = async (e: FormEvent<HTMLFormElement>) => {
+    e.preventDefault(); const d = new FormData(e.currentTarget);
+    if (await act(() => store.addOfficial({ home: home.id, checkin: String(d.get('in')), checkout: String(d.get('out')), nightly: Number(d.get('nightly')) }), 'Saved. Here is how it compares.')) { setOpen(false); setFrom(''); await load(); }
+  };
+  const use = async (x: typeof list[number]) => {
+    if (dirty) { say('Save your changes above first, then use this rate.', true); return; }
+    const put = (rate: number, was: number) => saveData(home.id, s => { if ((x.season ? s.seasons.find(y => y.name === x.season)?.rate : s.baseRate) !== was) throw new Error('Your rates changed since this was suggested. Please look again.'); return x.season ? { ...s, seasons: s.seasons.map(y => y.name === x.season ? { ...y, rate } : y) } : { ...s, baseRate: rate }; });
+    await act(() => put(x.idea!, x.yours), `${x.season ?? 'Your usual price'} is now ${usd(x.idea!)} a night`, () => put(x.yours, x.idea!));
+  };
+  return <More title="The official rate" hint={!list.length ? `See your price beside ${place}` : old ? 'Worth looking again' : `${place} beside ${mine ? 'you' : 'the owner'}`}>
+    {list.map(x => <article className="card open" key={x.id}><div><h3>{x.season ?? 'Usual price'}</h3><p>{place} asks <b>{usd(x.theirs)}</b> a night. {mine ? 'You ask' : 'The owner asks'} <b>{usd(x.yours)}</b>, {x.gap === 0 ? 'the same' : `${Math.abs(x.gap)}% ${x.gap < 0 ? 'less' : 'more'}`}.</p><p className="small">For {span(x.from, x.to)}, seen on {fmt(x.seen, { month: 'long', day: 'numeric' })}.{x.old && ' That was over a month ago, so please look again.'}</p></div>
+      <div className="acts">{x.idea && !x.old && <button onClick={() => use(x)}>Use {usd(x.idea)}</button>}<button className="link" aria-label={`Remove the official rate for ${x.season ?? 'the usual price'}`} onClick={async () => { if (await act(() => store.removeOfficial(x.id), 'Removed')) load(); }}>Remove</button></div></article>)}
+    {form ? <form className="stack" onSubmit={add1}><p>Ask the building’s rental office what it charges for a home of your size, or use a price you were quoted. We compare it with yours.</p>
+      <div className="f"><label>Arriving<input name="in" type="date" required value={from} onChange={e => setFrom(e.target.value)} /></label><label>Leaving<input name="out" type="date" required min={from ? add(from, 1) : undefined} max={from ? add(from, 60) : undefined} /></label><label>Their price a night, $<span className="hint">US dollars, before tax</span><input name="nightly" type="number" min="1" max="100000" step="0.01" required /></label></div>
+      <div className="acts"><button>Compare</button>{list.length > 0 && <button type="button" className="ghost" onClick={() => setOpen(false)}>Not now</button>}</div></form> : <button className="ghost" onClick={() => setOpen(true)}>Add a price</button>}
+    {list.some(x => x.idea) && <p className="small">The rate we suggest is about a tenth below theirs, because their guests also get the hotel’s service. It moves yours by at most 15% at a time, and nothing changes unless you choose it.</p>}
+  </More>;
+}
+
 /** Suggested rates, and what to list elsewhere. Nothing changes until the owner says so. */
 export function RateHelp({ dirty, ...p }: ViewProps & { dirty: boolean }) {
   const { settings: S, home, channels, bookings, act, mine } = p, [hushed, hush] = useHushed(p), now = today(), list = hushed ? rateAdvice(S, bookings, hushed, now) : [];
@@ -60,7 +87,7 @@ export function RateHelp({ dirty, ...p }: ViewProps & { dirty: boolean }) {
       `${a.name} is now ${usd(a.to)} a night`, () => saveData(home.id, x => ({ ...x, baseRate: S.baseRate, seasons: S.seasons })));
     if (ok) hush(a.key, add(now, 60)); // so one good month does not raise it again and again
   };
-  return <>{list.length > 0 && <More title="Suggested rates" hint={list.length === 1 ? 'One idea, for you to accept or not' : `${list.length} ideas, for you to accept or not`}>
+  return <><OfficialRate {...p} dirty={dirty} />{list.length > 0 && <More title="Suggested rates" hint={list.length === 1 ? 'One idea, for you to accept or not' : `${list.length} ideas, for you to accept or not`}>
     {list.map(a => <article className="card open" key={a.key}><div><h3>{a.name}{a.when && <span className="small"> {span(...a.when)}</span>}</h3><p>{a.why}</p></div>
       <div className="acts"><span className="was"><s>{usd(a.from)}</s> <b>{usd(a.to)}</b> a night</span><button onClick={() => use(a)}>Use {usd(a.to)}</button><button className="link" aria-label={`Keep ${usd(a.from)} for ${a.name}`} onClick={() => hush(a.key, add(now, 60))}>Keep {usd(a.from)}</button></div></article>)}
     <p className="small">These come from this home’s own calendar. We do not know what other homes charge. Nothing changes unless you choose it.</p></More>}

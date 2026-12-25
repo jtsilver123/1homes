@@ -41,7 +41,7 @@ function Form({ me, home, settings: S, act, dirty, touch }: ViewProps & { dirty:
       baseRate: num('baseRate'), cleaningFee: num('cleaningFee'), taxRate: +(num('taxRate') / 100).toFixed(6),
       minNights: num('minNights'), maxGuests: num('maxGuests'), maxAdvanceDays: num('maxAdvanceDays'),
       seasons: seasons.map(({ s }) => ({ ...s, name: s.name.trim() })),
-      cancellation: text('cancellation'), contactEmail: text('contactEmail'), sample: !d.has('real'), advisorPct: num('advisorPct'), ...me.team && { instantBook: d.has('instantBook'), payOnline: d.has('payOnline') },
+      cancellation: text('cancellation'), contactEmail: text('contactEmail'), sample: !d.has('real'), advisorPct: num('advisorPct'), ...me.team && { instantBook: text('pays') === 'instant', payOnline: text('pays') !== 'direct' },
     })), !d.has('real') ? 'Rates saved. Guests cannot book until you switch on “Let guests book”.' : home.status === 'live' ? 'Rates saved. The site shows them now.' : 'Rates saved');
   };
   useEffect(() => { if (!dirty) return; const stay = (e: BeforeUnloadEvent) => e.preventDefault(); addEventListener('beforeunload', stay); return () => removeEventListener('beforeunload', stay); }, [dirty]);
@@ -72,8 +72,11 @@ function Form({ me, home, settings: S, act, dirty, touch }: ViewProps & { dirty:
     <h2>Taking bookings</h2>
     <div className="card f" style={{ gridTemplateColumns: '1fr' }}>
       <label>Contact email shown to guests<input name="contactEmail" type="email" defaultValue={S.contactEmail} /></label>
-      {me.team && <label className="sw"><input type="checkbox" name="payOnline" defaultChecked={!!S.payOnline} />Guests can pay by card on their own page once approved (needs Stripe)</label>}
-      {me.team ? <label className="sw"><input type="checkbox" name="instantBook" defaultChecked={S.instantBook} />Take payment online without approval (needs Stripe)</label>
+      {me.team ? <fieldset><legend>How guests pay</legend>{([
+        ['direct', S.ours ? 'Straight to you: Zelle, Venmo or bank transfer' : 'No card payment yet', 'You say yes to each stay, and mark it as paid when the money arrives'],
+        ['card', 'By card, once you say yes', 'Needs Stripe. Each stay is marked as paid by itself'],
+        ['instant', 'By card, straight away', 'Needs Stripe. Guests book without waiting for your yes'],
+      ] as const).map(([k, t, hint]) => <label key={k} className="sw tick"><input type="radio" name="pays" value={k} defaultChecked={k === (S.instantBook ? 'instant' : S.payOnline ? 'card' : 'direct')} /><span>{t}<span className="hint">{hint}</span></span></label>)}</fieldset>
         : <p className="small">{S.instantBook ? 'Guests pay online when they book, without waiting for approval.' : 'Guests ask first, and you approve each stay.'} Ask our team to change this.</p>}
       <label className="sw tick"><input type="checkbox" name="real" defaultChecked={!S.sample} /><span>My prices are right. Let guests book<span className="hint">It starts when you press Save rates</span></span></label>
     </div>

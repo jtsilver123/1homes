@@ -457,3 +457,9 @@ dialog.big{width:auto;max-width:calc(100vw - 24px);background:#1d1c1a;overflow:h
 body:has(dialog[open]) #msg{bottom:auto;top:12px}
 #admin .subs button{min-width:44px}
 .mail{border-top:1px solid var(--line);padding:18px 0 6px;display:grid;gap:12px}.promise .ask{display:grid;gap:12px}.promise details summary{min-height:44px;display:flex;align-items:center}
+
+/* A choice of a few, in a card that already has an edge. */
+.f fieldset{border:0;padding:0;margin:0;min-width:0}.f legend{padding:0;margin-bottom:6px;font-size:15px;color:var(--mute)}.f fieldset .sw{padding:6px 0}
+.more .stack+.small,.more .ghost+.small{margin-top:14px}
+@media(min-width:900px){.nextup>.acts{flex:none;max-width:62%}}
+.nextup:has(.sure){flex-wrap:wrap}.nextup:has(.sure)>.acts{flex:1 1 100%;max-width:none}

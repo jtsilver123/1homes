@@ -7,6 +7,8 @@ type Stay = Pick<Booking, 'status' | 'checkin' | 'channel' | 'card_paid'> & Part
 
 /** They found the home here by themselves. */
 export const foundHere = (b: Stay) => !b.channel && !b.sent && !b.typed && !b.held && b.status !== 'blocked' && !b.claim;
+/** They pay the owner directly: the owner's own guest, or anyone who books our own home while card payment is off (phase 1A). */
+export const paysOwner = (b: Pick<Booking, 'channel' | 'sent' | 'our_pct' | 'card_paid'>, payOnline?: boolean) => !b.channel && (!!b.sent || (!payOnline && !Number(b.our_pct) && !Number(b.card_paid)));
 /** Owners do not see how to reach a guest we found until they have paid. Where we take no card, that is once the owner says yes. With no fee on the stay there is nothing to protect. */
 export const hidesContact = (b: Stay, payOnline: boolean | undefined, today: string) => {
   const in_ = b.real_in && b.real_in > b.checkin ? b.real_in : b.checkin;

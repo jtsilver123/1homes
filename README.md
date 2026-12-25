@@ -63,7 +63,8 @@ Do these in order. Guests can ask for dates after step 7. Card payment, AI help 
 | 1 to 5 | Accounts at Supabase, Google Cloud and Cloudflare |
 | 6 | A Resend account |
 | 7 | Your real rates, tax and cancellation terms |
-| Card payment, later | A Stripe account, and a tax adviser's answers (`docs/money-and-tax.md`) |
+| 8 | How guests pay you: Zelle, Venmo or bank transfer |
+| Card payment, later (phase 1B) | A Stripe account, and a tax adviser's answers (`docs/money-and-tax.md`) |
 | AI help, later | An Anthropic API key |
 
 1. **Supabase.** Create a project, then run `npx supabase login`, `npx supabase link` and `npx supabase db push`. Under Authentication, set the Site URL to your site, add its `/admin` and `/jobs` addresses to the redirect URLs, keep email sign-in on, and turn on Google (it needs a client ID and secret from Google Cloud). Leave sign-ups on: your first sign-in creates your account, and an account that is not on a home sees nothing. Its built-in email is only meant for testing; see Email below.
@@ -76,10 +77,16 @@ Do these in order. Guests can ask for dates after step 7. Card payment, AI help 
 
    Then open Home, Who can sign in, and add your own email first, so you are the home's main owner. Only the main owner can say how guests pay.
 7. **Rates.** Refresh `/admin`, then open Money, then Rates. Enter real rates, tax, terms and a contact email, and switch on “My prices are right. Let guests book”. Until then the database refuses requests.
+8. **How guests pay you (phase 1A).** Leave How guests pay, under Rates, on Straight to you. Open Money, then Payments, and fill in Zelle, Venmo or your bank. Then for each guest:
+   1. They ask for dates. You say yes on Today, and they get an email.
+   2. Their private page asks them to sign the agreement, if you turned it on, then shows how to pay you. They press “I have sent it”.
+   3. You look in your bank or app. When the money is there, press It has arrived on Today. They get an email, and how to get in opens near arrival.
 
-### Card payment
+   Venmo asks people who take payment for rentals to use a business profile. Zelle and Venmo limit how much a guest can send, so offer a bank transfer too.
 
-In Stripe, add a webhook to `/api/stripe-webhook` for `checkout.session.completed` and copy its signing secret. Fill in `STRIPE_SECRET_KEY` and `STRIPE_WEBHOOK_SECRET`, turn on their two lines in `cloudflare.config.ts`, and deploy. Test with Stripe test keys, then choose under Rates: guests pay on their stay page once approved, or straight away without approval.
+### Card payment (phase 1B)
+
+In Stripe, add a webhook to `/api/stripe-webhook` for `checkout.session.completed` and copy its signing secret. Fill in `STRIPE_SECRET_KEY` and `STRIPE_WEBHOOK_SECRET`, turn on their two lines in `cloudflare.config.ts`, and deploy. Test with Stripe test keys, then open Rates and change How guests pay to By card, once you say yes, or By card, straight away. Your Zelle and Venmo details then disappear from the pages of guests who find the home here.
 
 Card payments go straight to your own Stripe account, so there is no bank to connect here. Only guests who find the home on the site pay by card. Guests you send pay you directly, in the way you write under Money, Payments, and you mark those stays as paid.
 

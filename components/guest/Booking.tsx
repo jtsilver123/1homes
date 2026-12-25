@@ -13,7 +13,7 @@ import { fromRate, useHome, useSiteData } from './SiteData';
 import { Turnstile } from './Turnstile';
 
 const EMPTY = { name: '', email: '', phone: '', message: '' };
-const ASK = ['You send your dates. Nothing is charged.', 'You get a private page where you can check your request.', 'The owners reply by email. If they say yes, your dates are held for you.'], CARD = 'Then you pay by card on your private page.', DIRECT = 'Then you pay the owners directly. They tell you how.', EITHER = 'Then you pay, by card or directly to the owners. Your private page says how.';
+const ASK = ['You send your dates. Nothing is charged.', 'You get a private page where you can check your request.', 'The owners reply by email. If they say yes, your dates are held for you.'], CARD = 'Then you pay by card on your private page.', DIRECT = 'Then you pay the owners directly. Your private page says how.', EITHER = 'Then you pay, by card or directly to the owners. Your private page says how.';
 const PAY = ['You pay by card on the next page.', 'Your stay is confirmed as soon as your payment goes through.', 'You get a private page with everything for your stay.'];
 const Line = ({ l, v, c = '' }: { l: string; v: string; c?: string }) => <div className={`ln ${c}`}><span>{l}</span><span>{v}</span></div>;
 
@@ -133,7 +133,7 @@ export function Booking() {
           <button disabled={!ready || busy || (!store.demo && !token)}>{busy ? 'Sending…' : S.instantBook && !own ? 'Go to payment' : 'Request these dates'}</button>
         </form>}
         <p className="err" role="alert">{error}</p>
-        <div className="next"><h3>What happens next</h3><ol>{(own ? [...ASK, DIRECT] : asked && S.payOnline && !S.instantBook ? [...ASK, EITHER] : S.instantBook ? PAY : S.payOnline ? [...ASK, CARD] : ASK).map(x => <li key={x}>{x}</li>)}</ol></div>
+        <div className="next"><h3>What happens next</h3><ol>{(own ? [...ASK, DIRECT] : asked && S.payOnline && !S.instantBook ? [...ASK, EITHER] : S.instantBook ? PAY : [...ASK, S.payOnline ? CARD : DIRECT]).map(x => <li key={x}>{x}</li>)}</ol></div>
       </>}
     </div>
   </div></div></section>;

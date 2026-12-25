@@ -1,11 +1,11 @@
 import { OPEN } from '../phase.ts';
-import { hidesContact, noContacts, whoseGuest } from '../found.ts';
+import { hidesContact, paysOwner, noContacts, whoseGuest } from '../found.ts';
 import { shrink } from '../image.ts';
 import { add, overlaps, quote, today, yearOf } from '../pricing.ts';
 import { fmt } from '../format.ts';
 import { ourFee } from '../money.ts';
 import { SAMPLE, homeOf } from '../site.ts';
-import type { Link, AutoMail, StayTerms, Application, Check, Cost, Gift, Review, Guide, Helper, Letter, Invite, Booking, Channel, Credit, Done, HomeRow, Owner, Payout, SiteData, Status, Task } from '../types.ts';
+import type { Link, AutoMail, StayTerms, Application, Check, Cost, Official, Gift, Review, Guide, Helper, Letter, Invite, Booking, Channel, Credit, Done, HomeRow, Owner, Payout, SiteData, Status, Task } from '../types.ts';
 import { agreed } from '../agreement.ts';
 import { EMPTY_GUIDE, invited } from '../invite.ts';
 import { COUNTS, PIECES, type Draft } from '../draft.ts';
@@ -14,8 +14,8 @@ import type { Store } from './index.ts';
 
 /** Writing to guests and booking the cleaner start as the owner's jobs, as in the database. */
 const OWNERS = /^(send|book|thank)/i, HELPER = 'cleaner@example.com';
-interface Data { agreed?: boolean; links?: Link[]; mails?: (AutoMail & { home: string })[]; kept?: Record<string, StayTerms>; checks: Check[]; reviews: Review[]; costs: Cost[]; helpers: Helper[]; letters: (Letter & { booking: string })[]; assistants?: Connected[]; homes: HomeRow[]; owners: Owner[]; payouts: Payout[]; applications: Application[]; guides: Record<string, Guide>; invites: Invite[]; channels: Channel[]; bookings: Booking[]; tasks: Task[]; done: Done[]; hushed: { home: string; key: string; until: string }[]; credits: Credit[]; terms: number | null }
-const KEY = OPEN ? 'homes-demo-10' : 'homes-demo-11-ours';
+interface Data { official?: Official[]; agreed?: boolean; links?: Link[]; mails?: (AutoMail & { home: string })[]; kept?: Record<string, StayTerms>; checks: Check[]; reviews: Review[]; costs: Cost[]; helpers: Helper[]; letters: (Letter & { booking: string })[]; assistants?: Connected[]; homes: HomeRow[]; owners: Owner[]; payouts: Payout[]; applications: Application[]; guides: Record<string, Guide>; invites: Invite[]; channels: Channel[]; bookings: Booking[]; tasks: Task[]; done: Done[]; hushed: { home: string; key: string; until: string }[]; credits: Credit[]; terms: number | null }
+const KEY = OPEN ? 'homes-demo-10' : 'homes-demo-12-ours';
 let mem: Data | undefined;
 
 /** Who is looking at the preview: us, an owner who is not a Superadmin, or nobody signed in. */
@@ -47,7 +47,7 @@ const NONE: StayTerms = { signed: null, mailed: [], deposit: null }, card = () =
 const fixed = (h: HomeRow | undefined, b: Pick<Booking, 'channel' | 'status' | 'gift'>) => b.channel || b.status === 'blocked' ? {} : { needs_sign: !!agreed(h?.data ?? {} as HomeRow['data']), deposit: b.gift?.from ? 0 : h?.data.deposit ?? 0 };
 const kept = (id: string) => (load().kept ??= {})[id] ??= structuredClone(NONE);
 function seed(): Data {
-  const S = { ...structuredClone(SAMPLE), payOnline: true, advisorPct: 10, deposit: 2000, agreement: { live: true, text: SIGNED }, ...!OPEN && { ours: true } }, day = (n: number) => add(today(), n);
+  const S = { ...structuredClone(SAMPLE), payOnline: OPEN, advisorPct: 10, deposit: 2000, agreement: { live: true, text: SIGNED }, ...!OPEN && { ours: true } }, day = (n: number) => add(today(), n);
   const home = (id: string, slug: string, data: HomeRow['data'], payouts_on: boolean, status: HomeRow['status'] = 'live'): HomeRow => ({ id, slug, status, data, direct_pct: OPEN ? 10 : 0, stripe_account: null, payouts_on, created_at: id });
   const homes = [home('h1', 'medano-residence', S, true), home('h2', 'sample-hacienda', { ...S, baseRate: 4200, cleaningFee: 600, minNights: 4, maxGuests: 10, seasons: [], home: { property: 'hacienda',
     name: 'Sample Hacienda', area: 'Cabo San Lucas', headline: 'A sample home, to show the Hacienda side', tagline: 'Not a real place. It is here so you can see how a Hacienda home will feel.',
@@ -67,7 +67,7 @@ function seed(): Data {
   const free = { ...S, minNights: 1, seasons: S.seasons.map(s => ({ ...s, minNights: 1 })) };
   const b = (status: Status, a: number, n: number, name: string, channel: string | null, paid: boolean, message = '', at = 'h1'): Booking => {
     const total = status === 'blocked' ? 0 : quote(free, day(a), day(a + n), 4, day(-30)).total ?? 0;
-    const card = paid && !channel ? total : 0;
+    const card = paid && !channel && OPEN ? total : 0;
     return { id: uid(), home: at, status, checkin: day(a), checkout: day(a + n), guests: 4, name, email: status === 'blocked' ? '' : name.split(' ')[0].toLowerCase() + '@example.com', phone: '', message, notes: '', total, paid: paid ? total : 0, channel, fee_pct: channels.find(c => c.id === channel)?.fee ?? 0, our_pct: channel || status === 'blocked' || !OPEN ? 0 : 10, card_paid: card, created_at: new Date().toISOString(), guest_key: channel || status === 'blocked' ? uid() : `sample-${name.split(' ')[0].toLowerCase()}`, ...fixed(homes.find(h => h.id === at), { channel, status }), trip: name === 'Dana Whitlock' ? { arriving: 'AA 1385, lands 1:40 pm', occasion: 'Our tenth anniversary', wishes: 'A quiet table for two on the first night would be lovely.' } : {} };
   };
   const jobs: [string, Task['anchor'], number][] = [
@@ -81,7 +81,7 @@ function seed(): Data {
   back.claim = whoseGuest(back, [noah], today());
   const here = b('confirmed', -3, 5, 'Airbnb guest', 'c0', true);
   return { homes, owners: [{ home: 'h1', email: 'you@example.com', main: true }, { home: 'h1', email: 'partner@example.com', main: false }, { home: 'h2', email: 'second@example.com', main: true }], helpers: [{ home: 'h1', email: HELPER }], ...extras(), letters: [], payouts: [], applications: [], invites: [], hushed: [], terms: 1000, credits: [{ id: 'cr1', home: 'h1', amount: 1000, name: 'Sample owner', booking: null, earned_at: new Date().toISOString(), created_at: new Date().toISOString() }],
-    guides: { h1: { address: 'Sample address, Médano Beach, Cabo San Lucas', pay: 'Bank transfer or wire\nName on the account: Sam and Alex Sample\nBank: Sample Bank\nAccount number: 000 sample\nRouting or transit number: 000 sample', entry: 'Sample: ask for the owners’ guest at the front desk. They have your names and a key.', wifi: 'Network: sample. Password: sample.', help: 'Sample name, +52 000 000 0000, any hour', tips: 'Coffee is in the drawer under the machine.\nThe terrace is best just before sunset.\nWater taxis leave from the beach in front.' } }, channels, tasks, done: ['t0', 't1', 't2', 't3'].map(task => ({ booking: here.id, task })), bookings: [
+    guides: { h1: { address: 'Sample address, Médano Beach, Cabo San Lucas', pay: !OPEN ? 'Zelle, from a US bank\nSend to: sample@example.com\nName it shows: Sam Sample\n\nVenmo, in the US\nSend to: @sample-only\nName it shows: Sam Sample' : 'Bank transfer or wire\nName on the account: Sam and Alex Sample\nBank: Sample Bank\nAccount number: 000 sample\nRouting or transit number: 000 sample', entry: 'Sample: ask for the owners’ guest at the front desk. They have your names and a key.', wifi: 'Network: sample. Password: sample.', help: 'Sample name, +52 000 000 0000, any hour', tips: 'Coffee is in the drawer under the machine.\nThe terrace is best just before sunset.\nWater taxis leave from the beach in front.' } }, channels, tasks, done: ['t0', 't1', 't2', 't3'].map(task => ({ booking: here.id, task })), bookings: [
     here, b('confirmed', -10, 6, 'Maya Lindqvist', null, true), b('confirmed', 4, 3, 'Airbnb guest', 'dc0', true, '', 'h2'), b('request', 20, 4, 'Jo Marsh', null, false, 'Is there parking?', 'h2'),
     b('confirmed', 2, 5, 'Vrbo guest', 'c1', true),
     sent(b('confirmed', -18, 5, 'Lena Hart', null, true), 'Ana Reyes', 'Sample Travel'),
@@ -152,7 +152,7 @@ export const demoStore: Store = {
     const agreement = x.signed ? { text: x.signed.words, name: x.signed.name, at: x.signed.at } : unsigned ? { text: agreed(h.data), name: '', at: null } : null;
     const deposit = b.deposit ? { amount: b.deposit, card: b.sent ? 'owner' as const : x.deposit?.dropped_at ? 'gone' as const : x.deposit ? 'saved' as const : cards ? 'needed' as const : 'owner' as const, asked: x.deposit?.asked ?? null, why: x.deposit?.why ?? '', taken: x.deposit?.taken ?? null, answer: x.deposit?.answer ?? '' } : null;
     const again = share && now >= b.checkout && !overlaps(a, z, open(h).blocks) && quote(h.data, a, z, b.guests ?? 1, now).error === undefined ? { in: a, out: z } : null;
-    return structuredClone({ agreement, deposit, status: b.status, checkin: b.checkin, checkout: b.checkout, guests: b.guests, today: now, share, taxed: h.data.taxRate > 0, withdrawn: !!b.withdrawn, again: b.gift?.from ? null : again, gift: b.gift?.from ? b.gift as Gift : null, theirs: !!b.sent && direct, pay: !unsigned && sure && direct && b.sent && !b.gift?.from && b.total > b.paid ? d.guides[h.id]?.pay ?? '' : '', payable: !unsigned && sure && direct && !b.sent && !b.card_paid && b.total > b.paid && b.checkout >= now && !!h.data.payOnline, name: sure && direct && !b.advisor?.name ? b.name.split(' ')[0] : '', direct, total: direct && !b.gift?.from ? b.total : null, paid: direct ? b.paid : null,
+    return structuredClone({ agreement, deposit, status: b.status, checkin: b.checkin, checkout: b.checkout, guests: b.guests, today: now, share, taxed: h.data.taxRate > 0, withdrawn: !!b.withdrawn, again: b.gift?.from ? null : again, gift: b.gift?.from ? b.gift as Gift : null, theirs: !!b.sent && direct, pay: !unsigned && sure && paysOwner(b, h.data.payOnline) && !b.gift?.from && b.total > b.paid ? d.guides[h.id]?.pay ?? '' : '', payable: !unsigned && sure && direct && !b.sent && !b.card_paid && b.total > b.paid && b.checkout >= now && !!h.data.payOnline, name: sure && direct && !b.advisor?.name ? b.name.split(' ')[0] : '', direct, total: direct && !b.gift?.from ? b.total : null, paid: direct ? b.paid : null,
       trip: sure ? b.trip : {}, slug: h.status === 'live' ? h.slug : null, home: h.data.home ?? {}, email: hidden ? '' : h.data.contactEmail, write: hidden && !['hold', 'expired'].includes(b.status) && b.checkout >= now, found: direct && !b.sent && b.our_pct > 0 && !!h.data.payOnline, said: d.letters.filter(l => l.booking === b.id && l.from_guest).map(l => ({ body: l.body, at: l.sent_at, team: !!l.to_team })), cancellation: h.data.cancellation, opens: add(b.checkin, -7), locked, guide: sure && now >= add(b.checkin, -7) && now <= b.checkout && d.guides[h.id] ? { ...d.guides[h.id], ...(locked && { entry: '' }) } : null });
   },
   async sign(key, name, words) {
@@ -281,6 +281,9 @@ export const demoStore: Store = {
   async reportReview(id, why) { if (!why.trim()) throw new Error('Please tell us what is wrong with it.'); Object.assign(review(id), { reported_at: new Date().toISOString(), reported_why: why.trim() }); save(); },
   async judgeReview(id, remove, why = '') { if (remove && !why.trim()) throw new Error('Please say which rule it breaks. The owner and the guest can see this.'); Object.assign(load().reviews.find(r => r.id === id)!, { reported_at: null, reported_why: '', removed_at: remove ? new Date().toISOString() : null, removed_why: remove ? why.trim() : '' }); save(); },
   async costs(home) { return structuredClone(load().costs.filter(c => c.home === home).sort((a, b) => a.paid_on < b.paid_on ? 1 : -1)); },
+  async official(home) { return structuredClone((load().official ?? []).filter(o => o.home === home)); },
+  async addOfficial(o) { const d = load(); d.official = [{ ...o, id: uid(), seen_on: today() }, ...d.official ?? []]; save(); },
+  async removeOfficial(id) { const d = load(); d.official = (d.official ?? []).filter(o => o.id !== id); save(); },
   async addCost(c) { load().costs.unshift({ ...c, id: uid() }); save(); },
   async removeCost(id) { const d = load(); d.costs = d.costs.filter(c => c.id !== id); save(); },
   async list(home) { const old = add(today(), -14), year = yearOf(today()); return structuredClone(load().bookings.filter(b => home ? b.home === home : b.checkin >= year || b.checkout >= old || b.card_paid > 0)).map(b => looking() === 'team' ? b : seen(b)); },

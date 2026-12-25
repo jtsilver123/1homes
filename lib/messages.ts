@@ -17,6 +17,9 @@ export function confirmation(b: Stay, home: string, arrival = '', page = '', pay
 export const received = (b: Stay, home: string, page = '', taxed = true) =>
   `Hello,\n\nWe have your request for ${home}: ${long(b.checkin)} to ${long(b.checkout)}, ${people(b.guests)}, ${usd(Number(b.total ?? 0))}${taxed ? '' : ', taxes not included'}.\n\nThe owners will reply by email. If they say yes, the dates are held for you. Nothing has been charged.${page ? `\n\nCheck your request at any time:\n${page}` : ''}\n\nIf this was not you, please ignore this email.`;
 
+/** Sent when an owner marks a direct payment as arrived. */
+export const arrived = (b: Pick<Booking, 'name'>, amount: number, page: string) => `Hi ${b.name.split(' ')[0]},\n\nThank you. Your payment of ${usd(amount)} has arrived, and your stay is paid in full.\n\nYour private page has everything for your stay:\n${page}`;
+
 /** Sent when the owners cannot take a stay. Kind, short, and with a way back. */
 export const declined = (b: Stay, home: string, page = '') =>
   `Hi ${(b.advisor?.name || b.name || '').split(' ')[0]},\n\nThank you for asking about ${home}. We are sorry, but we cannot take ${long(b.checkin)} to ${long(b.checkout)}. Nothing was charged.\n\nIf other dates would work, we would love to hear from you${page ? `:\n${page}` : '.'}`;

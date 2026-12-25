@@ -1,9 +1,11 @@
+import { useEffect, useState } from 'react';
 import { homeOf } from '@/lib/site';
+import { store } from '@/lib/store';
 import type { Channel, HomeRow, Owner } from '@/lib/types';
 import { saveData, type Tab, type ViewProps } from './shared';
 
 /** What a home needs before guests can book it well. */
-export function steps(home: HomeRow, channels: Channel[], owners: Owner[]): { name: string; why: string; tab: Tab; done: boolean; /** Guests cannot see the home without it. */ must?: boolean }[] {
+export function steps(home: HomeRow, channels: Channel[], owners: Owner[], /** How guests pay, once it is known. */ how?: string): { name: string; why: string; tab: Tab; done: boolean; /** Guests cannot see the home without it. */ must?: boolean }[] {
   const h = homeOf(home.data), { ours } = home.data;
   return [
     { name: 'Describe the home', why: 'Which property it is in, an introduction and the bedrooms', tab: 'Home', must: true, done: !!(h.property && h.intro && h.bedrooms) },
@@ -12,16 +14,19 @@ export function steps(home: HomeRow, channels: Channel[], owners: Owner[]): { na
     { name: 'Add a contact email', why: 'So guests can write to you', tab: 'Rates', must: true, done: !!home.data.contactEmail },
     { name: 'Link your Airbnb or Vrbo, if you use them', why: 'A stay booked there then closes those dates here', tab: 'Channels', done: channels.some(c => c.live && c.last_sync && !c.last_error) },
     { name: ours ? 'Add your own email' : 'Add the owner', why: ours ? 'So you can say how your guests pay you' : 'They sign in with that email', tab: 'People', done: owners.some(o => o.home === home.id) },
+    ...(ours && !home.data.payOnline && how !== undefined ? [{ name: 'Say how guests pay you', why: 'Zelle, Venmo or bank transfer. They see it once you say yes', tab: 'Payouts' as Tab, done: !!how }] : []),
     { name: 'Add your bank, so we can pay you', why: 'For stays booked here', tab: 'Payouts', done: home.payouts_on },
     { name: 'Set our fee', why: 'It is 0% now, and each stay keeps the fee it was booked at', tab: 'Setup', done: +home.direct_pct > 0 },
-  ].filter(s => !ours || (s.tab !== 'Payouts' && s.tab !== 'Setup')) as ReturnType<typeof steps>;
+  ].filter(s => !ours || s.name === 'Say how guests pay you' || (s.tab !== 'Payouts' && s.tab !== 'Setup')) as ReturnType<typeof steps>;
 }
 
 /** What stands between a home and guests: without these, it cannot go live. */
 export const missing = (home: HomeRow, channels: Channel[], owners: Owner[]) => steps(home, channels, owners).filter(s => s.must && !s.done);
 
 export function Ready({ home, channels, owners, me, mine, go, act }: Pick<ViewProps, 'act' | 'home' | 'channels' | 'owners' | 'me' | 'mine' | 'go'>) {
-  const theirs = me.team && !mine, list = steps(home, channels, owners).map(s => theirs && s.tab === 'Payouts' ? { ...s, name: 'The owner connects their bank', why: 'They do this themselves, so we can pay them' } : s).filter(s => s.tab === 'Setup' ? me.team && !mine : (me.team && !mine) || s.tab !== 'People' || (me.team && home.data.ours)), done = list.filter(s => s.done).length;
+  const [how, setHow] = useState<string>();
+  useEffect(() => { store.guide(home.id).then(g => setHow(g.pay), () => {}); }, [home.id]);
+  const theirs = me.team && !mine, list = steps(home, channels, owners, how).map(s => theirs && s.tab === 'Payouts' ? { ...s, name: 'The owner connects their bank', why: 'They do this themselves, so we can pay them' } : s).filter(s => s.tab === 'Setup' ? me.team && !mine : (me.team && !mine) || s.tab !== 'People' || (me.team && home.data.ours)), done = list.filter(s => s.done).length;
   if (home.data.stayOnly && home.status === 'draft') return <section className="card"><p>Want guests to stay when you are away? We can help you get it ready.</p><div className="acts"><button className="ghost" onClick={() => act(() => saveData(home.id, ({ stayOnly: _, ...x }) => x), 'Good. Here is what to do first.')}>I’d like to rent it</button></div></section>;
   if (done === list.length) return null;
   const left = list.length - done;

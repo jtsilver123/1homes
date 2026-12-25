@@ -1,5 +1,5 @@
 // One data interface for the site and admin: Supabase when connected, this browser when not.
-import type { Link, AutoMail, StayTerms, Application, Board, Booking, BookingInput, Channel, Check, Cost, Credit, ChannelInput, Done, GuestStay, Guide, Helper, HomePatch, HomeRow, Invite, InviteInput, Letter, Me, MyReview, OpenInvite, Owner, Payout, Review, SiteData, StayRequest, Status, StayResult, SyncResult, Task, Trip } from '../types.ts';
+import type { Link, AutoMail, StayTerms, Application, Board, Booking, BookingInput, Channel, Check, Cost, Official, Credit, ChannelInput, Done, GuestStay, Guide, Helper, HomePatch, HomeRow, Invite, InviteInput, Letter, Me, MyReview, OpenInvite, Owner, Payout, Review, SiteData, StayRequest, Status, StayResult, SyncResult, Task, Trip } from '../types.ts';
 import type { Draft } from '../draft.ts';
 import type { Connected, Knock, Made, Said } from '../assistants.ts';
 import { demoStore } from './demo.ts';
@@ -102,6 +102,9 @@ export interface Store {
   judgeReview(id: string, remove: boolean, why?: string): Promise<void>;
   /** Newest first. */
   costs(home: string): Promise<Cost[]>;
+  official(home: string): Promise<Official[]>;
+  addOfficial(o: Omit<Official, 'id' | 'seen_on'>): Promise<void>;
+  removeOfficial(id: string): Promise<void>;
   addCost(c: Omit<Cost, 'id'>): Promise<void>;
   removeCost(id: string): Promise<void>;
   list(home?: string): Promise<Booking[]>;

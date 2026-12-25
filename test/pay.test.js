@@ -2,11 +2,13 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { database, id } from '../testing/db.js';
 import { add, today } from '../lib/pricing.ts';
-import { cancelled, confirmation } from '../lib/messages.ts';
+import { arrived, cancelled, confirmation } from '../lib/messages.ts';
+import { paysOwner } from '../lib/found.ts';
+import { SENT, read, written } from '../lib/howtopay.ts';
 import { handler as checkout } from '../lib/server/checkout.ts';
 
 Object.assign(process.env, { NEXT_PUBLIC_SUPABASE_URL: 'https://db', NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: 'pub', SUPABASE_SERVICE_ROLE_KEY: 'svc', SITE_URL: 'https://site', STRIPE_SECRET_KEY: 'sk', RESEND_API_KEY: 're', EMAIL_FROM: 'a@site' });
-const us = id(1), ana = id(2), alex = id(3), D = n => add(today(), n), HOW = 'Bank transfer to Ana, Sample Bank';
+const us = id(1), ana = id(2), alex = id(3), D = n => add(today(), n), HOW = 'Bank transfer to Ana, Sample Bank', WORDS = 'Please be kind to the home and follow the house rules. '.repeat(5).trim();
 /** Ana is the main owner, Alex the second. Card payment is on. */
 async function world() {
   const { db, as } = await database({ people: { us: [us, 'us@x.com'], ana: [ana, 'ana@x.com'], alex: [alex, 'alex@x.com'] }, team: [us] });
@@ -68,4 +70,24 @@ test('a cancelled guest is told who has their money', () => {
   assert.match(cancelled({ ...b, sent: true }, 'H'), /paid the owners directly, so they will write/);
   assert.match(cancelled(b, 'H'), /We will write to you about your payment/);
   assert.doesNotMatch(cancelled({ ...b, sent: true, paid: 0 }, 'H'), /payment|directly/);
+});
+
+test('phase 1A: with no card payment, guests of our own home see how to pay us, and phase 1B hides it', async () => {
+  const w = await world(); await w.how(ana, HOW);
+  const set = x => w.db.query('update homes set data = data || $1', [JSON.stringify(x)]), row = async i => { const b = await w.get(i); return paysOwner(b, (await w.db.query('select data from homes')).rows[0].data.payOnline); };
+  await w.db.query('update homes set direct_pct = 0'); await set({ payOnline: false, instantBook: false, agreement: { live: true, text: WORDS } });
+  const { id: b, key } = await w.ask(100, 110, 'f@x.com'); assert.equal((await w.page(key)).pay, ''); // not before we say yes
+  await w.db.query(`update bookings set status = 'confirmed'`); assert.equal((await w.page(key)).pay, ''); // nor before they sign
+  await w.S('select sign_stay($1, $2, $3)', [key, 'Fay Reed', WORDS]);
+  let s = await w.page(key); assert.deepEqual([s.pay, s.payable, s.found, await row(b)], [HOW, false, false, true]);
+  await w.S('select guest_write($1, $2)', [key, SENT]); s = await w.page(key); assert.deepEqual([s.said[0].body, s.paid, s.pay], [SENT, 0, HOW]); // their word marks nothing as paid
+  await set({ payOnline: true }); s = await w.page(key); assert.deepEqual([s.pay, s.payable, await row(b)], ['', true, false]);
+  await set({ payOnline: false }); await w.db.query('update bookings set paid = total'); assert.equal((await w.page(key)).pay, '');
+  // A stay with a fee on it never shows them, so nobody is sent around us.
+  await w.db.query('update bookings set paid = 0, our_pct = 10'); assert.deepEqual([(await w.page(key)).pay, await row(b)], ['', false]);
+});
+
+test('Venmo is a choice, and the email about money names no account', () => {
+  const f = { zelle: { 'Send to': 'a@x.com', 'Name it shows': 'Ana' }, venmo: { 'Send to': '@ana', 'Name it shows': 'Ana' } }; assert.match(written(f), /Venmo, in the US\nSend to: @ana/); assert.deepEqual(read(written(f)), f);
+  assert.match(arrived({ name: 'Bo Lee' }, 500, 'https://p'), /Hi Bo,[^]*\$500 has arrived[^]*https:\/\/p/);
 });

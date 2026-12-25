@@ -131,6 +131,8 @@ export interface Review { id: string; booking: string; home: string; first: stri
 export interface MyReview { first: string; words: string; reply: string; removed: string }
 /** Something the home cost, typed in by its owners. */
 export interface Cost { id: string; home: string; paid_on: string; kind: string; what: string; amount: number }
+/** What the building asked a night for a home of the same size, as the owner saw it. */
+export interface Official { id: string; home: string; checkin: string; checkout: string; nightly: number; seen_on: string }
 /** An email that goes by itself: a week before arrival, or the day before they leave. */
 export interface AutoMail { kind: 'arrival' | 'leaving'; body: string; live: boolean }
 /** What a guest signed, and the card kept for damage. */

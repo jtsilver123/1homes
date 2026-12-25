@@ -6,6 +6,7 @@ Notes from December 2026. The tax part comes from unofficial copies of the law a
 
 | Who the guest is | How they pay | Our fee |
 |---|---|---|
+| Books our own home, before cards are on (phase 1A) | Straight to us: Zelle, Venmo or bank transfer | None |
 | Found the home on our site | By card, on their stay page | 10% of what they pay |
 | Sent or added by the owner | Straight to the owner | None |
 | Airbnb, Vrbo, other sites | That site | None |
@@ -20,10 +21,15 @@ Refunds and card disputes come to us first. This needs a new Stripe account for 
 
 - Bank transfer or wire: our first suggestion, best for large amounts.
 - Zelle: US banks only, with daily limits, and hard to get back once sent.
+- Venmo: US only. Its help pages say payment for goods and services needs a business profile, or the guest marking it as a purchase, with a small fee. It may reverse other payments.
 - Interac e-Transfer: Canadian banks only, in Canadian dollars, with limits.
 - Their own card link from Stripe, Square or PayPal: about 3%, and the owner handles refunds and disputes.
 
 The owner looks after their own taxes on these stays.
+
+## Phase 1A: guests pay us directly
+
+Taking Zelle or Venmo does not change what tax is due on the rent. Ask the adviser what we owe on our own home, and about the 4% lodging tax, before the first paid stay.
 
 ## Mexican tax: what we read
 
@@ -75,6 +81,9 @@ What it cannot stop:
 
 ## Sources
 
+- https://help.venmo.com/cs/articles/buying-and-selling-on-venmo-faq-vhel138
+- https://help.venmo.com/hc/en-us/articles/217532097-Fees
+- https://www.zelle.com/faq/small-business
 - https://mley.mx/LISR/articulo/113-A/
 - https://mley.mx/LISR/articulo/113-C/
 - https://mley.mx/LIVA/articulo/18-J/

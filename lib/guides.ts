@@ -180,7 +180,7 @@ export const GUIDES: Guide[] = [
     slug: 'renting-from-an-owner', title: 'Renting in Cabo direct from an owner: what to check', name: 'Renting from an owner', say: 'What to check before you pay',
     about: 'What to ask before you rent a private home or condo in Cabo direct from its owner: the full price, who you pay, how to cancel and what is shared.',
     h1: 'Renting in Cabo direct from an owner',
-    answer: 'Booking direct means you talk to the person who knows the home best. Before you pay, get the full price, the cancellation terms and the name of who you are paying in writing, and pay a stranger only by card.',
+    answer: 'Booking direct means you talk to the person who knows the home best. Before you pay, get the full price, the cancellation terms and the name of who you are paying in writing, and check who they are before you send money.',
     parts: [
       { h: 'Ask before you pay', list: [
         ['What is the full price?', 'With cleaning, taxes and any building charge. Ask what is not included.'],
@@ -189,8 +189,8 @@ export const GUIDES: Guide[] = [
         ['Can you swim in the sea there?', 'At many beaches in Cabo you cannot.'],
         ['Who helps if something breaks?', 'Ask for a name and a number in Cabo.'],
       ] },
-      { h: 'Pay safely', p: ['Pay by card when you do not know the owner, because your card company may be able to help if something goes wrong. Send a bank transfer only to someone you know, and check the details with them by phone.', 'Be careful with a price far below the homes around it, or with anyone who rushes you.'] },
-      { h: 'How it works on this site', p: ['We look at each home before guests see it, and each owner shows us the home is theirs. You see the full price for your dates before you ask for them, and what is private and what is shared.', 'If you find a home here, you pay by card. If an owner you know sent you, you pay them directly. The owners answer you themselves.'] },
+      { h: 'Pay safely', p: ['Pay by card when you do not know the owner, because your card company may be able to help if something goes wrong. A bank transfer, Zelle or Venmo is hard to get back, so speak to the owner first and check the details with them by phone.', 'Be careful with a price far below the homes around it, or with anyone who rushes you.'] },
+      { h: 'How it works on this site', p: ['We look at each home before guests see it, and each owner shows us the home is theirs. You see the full price for your dates before you ask for them, and what is private and what is shared.', 'You pay nothing when you ask for dates. Once the owners say yes, your private page says how to pay. The owners answer you themselves.'] },
     ],
     ask: [
       ['Is it cheaper to book direct?', 'Not always. There is no booking site’s fee on top, but compare the full price for the same dates, with every fee included.'],

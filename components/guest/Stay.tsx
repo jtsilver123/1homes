@@ -2,6 +2,7 @@
 import Link from 'next/link';
 import { useCallback, useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { errorText, fmt, usd } from '@/lib/format';
+import { SENT, dayOf } from '@/lib/howtopay';
 import { inviteText } from '@/lib/messages';
 import { nights, today } from '@/lib/pricing';
 import { PROPERTIES, amenitiesOf, propertyOf } from '@/lib/properties';
@@ -49,7 +50,7 @@ export function Stay({ id }: { id: string }) {
   return <Look at={h.property}>
     <Demo /><Header mark={h.name} />
     <main className="stay">
-      <section className="hello"><div className="art"><Photo shot={h.photos.find(p => /terrace/i.test(p.name)) ?? h.photos[0]} alt="" eager /></div><div className="t"><h1 tabIndex={-1}>{title}</h1><p>{text}</p>{s.agreement && !s.agreement.name && !past && <a className="btn" href="#sign">Read and sign</a>}{s.payable && <Pay id={id} due={due} keeps={s.deposit?.amount} waiting={back} reload={load} />}{s.pay && !past && <div className="s-pay s-direct"><b>How to pay {usd(due)}</b><p>{linked(s.pay)}</p><p className="small">You pay the owners directly. They mark your stay as paid here once the money arrives.</p></div>}{sure && due > 0 && !s.payable && !s.pay && !(s.agreement && !s.agreement.name) && !past && s.direct && s.email && <a className="btn" href={`mailto:${s.email}?subject=${encodeURIComponent(`Paying for our stay, ${fmt(s.checkin)}`)}`}>Write to the owners</a>}{s.slug && ((closed || late) && s.direct && !s.gift ? <Link className="btn" href={`${page}/book`}>See other dates</Link> : past && s.share && !s.again && !s.gift && <Link className="btn" href={`${page}/book`}>Come back</Link>)}</div></section>
+      <section className="hello"><div className="art"><Photo shot={h.photos.find(p => /terrace/i.test(p.name)) ?? h.photos[0]} alt="" eager /></div><div className="t"><h1 tabIndex={-1}>{title}</h1><p>{text}</p>{s.agreement && !s.agreement.name && !past && <a className="btn" href="#sign">Read and sign</a>}{s.payable && <Pay id={id} due={due} keeps={s.deposit?.amount} waiting={back} reload={load} />}{s.pay && !past && <div className="s-pay s-direct"><b>How to pay {usd(due)}</b><p>{linked(s.pay)}</p><p className="small">Add your name and arrival date to the payment. You pay the owners directly, and they mark your stay as paid here once the money arrives.</p><Told id={id} said={s.said} reload={load} /></div>}{sure && due > 0 && !s.payable && !s.pay && !(s.agreement && !s.agreement.name) && !past && s.direct && s.email && <a className="btn" href={`mailto:${s.email}?subject=${encodeURIComponent(`Paying for our stay, ${fmt(s.checkin)}`)}`}>Write to the owners</a>}{s.slug && ((closed || late) && s.direct && !s.gift ? <Link className="btn" href={`${page}/book`}>See other dates</Link> : past && s.share && !s.again && !s.gift && <Link className="btn" href={`${page}/book`}>Come back</Link>)}</div></section>
       {s.direct && !s.gift && !closed && !past && !late && s.status !== 'conflict' && <Steps s={s} due={due} here={here} />}
       {sure && !past && s.agreement && !s.agreement.name && <Sign id={id} text={s.agreement.text} reload={load} />}
       {sure && s.deposit?.card === 'needed' && !s.payable && !(s.agreement && !s.agreement.name) && !past && <Keep id={id} amount={s.deposit.amount} reload={load} />}
@@ -174,6 +175,13 @@ function Keep({ id, amount, reload }: { id: string; amount: number; reload(): Pr
   const go = async () => { setBusy(true); setError(''); try { const url = await store.addCard(id); if (url) { location.href = url; return; } await reload(); } catch (e) { setError(errorText(e)); } setBusy(false); };
   return <section className="s-said"><div className="in"><h2>Damage deposit</h2><p>Please add a card for up to {usd(amount)}. Nothing is charged now, or later unless something is damaged. You are told why first.</p>
     {back ? <p role="status">Saving your card. This page updates by itself.</p> : <button className="btn" disabled={busy} onClick={go}>{busy ? 'One moment…' : 'Add a card'}</button>}<p className="err" role="alert">{error}</p></div></section>;
+}
+
+/** Tells the owners to look for the money, so nobody has to write back and forth. */
+function Told({ id, said, reload }: { id: string; said: GuestStay['said']; reload(): Promise<void> }) {
+  const [busy, setBusy] = useState(false), [error, setError] = useState(''), at = said.find(x => x.body === SENT)?.at;
+  const go = async () => { setBusy(true); setError(''); try { await store.guestWrite(id, SENT); await reload(); } catch (e) { setError(errorText(e)); } setBusy(false); };
+  return at ? <p role="status"><b>You told the owners on {fmt(dayOf(at), { month: 'long', day: 'numeric' })} that you sent it.</b> They are checking for it.</p> : <><button className="btn" disabled={busy} onClick={go}>{busy ? 'One moment…' : 'I have sent it'}</button><p className="err" role="alert">{error}</p></>;
 }
 
 function Pay({ id, due, keeps, waiting, reload }: { keeps?: number; id: string; due: number; waiting: boolean; reload(): Promise<void> }) {

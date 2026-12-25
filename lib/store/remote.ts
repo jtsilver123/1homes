@@ -1,5 +1,5 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
-import type { Link, AutoMail, StayTerms, Application, Board, Booking, Channel, Check, Cost, Credit, Done, GuestStay, Guide, Helper, HomeRow, Invite, Letter, MyReview, OpenInvite, Owner, Payout, Review, SiteData, StayResult, SyncResult, Task } from '../types.ts';
+import type { Link, AutoMail, StayTerms, Application, Board, Booking, Channel, Check, Cost, Official, Credit, Done, GuestStay, Guide, Helper, HomeRow, Invite, Letter, MyReview, OpenInvite, Owner, Payout, Review, SiteData, StayResult, SyncResult, Task } from '../types.ts';
 import type { Draft } from '../draft.ts';
 import type { Connected, Made, Said } from '../assistants.ts';
 import { shrink } from '../image.ts';
@@ -138,6 +138,9 @@ export const remoteStore: Store = {
   reportReview: (id, why) => run<void>(c => c.rpc('report_review', { p_id: id, p_why: why })),
   judgeReview: (id, remove, why = '') => run<void>(c => c.rpc('judge_review', { p_id: id, p_remove: remove, p_why: why })),
   costs: async home => (await run<Cost[]>(c => c.from('costs').select('id,home,paid_on,kind,what,amount').eq('home', home).order('paid_on', { ascending: false }).order('created_at', { ascending: false }).limit(1000))).map(c => ({ ...c, amount: Number(c.amount) })),
+  official: async home => (await run<Official[]>(c => c.from('official_rates').select('id,home,checkin,checkout,nightly,seen_on').eq('home', home).order('created_at', { ascending: false }).limit(200))).map(o => ({ ...o, nightly: Number(o.nightly) })),
+  addOfficial: x => one(c => c.from('official_rates').insert(x).select('id')),
+  removeOfficial: id => one(c => c.from('official_rates').delete().eq('id', id).select('id')),
   addCost: x => one(c => c.from('costs').insert(x).select('id')),
   removeCost: id => one(c => c.from('costs').delete().eq('id', id).select('id')),
   // For all homes: this year's stays and anything still ahead, and every stay paid here, since one of those may still be owed to its owner. A page at a time, so none is missed.
