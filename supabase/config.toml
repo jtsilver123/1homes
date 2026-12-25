@@ -4,6 +4,14 @@ project_id = "cabo-direct"
 [auth]
 enable_signup = true
 
+# The sign-in email in our design. `test/letterhead.test.js` keeps the file up to date.
+[auth.email.template.magic_link]
+subject = "Your sign-in link"
+content_path = "./supabase/templates/sign-in.html"
+[auth.email.template.confirmation]
+subject = "Your sign-in link"
+content_path = "./supabase/templates/sign-in.html"
+
 # Lets an owner connect their own AI assistant. They approve each one at /connect.
 [auth.oauth_server]
 enabled = true

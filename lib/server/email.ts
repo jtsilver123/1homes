@@ -6,10 +6,13 @@ import { arrived, auto, autoSubject, confirmation, confirmedSubject, cancelled, 
 import { fmt, people, usd } from '../format.ts';
 import { hidesContact, paysOwner, noContacts } from '../found.ts';
 import { today } from '../pricing.ts';
+import { letterhead, type Dress } from './letterhead.ts';
 import { firstNames, fullNames, type Asked } from '../../phase2/lib/joining.ts';
 import type { Advisor, Application, AutoMail, Booking, Channel, GuestStay, HomeRow, Settings } from '../types.ts';
 
-export interface Mail { to: string | string[]; subject: string; text: string; replyTo?: string }
+export interface Mail extends Dress { to: string | string[]; replyTo?: string }
+/** The design is never worth losing an email over: without it, the plain words still go. */
+const dressed = (m: Mail) => { try { return { html: letterhead(m, siteUrl()) }; } catch (e) { console.error('Email design left out:', (e as Error).message); return {}; } };
 
 /** Resend. Kept on an object so tests can replace it. */
 export const mailer = {
@@ -20,7 +23,7 @@ export const mailer = {
     const r = await fetch('https://api.resend.com/emails', {
       method: 'POST', signal: AbortSignal.timeout(10000),
       headers: { authorization: `Bearer ${key}`, 'content-type': 'application/json', 'user-agent': 'direct-booking/1.0' },
-      body: JSON.stringify({ from, to: m.to, subject: m.subject, text: m.text, ...(m.replyTo && { reply_to: m.replyTo }) }),
+      body: JSON.stringify({ from, to: m.to, subject: m.subject, text: m.text, ...dressed(m), ...(m.replyTo && { reply_to: m.replyTo }) }),
     });
     if (!r.ok) { console.error('Resend refused an email:', r.status, (await r.text()).slice(0, 300)); throw new Error('The email could not be sent.'); }
   },
@@ -34,6 +37,9 @@ const booking = (id: string) => row<Booking>('bookings', id);
 export const marked = (b: Booking, s: Settings): Booking => ({ ...b, hidden: hidesContact(b, s.payOnline, today()) });
 const back = (b: Booking, s: Settings) => !b.hidden && s.contactEmail ? { replyTo: s.contactEmail } : {};
 const dates = (b: Booking) => `${fmt(b.checkin)} to ${fmt(b.checkout, { month: 'short', day: 'numeric', year: 'numeric' })}`;
+/** What a stay email shows at a glance, for either side. */
+const glance = (b: Booking, ...more: [string, string][]): [string, string][] => { const day = (d: string) => fmt(d, { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' }); return [['Arrive', day(b.checkin)], ['Leave', day(b.checkout)], ...(b.guests ? [['Guests', String(b.guests)] as [string, string]] : []), ...more]; };
+const cover = (h: { photos: { src: string }[] }) => { const src = h.photos[0]?.src; return src ? { photo: src.startsWith('/') ? siteUrl() + src : src } : {}; };
 /** The guest's own page. Whoever has the link can open it. */
 export const stayUrl = (key: string) => `${siteUrl()}/stay/${key}`;
 /** Notes which invitation brought someone here. Never worth failing a request over. */
@@ -45,10 +51,10 @@ export const viaAdvisor = (a: unknown, id: string) => { const x = a as Partial<A
 const admin = () => `${siteUrl()}/admin`;
 
 /** Tells a home's owners and us, naming the home. */
-async function owners(home: string, subject: string, text: string, replyTo?: string, stay = '') {
+async function owners(home: string, subject: string, text: string, replyTo?: string, stay = '', facts?: Dress['facts']) {
   const [to, { home: { name } }] = await Promise.all([db<string[]>('rpc/owner_emails', 'POST', { p_home: home }), site(home)]);
   if (!to?.length) throw new Error('No owner has an email address.');
-  await mailer.send({ to, subject: `${name}: ${subject}`, text: `${text}\n\n${admin()}${stay && `?home=${home}&stay=${stay}`}`, ...(replyTo && { replyTo }) });
+  await mailer.send({ to, subject: `${name}: ${subject}`, title: subject[0].toUpperCase() + subject.slice(1), facts, text: `${text}\n\n${admin()}${stay && `?home=${home}&stay=${stay}`}`, ...(replyTo && { replyTo }) });
 }
 
 /** Their weekly prices moved, because they asked us to keep them a set % below the building. */
@@ -60,8 +66,8 @@ export async function requested(id: string) {
     const found = await booking(id);
     if (!found) return;
     const { settings, home } = await site(found.home), b = marked(found, settings), plain = b.hidden ? noContacts : (t: string) => t;
-    await quietly('Owner', () => owners(b.home, `New request: ${dates(b)}`, `${plain(b.name)} would like ${dates(b)}, ${people(b.guests)}, ${asksPrice(settings) ? `by your rates ${usd(Number(b.total))}` : usd(Number(b.total))}${b.no_refund ? ', non-refundable' : ''}.${asksPrice(settings) ? ' They have not seen a price. You set it when you say yes.' : ''}${b.hidden ? `\nTheir email and phone appear in your admin once ${settings.payOnline ? 'they have paid' : 'you say yes'}. Until then you can write to them from their stay there.` : `\nEmail: ${b.email}${b.phone ? `\nPhone: ${b.phone}` : ''}`}${b.advisor?.name ? `\nBooked by a travel advisor: ${b.advisor.name}, ${b.advisor.agency}` : ''}${b.message ? `\n\n“${plain(b.message)}”` : ''}\n\nApprove or decline:`, b.hidden ? undefined : b.email));
-    if (settings.contactEmail) await mailer.send({ to: b.email, subject: `We have your request for ${home.name}`, text: received(b, home.name, stayUrl(b.guest_key), asksPrice(settings)), ...back(b, settings) });
+    await quietly('Owner', () => owners(b.home, `New request: ${dates(b)}`, `${plain(b.name)} would like ${dates(b)}, ${people(b.guests)}, ${asksPrice(settings) ? `by your rates ${usd(Number(b.total))}` : usd(Number(b.total))}${b.no_refund ? ', non-refundable' : ''}.${asksPrice(settings) ? ' They have not seen a price. You set it when you say yes.' : ''}${b.hidden ? `\nTheir email and phone appear in your admin once ${settings.payOnline ? 'they have paid' : 'you say yes'}. Until then you can write to them from their stay there.` : `\nEmail: ${b.email}${b.phone ? `\nPhone: ${b.phone}` : ''}`}${b.advisor?.name ? `\nBooked by a travel advisor: ${b.advisor.name}, ${b.advisor.agency}` : ''}${b.message ? `\n\n“${plain(b.message)}”` : ''}\n\nApprove or decline:`, b.hidden ? undefined : b.email, b.id, glance(b)));
+    if (settings.contactEmail) await mailer.send({ to: b.email, subject: `We have your request for ${home.name}`, title: 'We have your request', facts: glance(b), ...cover(home), text: received(b, home.name, stayUrl(b.guest_key), asksPrice(settings)), ...back(b, settings) });
   });
 }
 
@@ -70,10 +76,11 @@ export async function confirmed(id: string) {
   const found = await booking(id);
   if (!found || !['confirmed', 'declined', 'cancelled'].includes(found.status) || !found.email) throw new Error('Only a stay that was answered, with an email address, can be emailed.');
   const { settings, home } = await site(found.home), direct = paysOwner(found, settings.payOnline), first = asksPrice(settings) && !found.typed && !Number(found.paid), /* the first price they see */ b = { ...marked(found, settings), sent: direct };
+  const due = b.channel ? 0 : Number(b.total) - Number(b.paid);
   if (!settings.contactEmail) throw new Error('Add a contact email under Booking rules first, so guests can reply.');
-  if (b.status === 'declined') { await mailer.send({ to: b.email, subject: `Your request for ${home.name}`, text: declined(b, home.name, stayUrl(b.guest_key)), ...back(b, settings) }); return; }
-  if (b.status === 'cancelled') { await mailer.send({ to: b.email, subject: `Your stay at ${home.name} is cancelled`, text: cancelled(b, home.name, stayUrl(b.guest_key)), ...back(b, settings) }); return; }
-  await mailer.send({ to: b.email, subject: confirmedSubject(home.name, Number(b.total) - Number(b.paid), first), text: confirmation(b, home.name, home.arrival, stayUrl(b.guest_key), direct ? !!(await db<{ pay: string }[]>(`guides?home=eq.${b.home}&select=pay`, 'GET').catch(() => []))?.[0]?.pay : !!settings.payOnline, first), ...back(b, settings) });
+  if (b.status === 'declined') { await mailer.send({ to: b.email, subject: `Your request for ${home.name}`, title: 'About your request', text: declined(b, home.name, stayUrl(b.guest_key)), ...back(b, settings) }); return; }
+  if (b.status === 'cancelled') { await mailer.send({ to: b.email, subject: `Your stay at ${home.name} is cancelled`, title: 'Your stay is cancelled', text: cancelled(b, home.name, stayUrl(b.guest_key)), ...back(b, settings) }); return; }
+  await mailer.send({ to: b.email, subject: confirmedSubject(home.name, due, first), title: due > 0 ? first ? 'Good news: your dates are held' : 'It’s a yes' : 'Your stay is confirmed', facts: glance(b, ...due > 0 ? [[first ? 'Your price' : 'To pay', usd(due)] as [string, string], ...(b.pay_by ? [['Pay by', fmt(b.pay_by, { weekday: 'short', month: 'short', day: 'numeric' })] as [string, string]] : [])] : []), ...cover(home), text: confirmation(b, home.name, home.arrival, stayUrl(b.guest_key), direct ? !!(await db<{ pay: string }[]>(`guides?home=eq.${b.home}&select=pay`, 'GET').catch(() => []))?.[0]?.pay : !!settings.payOnline, first), ...back(b, settings) });
 }
 
 /** Photos or a note about the home, for its owners. The photos stay in the admin. An owner who writes that all is well is not emailed their own words. */
@@ -152,7 +159,7 @@ export async function letter(guest: Booking, text: string) {
   const { settings, home } = await site(guest.home), b = marked(guest, settings);
   if (!settings.contactEmail) throw new Error('Add a contact email under Booking rules first, so guests can reply.');
   const page = stayUrl(b.guest_key), agent = !!b.advisor?.name && !b.hidden; // what we write to an advisor is not on the page they may share
-  await mailer.send({ to: b.email, subject: `Your stay at ${home.name}`, text: agent || text.includes(page) ? text : `${text}\n\nTo answer, write on your private page. All our messages are there:\n${page}#write`, ...back(b, settings) });
+  await mailer.send({ to: b.email, subject: `Your stay at ${home.name}`, title: text.includes(page) && /^Thank you\. (Your payment|We have your) /m.test(text) ? 'Your payment arrived' : 'A message about your stay', text: agent || text.includes(page) ? text : `${text}\n\nTo answer, write on your private page. All our messages are there:\n${page}#write`, ...back(b, settings) });
 }
 
 /** A direct payment was marked as arrived by the helper or an owner's assistant. */
@@ -169,7 +176,7 @@ export async function automatic(m: { booking: string; kind: AutoMail['kind']; bo
   if (!found?.email || found.status !== 'confirmed') return;
   const { settings, home } = await site(found.home), b = marked(found, settings), s = await db<GuestStay | null>('rpc/guest_stay', 'POST', { p_key: b.guest_key });
   const left = m.kind === 'arrival' && s?.locked ? 'One thing first: how to get in appears on your page once everything there is done. Please open it and finish what it asks.' : '';
-  await mailer.send({ to: b.email, subject: autoSubject(m.kind, home.name), text: auto(m.kind, b, home.name, m.body, stayUrl(b.guest_key), home.arrival, left), ...back(b, settings) });
+  await mailer.send({ to: b.email, subject: autoSubject(m.kind, home.name), title: m.kind === 'arrival' ? 'See you soon' : 'Before you leave', ...(m.kind === 'arrival' && { facts: glance(b), ...cover(home) }), text: auto(m.kind, b, home.name, m.body, stayUrl(b.guest_key), home.arrival, left), ...back(b, settings) });
 }
 
 /** `wait` and `still`: a request nobody has answered. `late`: the day to pay by has passed. Owners only; a guest hears nothing by itself. */
@@ -179,7 +186,7 @@ export async function nudge(id: string, kind: Nudge) {
   if (!found || found.status !== (kind === 'late' ? 'confirmed' : 'request')) return;
   const { settings } = await site(found.home), b = marked(found, settings), first = (b.hidden ? noContacts(b.name) : b.name).split(' ')[0] || 'A guest', left = usd(Number(b.total) - Number(b.paid));
   if (kind === 'late') return owners(b.home, `${first} has not paid yet`, `${first} was asked to pay ${left} by ${fmt(b.pay_by!, { month: 'long', day: 'numeric' })}, for ${dates(b)}. It is not marked as arrived.\n\nIf the money is in your bank or app, press “It has arrived” on Today. If not, open the stay and write to them. We do not cancel anything by ourselves, so the dates stay held until you decide.`);
-  await owners(b.home, `${first} is ${kind === 'still' ? 'still ' : ''}waiting for your answer`, `${first} asked for ${dates(b)}, ${people(b.guests)}, ${usd(Number(b.total))}. ${kind === 'still' ? 'This is our last reminder. ' : ''}The dates are not held until you say yes.\n\nApprove or decline:`);
+  await owners(b.home, `${first} is ${kind === 'still' ? 'still ' : ''}waiting for your answer`, `${first} asked for ${dates(b)}, ${people(b.guests)}, ${usd(Number(b.total))}. ${kind === 'still' ? 'This is our last reminder. ' : ''}The dates are not held until you say yes.\n\nApprove or decline:`, undefined, b.id, glance(b));
 }
 
 /** A guest wrote from their stay page: to the owners, or to us alone when someone asked them to pay another way. */

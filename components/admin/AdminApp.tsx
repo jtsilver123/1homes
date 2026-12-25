@@ -2,7 +2,7 @@
 import { OPEN } from '@/lib/phase';
 import Link from 'next/link';
 import { useCallback, useEffect, useRef, useState, type FC } from 'react';
-import { owner } from '@/lib/back';
+import { later, owner } from '@/lib/back';
 import { errorText } from '@/lib/format';
 import { colours, propertyOf } from '@/lib/properties';
 import { homeOf } from '@/lib/site';
@@ -104,9 +104,10 @@ export function AdminApp() {
     setProblem(''); setState('loading');
     try {
       const who = await store.me();
-      owner.set(!!who); if (!who) { setState('out'); return; }
+      owner.set(!!who);
+      const asked = new URLSearchParams(location.search); if (!who) { if (asked.get('stay')) later.set(location.search); setState('out'); return; }
       setMe(who);
-      const homes = await store.homes(), q = new URLSearchParams(location.search), last = q.get('home') ?? recall();
+      const homes = await store.homes(), q = asked.get('stay') ? asked : new URLSearchParams(later.take() || location.search), last = q.get('home') ?? recall();
       link.current = q.get('stay');
       if (!homes.length && (await store.board().catch(() => null))?.homes.length) { owner.set(false); location.replace('/jobs'); return; } // a cleaner or local manager
       here.current = homes.length === 1 ? homes[0].id : homes.some(h => h.id === last) ? last! : who.team ? ALL : homes[0]?.id ?? '';

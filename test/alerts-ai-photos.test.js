@@ -82,7 +82,7 @@ test('emails go through Resend, and stay off until it is set up', async t => {
   process.env.RESEND_API_KEY = 'test-key'; await mailer.send(m);
   const [url, o] = calls[0]; assert.equal(url, 'https://api.resend.com/emails');
   assert.equal(o.headers.authorization, 'Bearer test-key'); assert.ok(o.headers['user-agent']);
-  assert.deepEqual(JSON.parse(o.body), { from: 'Home <hello@home.example>', to: m.to, subject: 'Hi', text: 'Hello', reply_to: m.replyTo });
+  const { html, ...plain } = JSON.parse(o.body); assert.match(html, /Hello/); assert.deepEqual(plain, { from: 'Home <hello@home.example>', to: m.to, subject: 'Hi', text: 'Hello', reply_to: m.replyTo });
   await assert.rejects(mailer.send(m), /could not be sent/);
 });
 
