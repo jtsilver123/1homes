@@ -18,7 +18,7 @@ import { Turnstile } from './Turnstile';
 
 const EMPTY = { name: '', email: '', phone: '', message: '' };
 const ASK = ['You send your dates. Nothing is charged.', 'You get a private page where you can check your request.', OPEN ? 'The owners reply by email. If they say yes, your dates are held for you.' : 'We reply by email. If it is a yes, your dates are held for you.'], CARD = 'Then you pay by card on your private page.', DIRECT = OPEN ? 'Then you pay the owners directly. Your private page says how.' : 'Then you pay us directly, such as by Zelle or Venmo. Your private page says how. We do not take cards yet.', EITHER = we('Then you pay, by card or directly to the owners. Your private page says how.');
-const QUOTED = [...ASK.slice(0, 2), we('The owners reply by email. If your dates are free, they send you the price and hold the dates for you.')];
+const QUOTED = [...ASK.slice(0, 2), we('The owners reply by email with your price. If your dates are free, they are held for you.')];
 const PAY = ['You pay by card on the next page.', 'Your stay is confirmed as soon as your payment goes through.', 'You get a private page with everything for your stay.'];
 const Line = ({ l, v, c = '' }: { l: string; v: string; c?: string }) => <div className={`ln ${c}`}><span>{l}</span><span>{v}</span></div>;
 

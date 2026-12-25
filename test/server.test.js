@@ -44,9 +44,10 @@ test('guests see our own messages, never database internals', async t => {
   t.mock.method(console, 'error', () => {});
   let err = { code: 'P0001', message: 'Those dates were just taken.' };
   stub(t, () => Response.json(err, { status: 400 }));
-  assert.deepEqual(await (await request(post())).json(), { error: 'Those dates were just taken.' });
+  assert.match(await (await request(post())).text(), /phone number/);
+  assert.deepEqual(await (await request(post({}, '{"phone":"555 010 9999"}'))).json(), { error: 'Those dates were just taken.' });
   err = { code: '42P01', message: 'relation "secret" does not exist' };
-  assert.doesNotMatch(await (await request(post())).text(), /secret/);
+  assert.doesNotMatch(await (await request(post({}, '{"phone":"555 010 9999"}'))).text(), /secret/);
 });
 
 test('calendar link: dates only, and an error is never an empty calendar', async t => {
