@@ -1,21 +1,22 @@
 # Money, tax and guests we find
 
-Notes from December 2026. The tax part comes from unofficial copies of the law and from tax guides, not from an adviser. **Nothing here is tax or legal advice.** Have a Mexican tax adviser and a lawyer confirm it before any real card payment.
+Notes from December 2026. The tax part comes from unofficial copies of the law and from tax guides, not from an adviser. **Nothing here is tax or legal advice.** Have a Mexican tax adviser and a lawyer confirm it: for our own home, before the first paid stay; for other owners, before any real card payment.
 
 ## How money moves
 
 | Who the guest is | How they pay | Our fee |
 |---|---|---|
 | Books our own home, before cards are on (phase 1A) | Straight to us: Zelle, Venmo or bank transfer | None |
-| Found the home on our site | By card, on their stay page | 10% of what they pay |
+| Finds our own home, once cards are on (phase 1B) | By card, straight into our own Stripe account | None |
+| Finds another owner's home on our site (phase 2) | By card, on their stay page | 10% of what they pay |
 | Sent or added by the owner | Straight to the owner | None |
 | Airbnb, Vrbo, other sites | That site | None |
 
-**A guest we find.** The card payment goes to our Stripe account. It waits there until the guest arrives, then we press Pay out. Stripe's card charge and our 10% come off, and the rest goes to the owner's bank. The owner connects a bank once, inside our admin.
+**A guest we find for another owner (phase 2).** The card payment goes to our Stripe account. It waits there until the guest arrives, then we press Pay owner. Stripe's card charge and our 10% come off, and the rest goes to the owner's bank. The owner connects a bank once, inside our admin.
 
 Example for a $10,000 stay: card charge about $290 (2.9% + 30¢, US cards), our fee $1,000, the owner gets about $8,710. Stripe also charges us for payouts, roughly $25 here (0.25% + 25¢, plus $2 for each month an account is paid). We keep about $975. Check these prices with Stripe.
 
-Refunds and card disputes come to us first. This needs a new Stripe account for this business with Connect turned on. None of it has been tested with real money.
+Refunds and card disputes come to us first. This needs a new Stripe account for this business. Connect is needed only in phase 2, to pay other owners. None of it has been tested with real money.
 
 **An owner's own guest.** We only show the owner's instructions. The owner chooses:
 
@@ -55,9 +56,9 @@ Taking Zelle or Venmo does not change what tax is due on the rent. Ask the advis
 
 ## Stopping bookings from going around us
 
-What is built:
+What is built, for other owners' homes. Our own home has no fee, so its guests' contact details show at once:
 
-1. **Contact details wait.** Owners see a found guest's name, dates and message. The email and phone appear once the guest pays by card. Until then they write to each other through the site.
+1. **Contact details wait.** Owners see a found guest's name, dates and message. The email and phone appear once the guest pays by card, or on arrival day. Where we take no card, they appear once the owner says yes. Until then they write to each other through the site.
 2. **We remember who found whom.** For 12 months from the first request, a stay the owner adds for the same email, phone or full name keeps our 10%, and we get a note on Today to check it. The same nights under another name are only flagged. We can make a stay free with one tap.
 3. **One rule.** Main owners agree to it when they apply, or on Today. We keep the words they saw and when.
 4. **Guests know why to pay here.** Their page says to pay only there, and has a private note to our team if someone asks them to pay another way.

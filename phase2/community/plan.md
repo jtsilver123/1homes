@@ -2,6 +2,8 @@
 
 A private place in the admin for people who own a home here. Some rent, on this site or others; some only stay themselves. It gives both a reason to join: they know who their neighbours are, when friends are in town, and whom to ask for a plumber.
 
+Built, and hidden until phase 2 (see `phase2/README.md`). It then appears once a home other than ours has an owner. Only the list under Later is not built.
+
 ## Who gets in
 
 - Owners listed on at least one home, and Superadmins. Nobody else can read or write any of it, and that rule lives in the database.
@@ -13,7 +15,7 @@ A private place in the admin for people who own a home here. Some rent, on this 
 - If one of them leaves, or is taken off the home, the profile and its posts stay with the other, under that person's own name. The one who left can make their own.
 - If a co-owner of the same home already has a profile, they are offered it; otherwise they make their own.
 - Facts, all optional except the names: names ("Sam and Alex"), where they live, a short note about them, interests, languages, how long they have owned here, and a photo.
-- Each owner says which property each of their homes is in (`lib/properties.ts`). It shows under the name on the card. Their unit number is separate: friends see it unless they choose any owner, or nobody.
+- Each owner says which property each of their homes is in (`lib/properties.ts`). It shows under the name on the card. Their unit number is separate: friends see it unless they choose any owner, or nobody. Once a unit number is saved, only a Superadmin can change it.
 - Off until they choose to share: their home's name, that they rent it out, and contact details. A sign-in email is never shown.
 - A profile is private (friends only, the default) or public (any owner here). Guests see neither. Anyone may read chat and events without a profile, but not post.
 - Chat and events are open to every owner. Someone private who posts, hosts, answers or shares a trip with everyone appears by first name only, with no card, except to friends. They are told so beside the box they write in.
@@ -65,4 +67,4 @@ A private place in the admin for people who own a home here. Some rent, on this 
 
 ## Later
 
-Email summaries, private messages, photos in chat, trades people recommend, home swaps.
+Email summaries, private messages, photos in chat, home swaps.

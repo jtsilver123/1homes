@@ -7,6 +7,7 @@ Everything only phase 2 uses is in this folder. It is built and tested, and off.
 - [ ] The tax adviser has answered the questions in `docs/money-and-tax.md`. Our payouts hold back no Mexican tax.
 - [ ] A lawyer has written the final words of the owners' rule (`lib/rules.ts` and `owner_rule()` in the database) and read the rental agreement.
 - [ ] The buildings accept owners renting this way.
+- [ ] Card payment works at our own home (phase 1B in the main `README.md`). Guests we find for other owners pay by card; that is how our fee is collected.
 - [ ] Stripe Connect is on (see Paying owners).
 - [ ] The first real stays at our own home went well: a request, a card payment, a calendar and an email.
 
@@ -18,7 +19,7 @@ Everything only phase 2 uses is in this folder. It is built and tested, and off.
 4. Sign in at `/admin` and choose what an owner earns for inviting another (see Invite credit).
 5. Open `/owners` and `/join` as a visitor and check they read well.
 
-That opens `/owners`, `/join`, the community, Hacienda as a place to list, and the Superadmin pages. To go back, empty the first setting and deploy again. Nothing is lost either way: the database is the same in both phases, and our own home keeps paying no fee.
+That opens `/owners`, `/join`, Hacienda as a place to list, and the Superadmin pages. The community appears by itself once a home other than ours has an owner. To go back, empty the first setting and deploy again. Nothing is lost either way: the database is the same in both phases, and our own home keeps paying no fee.
 
 ## What is here
 
@@ -44,7 +45,7 @@ These stay outside the folder because both phases use them: the database (`supab
 
 ## More homes and owners
 
-In the admin, choose All homes, then Add a home. It starts as a draft that guests cannot see, with its own rates, channels, checklist and calendar links. Under Home, choose its property (1 Homes or Hacienda) and add its owners under People; the first is the main owner. Make it live under Setup when it is ready. Guests see the toggle between the two properties once each has a live home. Owners sign in with Google or an emailed link, using that address. Only a Superadmin can change a home's web address, status, fees or online payment.
+While there is one home, open Home, then Setup, then Add another home. Once there are two, choose All homes, then Add a home. Give its name, property (1 Homes or Hacienda) and web address. It starts as a draft that guests cannot see, with its own rates, channels, checklist and calendar links. Under Home, Who can sign in, add its owners; the first is the main owner. Under Money, Rates, change How guests pay to By card, once you say yes; a new home starts with no card payment. Make it live under Setup when it is ready. Guests see the toggle between the two properties once each has a live home. Owners sign in with Google or an emailed link, using that address. Only a Superadmin can change a home's web address, status, fees or online payment.
 
 ## Owners who apply
 
@@ -52,7 +53,7 @@ Owners join at `/join`: they sign in, say who they are and which home is theirs,
 
 ## Paying owners
 
-Turn on Connect in Stripe and accept its platform terms. Set `NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY`, then build and deploy again. Owners with a US or Canadian bank connect it under Payments without leaving the admin; Stripe keeps their bank and identity details, and may open a small window to confirm who they are. Once a guest has arrived, a Superadmin presses Pay owner: the card payment, less Stripe's charge and our fee, goes to the owner's Stripe balance and then their bank. Payouts cover stays paid for by card here. Airbnb and the others pay owners themselves, so our fee on those stays is worked out but not collected.
+Turn on Connect in Stripe and accept its platform terms. Set `NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY`, then build and deploy again. Owners with a US or Canadian bank connect it under Payments without leaving the admin; Stripe keeps their bank and identity details, and may open a small window to confirm who they are. Once a guest has arrived, a Superadmin presses Pay owner: the card payment, less Stripe's charge and our fee, goes to the owner's Stripe balance and then their bank. Payouts cover stays paid for by card here. Airbnb and the others pay owners themselves, and we take no fee on those stays. Guests an owner sends pay that owner directly, also with no fee.
 
 Refund a guest before paying the owner. When a paid stay is cancelled, refund it in Stripe, then press I have refunded them under Payments; the reminder stays until you do. After a payout, get the money back in Stripe by reversing the transfer. When a home gets a new main owner, its bank connection is cleared and they connect their own.
 
@@ -60,4 +61,4 @@ This does not cover the damage deposit: after a Superadmin charges a guest for d
 
 ## Invite credit
 
-Under All homes, set what an owner earns for bringing in another. Empty means off. It is earned when the new home's first stay is paid out, and covers our fee on their next payouts until it is used up.
+Under All homes (or Home, Setup while there is one home), set what an owner earns for bringing in another. Empty means off. It is earned when the new home's first stay is paid out, and covers our fee on their next payouts until it is used up.

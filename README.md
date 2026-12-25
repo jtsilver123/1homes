@@ -22,7 +22,7 @@ npm run dev
 - `phase2/`: everything only phase 2 uses, with its own steps in `phase2/README.md`
 - `lib/pricing.ts`: the price a guest sees. It must match `quote()` in `supabase/migrations/0012_direct.sql`.
 - `lib/properties.ts`: each property's name, page, amenities, wording, shape and colours, all in one entry. To add a property, add an entry; the switch, its pages, the owner side and the forms follow
-- `lib/advice.ts`: rate suggestions, matching rates on other sites, open weeks and who to thank
+- `lib/advice.ts`: rate suggestions, the building's official rate beside yours, matching rates on other sites, open weeks and who to thank
 - `components/guest/pages.ts`: the pages each home has
 - `lib/money.ts`: the platform's fee, our fee and what the owner keeps
 - `lib/store/`: every data call the pages make, with a demo version and a Supabase version.
@@ -36,12 +36,16 @@ npm run dev
   - `/api/assist`: AI help for owners
   - `/api/draft`: writes a home's page from the owner's own words, for them to check and save
   - `/api/tidy`: once a day, deletes photos no home or profile has used for a week
+  - `/api/daily`: once a day, sends the guest emails you turned on and forgets old cards
+  - `/api/message` and `/api/review`: a guest writes to the owners, or reviews their stay
+  - `/api/check`: photos of the home from an owner or the cleaner
+  - `/api/card` and `/api/deposit`: keeping a card for damage, and charging it
   - `/api/mcp`: the connector for an owner's own AI assistant
   - `/api/photos`: photo uploads from the admin
   - `/api/invite`: adds an owner, or a cleaner or local manager, and emails them (Superadmins, or the main owner)
   - `/calendar/<key>.ics`: the link channels read
   - `/schedule/<key>.ics`: one owner's private link to their home's schedule
-- `worker.ts`: the site plus the 15-minute calendar schedule.
+- `worker.ts`: the site, the 15-minute calendar schedule and the two daily jobs.
 - `lib/checklist.ts`: which jobs are due for each stay
 - `supabase/migrations/`: homes, owners, prices, bookings, channels, checklist, payouts and who may see what. `testing/db.js` runs them for the tests.
 - `docs/money-and-tax.md`: how money moves, what we read about Mexican tax, guests we find, and questions for the adviser and lawyer
@@ -59,7 +63,7 @@ Do these in order. Guests can ask for dates after step 7. Card payment, AI help 
 
 | Step | You need |
 | --- | --- |
-| Before you start | A domain on Cloudflare, and the building's answer on renting your home yourself |
+| Before you start | A name for the site and its domain on Cloudflare, and the answers in step 0 |
 | 1 to 5 | Accounts at Supabase, Google Cloud and Cloudflare |
 | 6 | A Resend account |
 | 7 | Your real rates, tax and cancellation terms |
@@ -67,22 +71,31 @@ Do these in order. Guests can ask for dates after step 7. Card payment, AI help 
 | Card payment, later (phase 1B) | A Stripe account, and a tax adviser's answers (`docs/money-and-tax.md`) |
 | AI help, later | An Anthropic API key |
 
+0. **Answers first.** Have these before real guests can book:
+   - **Name and domain.** Choose them now, because the sign-in, email and spam-check steps all use the domain. The site's name is `BRAND` in `lib/site.ts`; the home's own name is under Home in the admin.
+   - **The building.** May you rent your home yourself, and what must each guest do on arrival?
+   - **A Mexican tax adviser.** What do you owe on your own home, including the 4% lodging tax? The questions are in `docs/money-and-tax.md`. Being paid by Zelle or Venmo does not change what is due.
+   - **A lawyer.** Have them write a privacy notice for the site and read the rental agreement. The site asks guests for a name, email and phone. It has no privacy page yet: once you have the lawyer's words, the page must be added and linked in the footer before you open.
 1. **Supabase.** Create a project, then run `npx supabase login`, `npx supabase link` and `npx supabase db push`. Under Authentication, set the Site URL to your site, add its `/admin` and `/jobs` addresses to the redirect URLs, keep email sign-in on, and turn on Google (it needs a client ID and secret from Google Cloud). Leave sign-ups on: your first sign-in creates your account, and an account that is not on a home sees nothing. Its built-in email is only meant for testing; see Email below.
-2. **Turnstile.** Create a widget for your domain in the Cloudflare dashboard.
-3. **Settings.** Copy `.env.example` to `.env.production.local` and fill it in with real values. Use a long random value for `SYNC_KEY`. Leave the Stripe lines empty for now.
+2. **Turnstile, the spam check.** Create a widget for your domain in the Cloudflare dashboard. It gives you two keys: a site key and a secret key.
+3. **Settings.** Copy `.env.example` to `.env.production.local` and fill it in with real values. Use a long random value for `SYNC_KEY`. Leave the Stripe lines empty for now. Two lines need care:
+   - `NEXT_PUBLIC_TURNSTILE_SITE_KEY` and `TURNSTILE_SECRET_KEY` start as Cloudflare's test keys, which let anyone through. Put your own two in. Test keys start with `1x`, `2x` or `3x`, and the real site refuses every request while the secret is one of them.
+   - `SITE_URL` must be your site's exact address, such as `https://your-domain`. The spam check is refused on any other address, `www` included.
 4. **Photos.** Create an R2 bucket named `cabo-direct-photos` in the dashboard. Create a second one named `cabo-direct-proofs` for the photos your cleaner sends you, and never give that one a public address. After you deploy, add your photos under Home in the admin.
-5. **Deploy.** Sign in with `npx cf auth login`, then run `npm run deploy`. Add your domain to the Worker. The calendar sync then runs every 15 minutes.
+5. **Deploy.** Sign in with `npx cf auth login`, then run `npm run deploy`. Add your domain to the Worker. The calendar sync then runs every 15 minutes. Once booking is on, send one test request on the real site to see that the spam check passes.
 6. **Email and first sign-in.** Set up Email below now, or nobody hears about requests. Then sign in at `/admin` and give yourself full access in Supabase's SQL editor:
    `insert into admins select id from auth.users where email = 'you@example.com';`
 
    Then open Home, Who can sign in, and add your own email first, so you are the home's main owner. Only the main owner can say how guests pay.
-7. **Rates.** Refresh `/admin`, then open Money, then Rates. Enter real rates, tax, terms and a contact email, and switch on “My prices are right. Let guests book”. Until then the database refuses requests.
-8. **How guests pay you (phase 1A).** Leave How guests pay, under Rates, on Straight to you. Open Money, then Payments, and fill in Zelle, Venmo or your bank. Then for each guest:
-   1. They ask for dates. You say yes on Today, and they get an email.
+7. **Rates.** Refresh `/admin`, then open Money, then Rates. Enter real rates and a contact email (it shows on the site), open Tax, cancellation and other rules for your tax and your own cancellation terms, switch on “My prices are right. Let guests book”, and press Save rates. Until then prices say “Sample rates.” and the database refuses requests. It also refuses to open booking on empty or sample terms, and closes it if your terms are later erased.
+
+   The rental agreement is further down the same page. It stays off until you fill in its [brackets] and turn it on.
+8. **How guests pay you (phase 1A).** Leave How guests pay, under Rates, on Straight to you. Open Money, then Payments, and fill in Zelle, Venmo or your bank. Then open Home, then Door code and emails, and write how to get in, the WiFi and whom to call. For each guest:
+   1. They ask for dates. Press Approve on Today, and they get an email.
    2. Their private page asks them to sign the agreement, if you turned it on, then shows how to pay you. They press “I have sent it”.
    3. You look in your bank or app. When the money is there, press It has arrived on Today. They get an email, and how to get in opens near arrival.
 
-   Venmo asks people who take payment for rentals to use a business profile. Zelle and Venmo limit how much a guest can send, so offer a bank transfer too.
+   Venmo asks people who take payment for rentals to use a business profile. Zelle and Venmo limit how much a guest can send, so offer a bank transfer too. If a guest who paid you directly cancels, send the money back yourself; the site does not remind you. Until cards are on, you also arrange any damage deposit with the guest yourself.
 
 ### Card payment (phase 1B)
 
@@ -103,15 +116,15 @@ Guests and owners both get email, sent through Resend.
 3. In each home, add a contact email under Rates. Guests' replies go there, and guests are not emailed without it.
 4. Sign-in links: in Supabase, open Authentication, Email, SMTP Settings and enter host `smtp.resend.com`, port `465`, username `resend`, the API key as the password, and the same sender.
 
-Guests hear when a request arrives and when it is approved or declined. Owners hear about new requests, payments, double bookings and calendars that stop syncing, at the address they sign in with. People who apply hear our decision. A failed email never stops a booking; the admin says so, so you can write yourself. Resend's free plan allows 3,000 emails a month and 100 a day.
+Guests hear when a request arrives and when it is approved or declined. Owners hear about new requests, payments, double bookings and calendars that stop syncing, at the address they sign in with. A failed email never stops a booking. If an email to a guest fails when you answer them, the admin says so. A failed alert to you does not show, so look at Today now and then. Resend's free plan allows 3,000 emails a month and 100 a day.
 
 ### AI help
 
-Fill in `ANTHROPIC_API_KEY`, turn on its line in `cloudflare.config.ts`, and deploy. It answers questions under Ask, drafts guest replies inside a stay, and writes a home's page from a listing the owner pastes. It can suggest answering a request, closing nights or ticking a job; the owner's tap makes the change. Stays, guest names and guest messages are sent to Anthropic, which keeps them for 30 days with this model; emails and phone numbers are left out.
+Fill in `ANTHROPIC_API_KEY`, turn on its line in `cloudflare.config.ts`, and deploy. It answers questions under Ask, drafts guest replies inside a stay, and writes a home's page from a listing the owner pastes. It can suggest answering a request, closing nights or ticking a job; the owner's tap makes the change. Stays, guest names, guest messages and your private notes are sent to Anthropic, which keeps them for 30 days with this model. The email and phone boxes are left out, but anything a guest types into a message is sent as written. AI help and page drafts share 60 uses a day for each home, so costs cannot run away.
 
 ### Channels
 
-Each channel card in the admin has its steps. In short: paste the channel's iCal link, then paste your link into the channel. Turning a channel off makes that link show the next two years as taken. Calendar links carry dates only: no prices, guest names or messages. Channels refresh them on their own schedule, so a double booking is still possible in the gap; it appears at the top of Bookings.
+Each channel card in the admin has its steps. In short: paste the channel's calendar link and press Save. Our link then appears; paste it into the channel. Turning a channel off makes that link show the next two years as taken. Calendar links carry dates only: no prices, guest names or messages. Channels refresh them on their own schedule, so a double booking is still possible in the gap; it appears on Today and at the top of Stays.
 
 ### Direct connection (paid, optional)
 
@@ -120,7 +133,7 @@ Calendar links are free. A direct connection through Beds24 also sends prices, m
 1. Before paying, ask Beds24 support in writing: may we use one account for homes with different owners, does its Vrbo connection work for homes in Mexico, and can each owner's Vrbo be in the same account?
 2. Open an account in our own name. Add the home as a property with one room, in US dollars.
 3. Under Marketplace, API, make an invite code that can read and write bookings and inventory, and read personal and financial booking details. Trade it for a refresh token within a day: `curl -H "code: <code>" https://api.beds24.com/v2/authentication/setup`. Put the `refreshToken` in `BEDS24_TOKEN`, turn on its line in `cloudflare.config.ts`, and deploy.
-4. In the admin, open the home, then Home, Setup, Direct connection, and follow its steps.
+4. In the admin, open Home, then Go live, then Direct connection, and follow its steps. Go live is called Setup once other owners can join.
 5. Check one night of each kind on the real listing: free, taken here, and a season price.
 
 ### Get found
@@ -146,4 +159,5 @@ Owners can connect an assistant they already use, such as Claude, ChatGPT or Mus
 
 ## Not built yet
 
+- A privacy notice page. It waits for the lawyer's words.
 - Messages from Airbnb, Vrbo and Booking.com guests in the admin, and creating listings there.
