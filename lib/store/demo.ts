@@ -15,7 +15,7 @@ import type { Store } from './index.ts';
 /** Writing to guests and booking the cleaner start as the owner's jobs, as in the database. */
 const OWNERS = /^(send|book|thank)/i, HELPER = 'cleaner@example.com';
 interface Data { agreed?: boolean; links?: Link[]; mails?: (AutoMail & { home: string })[]; kept?: Record<string, StayTerms>; checks: Check[]; reviews: Review[]; costs: Cost[]; helpers: Helper[]; letters: (Letter & { booking: string })[]; assistants?: Connected[]; homes: HomeRow[]; owners: Owner[]; payouts: Payout[]; applications: Application[]; guides: Record<string, Guide>; invites: Invite[]; channels: Channel[]; bookings: Booking[]; tasks: Task[]; done: Done[]; hushed: { home: string; key: string; until: string }[]; credits: Credit[]; terms: number | null }
-const KEY = OPEN ? 'homes-demo-10' : 'homes-demo-10-ours';
+const KEY = OPEN ? 'homes-demo-10' : 'homes-demo-11-ours';
 let mem: Data | undefined;
 
 /** Who is looking at the preview: us, an owner who is not a Superadmin, or nobody signed in. */

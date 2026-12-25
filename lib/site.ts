@@ -11,7 +11,7 @@ const BLANK: Home = {
 };
 /** A home's details: what its owners saved, with blanks for the rest. */
 export const homeOf = (s: Settings): Home => ({ ...BLANK, ...Object.fromEntries(Object.entries(s.home ?? {}).filter(([, v]) => v != null)) });
-/** "3 bedrooms, 4 beds, 3.5 bathrooms, 7 guests", leaving out what is not known. */
+/** "3 bedrooms, 4 beds, 3.5 bathrooms, 8 guests", leaving out what is not known. */
 export const factsOf = (s: Settings): [string, string][] => {
   const h = homeOf(s), one = (n: number, w: string): [string, string][] => n ? [[n.toLocaleString('en-US'), n === 1 ? w : w + 's']] : [];
   return [...one(h.bedrooms, 'bedroom'), ...one(h.bedCount, 'bed'), ...one(h.bathrooms, 'bathroom'), ...one(s.maxGuests, 'guest'), ...(h.sqft ? [[h.sqft.toLocaleString('en-US'), 'square feet'] as [string, string]] : [])];
@@ -52,7 +52,7 @@ const FIRST: Home = {
 
 /** Sample settings: demo mode, and what the price tests compare against the database's starting row. */
 export const SAMPLE: Settings = {
-  baseRate: 1450, cleaningFee: 350, taxRate: 0, minNights: 4, maxGuests: 7, maxAdvanceDays: 540,
+  baseRate: 1450, cleaningFee: 350, taxRate: 0, minNights: 4, maxGuests: 8, maxAdvanceDays: 540,
   seasons: [
     { name: 'Festive', from: '12-20', to: '01-04', rate: 3200, minNights: 7 },
     { name: 'High season', from: '01-05', to: '04-30', rate: 1950, minNights: 4 },

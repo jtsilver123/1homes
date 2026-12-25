@@ -138,7 +138,7 @@ grant execute on function public.add_stay(text, date, date, int, text, text, tex
 
 -- Sample numbers. Change them in the admin under Rates.
 insert into public.settings (data) values ('{
-  "baseRate": 1450, "cleaningFee": 350, "taxRate": 0, "minNights": 4, "maxGuests": 7, "maxAdvanceDays": 540,
+  "baseRate": 1450, "cleaningFee": 350, "taxRate": 0, "minNights": 4, "maxGuests": 8, "maxAdvanceDays": 540,
   "seasons": [
     {"name": "Festive", "from": "12-20", "to": "01-04", "rate": 3200, "minNights": 7},
     {"name": "High season", "from": "01-05", "to": "04-30", "rate": 1950, "minNights": 4}
