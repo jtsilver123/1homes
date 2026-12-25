@@ -44,12 +44,12 @@ test('Booking.com bookings block dates even though it labels them "Not available
 
 test('a request alerts every owner and tells the guest, and a mail failure never loses it', async t => {
   const { sent } = world(t);
-  assert.equal((await request(post())).status, 200);
+  assert.equal((await request(post({}, '{"phone":"555 010 9999"}'))).status, 200);
   assert.deepEqual(sent.map(m => m.to), [['one@owner.example', 'two@owner.example'], 'ana@guest.example']);
   assert.match(sent[0].text, /crib/);
   assert.doesNotMatch(sent[1].text, /Ana|crib/); // the form cannot be used to message a stranger
   mailer.send.mock.mockImplementation(async () => { throw new Error('down'); });
-  const r = await request(post());
+  const r = await request(post({}, '{"phone":"555 010 9999"}'));
   assert.equal(r.status, 200);
   assert.equal((await r.json()).total, 7000);
 });
