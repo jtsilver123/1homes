@@ -12,6 +12,7 @@ import { store } from '@/lib/store';
 import type { Advisor, Settings } from '@/lib/types';
 import { Done } from './Done';
 import { readStay } from './Browse';
+import { Tip } from '@/components/Tip';
 import { fromRate, useHome, useSiteData } from './SiteData';
 import { Turnstile } from './Turnstile';
 
@@ -24,7 +25,7 @@ const Line = ({ l, v, c = '' }: { l: string; v: string; c?: string }) => <div cl
 function Year({ S, go }: { S: Settings; go(day: string): void }) {
   const now = today(), y = +now.slice(0, 4), last = add(now, S.maxAdvanceDays), on = (y: number, md: string) => `${y}-${md}`;
   const rows = S.seasons.map(s => { const cross = s.from > s.to, live = season(S, now)?.name === s.name, from = live ? now : on(now.slice(5) > s.from ? y + 1 : y, s.from); return { ...s, day: from, dates: `${fmt(on(y, s.from))} to ${fmt(on(cross ? y + 1 : y, s.to))}` }; }).filter(s => s.day <= last).sort((a, b) => a.day < b.day ? -1 : 1);
-  return <div className="g-year"><h3>Prices through the year</h3><p className="small">A night, before tax. Tap one to see its dates.</p><ul>{rows.map(s => <li key={s.name}><button type="button" onClick={() => go(s.day)}><span><b>{s.name}</b><small>{s.dates}</small></span><span><b>{usd(s.rate)}</b><small>{Math.max(S.minNights, s.minNights)} nights or more</small></span></button></li>)}
+  return <div className="g-year"><h3>Prices through the year</h3><p className="small">A night, before tax.<Tip about="tax">{we('Taxes are not in this price. Write to the owners about them before you pay.')}</Tip> Tap one to see its dates.</p><ul>{rows.map(s => <li key={s.name}><button type="button" onClick={() => go(s.day)}><span><b>{s.name}</b><small>{s.dates}</small></span><span><b>{usd(s.rate)}</b><small>{Math.max(S.minNights, s.minNights)} nights or more</small></span></button></li>)}
     <li><div><span><b>All other dates</b></span><span><b>{usd(S.baseRate)}</b><small>{S.minNights} nights or more</small></span></div></li></ul></div>;
 }
 

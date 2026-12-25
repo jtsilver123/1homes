@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { Tip } from '@/components/Tip';
 import { fmt, usd } from '@/lib/format';
 import type { Season } from '@/lib/types';
 import { beside } from '@/lib/advice';
@@ -60,7 +61,7 @@ function Form({ home, settings: S, act, go, dirty, touch, mine, official }: View
       <label>Usual price a night, $<input name="baseRate" type="number" min={1} step={1} defaultValue={S.baseRate} required onChange={e => setBase(+e.target.value)} />{gap()}</label><label>Cleaning fee, $ (optional)<span className="hint">Leave it empty if your price includes cleaning</span><input name="cleaningFee" type="number" min={0} step={1} defaultValue={S.cleaningFee || ''} onChange={e => setClean(+e.target.value)} /></label>
       {num('minNights', 'Minimum nights', S.minNights, 1, 1)}
     </div></div>
-    <h2>Seasons</h2>
+    <h2>Seasons<Tip about="seasons">Dates with their own price. All other dates use your usual price. If two seasons share a day, the one higher in this list sets the price.</Tip></h2>
     <div className="card">{!seasons.length && <p>Your usual rate applies all year. Add a season to charge a different rate for some weeks.</p>}
       {seasons.map(({ id, s, fresh }, i) => { const over = fresh ? [] : seasons.slice(0, i).filter(x => meet(x.s, s)).map(x => x.s.name || 'the one above'); return <details className="season" key={id} open={fresh}>
         <summary><b>{s.name || 'New season'}</b><span>{said(s.from)} to {said(s.to)}</span><span>{usd(s.rate)} a night</span>{gap(id)}{over.length > 0 && <span className="small">Overlaps {over.join(' and ')}, which comes first on shared days.</span>}</summary>

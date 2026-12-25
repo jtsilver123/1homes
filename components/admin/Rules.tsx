@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { Tip } from '@/components/Tip';
 import { usd } from '@/lib/format';
 import { ownTerms } from '@/lib/site';
 import { Terms } from './Terms';
@@ -25,7 +26,7 @@ function Form({ me, home, settings: S, act, go, mine }: ViewProps) {
       ...me.team && { instantBook: text('pays') === 'instant', payOnline: text('pays') !== 'direct' },
     })), !real ? 'Saved. Guests cannot book until you switch on “Let guests book”.' : S.sample ? 'Booking is on. Guests can ask for dates now.' : 'Saved');
   };
-  const num = (name: string, label: string, value: number, step = 1, min = 0, most?: number) => <label>{label}<input name={name} type="number" min={min} step={step} defaultValue={value} required {...most && { max: most }} /></label>;
+  const num = (name: string, label: string, value: number, step = 1, min = 0, most?: number, tip?: string) => <label><span>{label}{tip && <Tip about={label}>{tip}</Tip>}</span><input aria-label={label} name={name} type="number" min={min} step={step} defaultValue={value} required {...most && { max: most }} /></label>;
   const pays = <fieldset className="opts in-card"><legend>Who can pay, and how</legend>{([
     ['direct', S.ours ? 'Straight to you: Zelle, Venmo or bank transfer' : 'No card payment yet', 'You say yes to each stay, and mark it as paid when the money arrives'],
     ['card', 'By card, once you say yes', 'Needs Stripe. Each stay is marked as paid by itself'],
@@ -41,10 +42,10 @@ function Form({ me, home, settings: S, act, go, mine }: ViewProps) {
       {need && <p className="err" id="need-rule" role="alert">{need}</p>}
     </div>
     <More title="Tax, guests, notice and days to pay" hint={`${+(S.taxRate * 100).toFixed(2)}% tax, up to ${S.maxGuests} guests${S.notice ? `, ${S.notice} ${S.notice === 1 ? 'day' : 'days'} of notice` : ''}${S.payDays ? `, ${S.payDays} ${S.payDays === 1 ? 'day' : 'days'} to pay` : ''}`}><div className="stack">
-      <div className="f">{num('taxRate', 'Tax, %', +(S.taxRate * 100).toFixed(4), 0.01)}{num('maxGuests', 'Most guests', S.maxGuests, 1, 1)}{num('maxAdvanceDays', 'How many days ahead guests can book', S.maxAdvanceDays)}</div>
-      <div className="f">{num('notice', 'Days of notice before a guest arrives (0 for none)', S.notice ?? 0, 1, 0, 60)}{num('payDays', 'Days to pay after you say yes (0 for no date)', S.payDays ?? 0, 1, 0, 60)}</div>
+      <div className="f">{num('taxRate', 'Tax, %', +(S.taxRate * 100).toFixed(4), 0.01, 0, undefined, 'Added to what each guest pays. At 0, your page says the price is before tax. Ask a tax adviser what applies to your home.')}{num('maxGuests', 'Most guests', S.maxGuests, 1, 1)}{num('maxAdvanceDays', 'How many days ahead guests can book', S.maxAdvanceDays, 1, 0, undefined, 'How far ahead your calendar is open. 365 means guests can book up to a year from today.')}</div>
+      <div className="f">{num('notice', 'Days of notice before a guest arrives (0 for none)', S.notice ?? 0, 1, 0, 60, 'The shortest time between asking and arriving. With 2, a guest who asks today can arrive in two days at the earliest. Dates you choose for a guest yourself are not held to this.')}{num('payDays', 'Days to pay after you say yes (0 for no date)', S.payDays ?? 0, 1, 0, 60, 'When you say yes, the guest sees a date to pay by, this many days later. If it passes, we remind you and nothing is cancelled.')}</div>
       <p className="small">If a payment is late, we tell you. We never cancel a stay by ourselves.</p>
-      {num('advisorPct', 'Travel advisor commission, % of the nights (0 for none)', S.advisorPct ?? 0, 0.5)}
+      {num('advisorPct', 'Travel advisor commission, % of the nights (0 for none)', S.advisorPct ?? 0, 0.5, 0, undefined, 'A travel advisor books for their own client. This is their share of the nights, and you pay them yourself after the stay.')}
     </div></More>
     {me.team ? <More title={S.payOnline || S.instantBook ? 'Card payment' : 'Take cards later'} hint={S.instantBook ? 'On. Guests pay when they book' : S.payOnline ? 'On. Guests pay once you say yes' : S.ours ? 'For now, guests pay you directly' : 'Off'}>{pays}</More>
       : <p className="small">{S.instantBook ? 'Guests pay online when they book, without waiting for approval.' : 'Guests ask first, and you approve each stay.'} Ask our team to change this.</p>}

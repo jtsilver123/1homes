@@ -48,3 +48,9 @@ label > * { margin-top: 4px; }
 .under { color: var(--sea); } .over { color: var(--clay); } p.under, p.over { font-weight: 500; }
 .gap { display: block; }
 .f.level { align-items: start; }
+
+/* A “?” beside a word, and the note it opens. The button looks small, and takes taps all around it. */
+.tip { display: inline-block; vertical-align: middle; margin-left: 8px; }
+.tip > button { position: relative; display: inline-grid; place-items: center; width: 22px; height: 22px; min-width: 0; min-height: 0; margin: 0; padding: 0; border: 1px solid currentColor; border-radius: 50%; background: none; color: inherit; font: 500 14px/1 'Jost Variable', Futura, sans-serif; letter-spacing: 0; text-transform: none; cursor: pointer; opacity: .8; }
+.tip > button::after { content: ''; position: absolute; inset: -11px; } .tip > button:hover { opacity: 1; background: none; color: inherit; }
+.tip > [popover] { position: fixed; inset: auto; margin: 0; width: max-content; max-width: min(320px, calc(100vw - 24px)); padding: 16px 18px; border: 1px solid var(--line); border-radius: var(--r-s); background: #fff; color: #22201c; font: 400 16px/1.5 'Jost Variable', Futura, sans-serif; letter-spacing: 0; text-transform: none; text-align: left; white-space: normal; box-shadow: 0 12px 40px rgb(0 0 0 / .18); }
