@@ -136,3 +136,21 @@ begin
   get diagnostics n = row_count;
   return n;
 end $$;
+
+-- 6. A home is only handed to someone who has signed in, so it can never be left with an address nobody uses.
+create or replace function public.make_main(p_home uuid, p_email text) returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  if p_home not in (select main_homes()) then raise exception 'Only the main owner or our team can change that.'; end if;
+  if not exists (select 1 from owners where home = p_home and email = p_email) then raise exception 'That person is not an owner of this home.'; end if;
+  if not exists (select 1 from auth.users where lower(email) = p_email and email_confirmed_at is not null) then raise exception 'They need to sign in once first. Then you can make them the main owner.'; end if;
+  if not exists (select 1 from owners where home = p_home and email = p_email and main) then
+    -- Payouts and guests must never keep paying the last main owner.
+    perform set_config('app.new_main', 'on', true);
+    update homes set stripe_account = null, payouts_on = false where id = p_home;
+    update guides set pay = '' where home = p_home and pay <> '';
+    perform set_config('app.new_main', '', true);
+  end if;
+  update owners set main = false where home = p_home and main;
+  update owners set main = true where home = p_home and email = p_email;
+end $$;

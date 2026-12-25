@@ -240,7 +240,7 @@ export const demoStore: Store = {
     d.owners.push({ home: o.home, email, main: !d.owners.some(x => x.home === o.home), waiting: true }); save(); return false;
   },
   async askAgain() { return false; },
-  async makeMain(o) { for (const x of load().owners) if (x.home === o.home) x.main = x.email === o.email; save(); },
+  async makeMain(o) { if (load().owners.find(x => x.home === o.home && x.email === o.email)?.waiting) throw new Error('They need to sign in once first. Then you can make them the main owner.'); for (const x of load().owners) if (x.home === o.home) x.main = x.email === o.email; save(); },
   async removeOwner(o) { const d = load(); d.owners = d.owners.filter(x => x.home !== o.home || x.email !== o.email); save(); },
   async helpers(home) { return structuredClone(load().helpers.filter(h => h.home === home)); },
   async addHelper(h) {

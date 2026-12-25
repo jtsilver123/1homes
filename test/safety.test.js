@@ -80,7 +80,10 @@ test('a stay typed in by hand is matched to its booking site, not cancelled or d
 test('a new main owner starts with no bank, so money never goes to the last one', async () => {
   const w = await world(); await w.db.query(`update homes set stripe_account = 'acct_ana', payouts_on = true`);
   await w.db.query(`insert into owners (home, email) values ($1, 'cy@x.com')`, [w.home]);
-  await w.as('authenticated', us, 'select make_main($1, $2)', [w.home, 'cy@x.com']);
+  const hand = () => w.as('authenticated', us, 'select make_main($1, $2)', [w.home, 'cy@x.com']);
+  await assert.rejects(hand(), /sign in once first/); assert.equal((await w.db.query('select payouts_on from homes')).rows[0].payouts_on, true); // not before they accept, even by us
+  await w.db.query(`insert into auth.users values ($1, 'cy@x.com', null)`, [id(7)]); await assert.rejects(hand(), /sign in once first/);
+  await w.db.query('update auth.users set email_confirmed_at = now() where id = $1', [id(7)]); await hand();
   const h = (await w.db.query('select * from homes')).rows[0]; assert.deepEqual([h.stripe_account, h.payouts_on], [null, false]);
   await assert.rejects(w.own(`update homes set stripe_account = 'acct_x'`), /our team/);
 });

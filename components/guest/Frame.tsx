@@ -3,6 +3,7 @@ import { OPEN } from '@/lib/phase';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { owner } from '@/lib/back';
 import { colours, placesOf, propertyOf, type Property, type PropertyId } from '@/lib/properties';
 import { BRAND } from '@/lib/site';
 import { SOFT } from '@/lib/soft';
@@ -58,7 +59,14 @@ export function Header({ mark = BRAND, home = '/', clear, links = [], book, sign
   </header>;
 }
 
-export const Demo = () => store.demo ? <div className="g-demo">Preview: rates and terms are samples, and requests are saved only in this browser. <Link href="/admin">Open the owner side</Link></div> : null;
+export const Demo = () => store.demo ? <div className="g-demo">Preview: rates and terms are samples, and requests are saved only in this browser. <Link href="/admin">Open the owner side</Link></div> : <Back />;
+
+/** Only in a browser where an owner is signed in. Guests never see it. */
+function Back() {
+  const [on, setOn] = useState(false);
+  useEffect(() => setOn(!store.demo && owner.here()), []);
+  return on ? <div className="g-demo g-back"><Link href="/admin">‹ Back to admin</Link> <span>This is what guests see.</span></div> : null;
+}
 
 export function Footer({ mark = BRAND, place, note, email, cabo = '/cabo' }: { cabo?: string; mark?: string; place?: string; note?: string; email?: string }) {
   return <footer className="g-foot"><div className="in"><div className="mark">{mark === BRAND && <Logo />}<span>{mark}</span></div><div className="row2">

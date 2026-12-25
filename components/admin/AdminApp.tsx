@@ -2,6 +2,7 @@
 import { OPEN } from '@/lib/phase';
 import Link from 'next/link';
 import { useCallback, useEffect, useRef, useState, type FC } from 'react';
+import { owner } from '@/lib/back';
 import { errorText } from '@/lib/format';
 import { colours, propertyOf } from '@/lib/properties';
 import { homeOf } from '@/lib/site';
@@ -98,10 +99,10 @@ export function AdminApp() {
     setProblem(''); setState('loading');
     try {
       const who = await store.me();
-      if (!who) { setState('out'); return; }
+      owner.set(!!who); if (!who) { setState('out'); return; }
       setMe(who);
       const homes = await store.homes(), last = recall();
-      if (!homes.length && (await store.board().catch(() => null))?.homes.length) { location.replace('/jobs'); return; } // a cleaner or local manager
+      if (!homes.length && (await store.board().catch(() => null))?.homes.length) { owner.set(false); location.replace('/jobs'); return; } // a cleaner or local manager
       here.current = homes.length === 1 ? homes[0].id : homes.some(h => h.id === last) ? last! : who.team ? ALL : homes[0]?.id ?? '';
       setAt(here.current); history.replaceState({ home: here.current }, '', location.href);
       if (here.current) await reload();
@@ -112,7 +113,7 @@ export function AdminApp() {
   }, [reload, show]);
   useEffect(() => { setFailed(signInProblem()); start(); }, [start]);
   useEffect(() => { for (const e of document.querySelectorAll('.tabs [aria-current=true], .subs [aria-current=true]')) e.scrollIntoView({ block: 'nearest', inline: 'center' }); }, [tab, at]);
-  const out = async () => { try { await store.signOut(); } catch (e) { say(errorText(e), true); return; } turn.current++; here.current = ''; setData(undefined); setMe(undefined); setSocial(false); setMet(false); setAt(''); setState('out'); };
+  const out = async () => { try { await store.signOut(); } catch (e) { say(errorText(e), true); return; } owner.set(false); turn.current++; here.current = ''; setData(undefined); setMe(undefined); setSocial(false); setMet(false); setAt(''); setState('out'); };
 
   const toast = <div id="msg" role="status">{note && <div key={note.id} className={note.bad ? 'bad' : ''}>{note.text}{note.undo && <button onClick={note.undo}>Undo</button>}<button aria-label="Close this message" onClick={() => setNote(undefined)}>×</button></div>}</div>;
   if (problem) return <main className="in1"><h2>That did not load</h2><p className="err" role="alert">{problem}</p><div className="acts"><button onClick={start}>Try again</button></div><Link href="/">Back to the site</Link></main>;

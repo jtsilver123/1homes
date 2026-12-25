@@ -44,7 +44,7 @@ This repo is public. Keep addresses, guest details, keys, real calendar links an
 - "It has arrived" is one button (`Arrived.tsx`) on Today, Payments and the stay itself. It takes part payments and emails the guest. A guest's "I have sent it" names the amount, so it stops counting once part has come.
 - While the only home is ours, guests read "we" and "us", not "the owners" (`lib/voice.ts`). Write fixed guest words for "the owners" and pass them through `we`.
 - Owners want little to do. The admin opens on Today: who is there, what is waiting, what comes next.
-- Every home has one main owner, who alone handles the bank and who else has access, and up to five more owners, such as family (`0035_more_owners.sql`). A couple shares one profile in the community with both names on it.
+- Every home has one main owner, who alone handles the bank and who else has access, and up to five more owners, such as family (`0035_more_owners.sql`). Someone can be made the main owner only once they have signed in. A couple shares one profile in the community with both names on it.
 - Owners can invite a guest to book direct or another owner to list. They send the link themselves.
 
 ## Decisions to keep
