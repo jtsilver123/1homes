@@ -15,6 +15,8 @@ interface Entry {
   shared: Shot[];
   /** Its page. `/` for the first, then one word such as `/hacienda` that no other page uses. */
   path: string;
+  /** Where the property sells homes itself: its number in its booking system, and the rooms like ours by number of bedrooms, closest first. Used for the official rate. */
+  official?: { hotel: string; rooms: Record<number, readonly string[]> };
   /** Shown in the footer. Always says we are not part of the property. */
   note: string;
   /** `plain` has straight rows and clean shapes; `arches` has arches and tiles. A new shape is a block under `[data-shape]` in app/guest.css. */
@@ -34,6 +36,7 @@ export const PROPERTIES = [
       { id: 'spa', name: 'Spa', text: 'At Hacienda Beach Club & Residences.', src: '/shared/spa.webp' },
       { id: 'gym', name: 'Gym', text: 'At Hacienda Beach Club & Residences.', src: '/shared/gym.webp' },
     ],
+    official: { hotel: '7918', rooms: { 3: ['H3OVBC', 'H3OVB'] } },
     note: 'Not operated by or affiliated with 1 Hotels.',
     guest: {},
     owner: { ground: '#f3f1ea', ink: '#20251d', sea: '#47583a', clay: '#8c5230', soft: '#e4e4d6', sand: '#ece3d3', line: '#cdcdbc', mute: '#575c4e', bar: '#26301f' },
@@ -56,6 +59,11 @@ export type Property = typeof PROPERTIES[number];
 export type PropertyId = Property['id'];
 /** A property's colours as the style of the element around a page. */
 export const colours = (c: object = {}) => Object.fromEntries(Object.entries(c).map(([k, v]) => [`--${k}`, v]));
+/** Where to look up what the building asks for a home of this size, if we can. */
+export function officialRooms(h: Pick<Partial<Home>, 'property' | 'bedrooms'>): { hotel: string; rooms: readonly string[] } | undefined {
+  const o = (propertyOf(h.property) as Entry | undefined)?.official, rooms = o?.rooms[h.bedrooms ?? 0];
+  return o && rooms ? { hotel: o.hotel, rooms } : undefined;
+}
 export const propertyOf = (id?: string | null) => PROPERTIES.find(p => p.id === id);
 
 /** What a guest may use outside the home: what comes with the property, then anything this home adds. */

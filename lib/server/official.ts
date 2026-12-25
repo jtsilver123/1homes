@@ -1,0 +1,74 @@
+import 'server-only';
+import { homeOf } from '../site.ts';
+import { officialRooms } from '../properties.ts';
+import { add, nights, season, today } from '../pricing.ts';
+import type { HomeRow, Settings } from '../types.ts';
+import { db, env, refused, reply, runs } from './db.ts';
+
+// Reads what the building itself asks for a home of the same size, from the prices on its own booking page. The owner says the building agreed to this.
+// Few and slow on purpose: once a week for each home, a couple of dates for each of the owner's seasons.
+const FEED = 'https://1hotels.dolli.cloud/api', AGENT = 'CaboPrivateStays-RateCheck/1.0';
+export interface Dates { checkin: string; checkout: string }
+export interface Found extends Dates { nightly: number }
+interface Rate { roomTypeCode?: string; rates?: { total?: { amountBeforeTax?: number; currencyCode?: string; decimals?: number } }[] }
+
+/** Dates to ask about: up to three stays inside each of the owner's seasons, over the next year. */
+export function toAsk(S: Settings, now: string): Dates[][] {
+  const at = (d: string) => season(S, d)?.name ?? 'Standard', by = new Map<string, Dates[]>();
+  for (let i = 14; i < 380; i++) {
+    const checkin = add(now, i), name = at(checkin), least = Math.min(7, Math.max(4, season(S, checkin)?.minNights ?? S.minNights));
+    if (Array.from({ length: least }, (_, n) => at(add(checkin, n))).some(x => x !== name)) continue;
+    by.set(name, [...by.get(name) ?? [], { checkin, checkout: add(checkin, least) }]);
+  }
+  return [...by.values()].map(l => [...new Set([.5, .2, .8].map(p => l[Math.floor(p * (l.length - 1))]))]);
+}
+
+/** The lowest price a night before tax, in US dollars, for the first of these rooms that is free. Null when none is. */
+export function lowest(answer: unknown, rooms: readonly string[], n: number): number | null {
+  const list = (Array.isArray(answer) ? answer : []).flatMap(x => (x as { roomRates?: Rate[] })?.roomRates ?? []);
+  for (const room of rooms) {
+    const l = list.filter(r => r.roomTypeCode === room).flatMap(r => r.rates ?? []).flatMap(({ total: t }) => t?.currencyCode === 'USD' && Number(t.amountBeforeTax) > 0 ? [Number(t.amountBeforeTax) / 10 ** (t.decimals ?? 2) / n] : []);
+    if (l.length) return Math.round(Math.min(...l) * 100) / 100;
+  }
+  return null;
+}
+
+async function ask(path: string, init: RequestInit = {}) {
+  const r = await fetch(`${FEED}/${path}`, { ...init, cache: 'no-store', signal: AbortSignal.timeout(15000), headers: { 'user-agent': AGENT, 'content-type': 'application/json', ...init.headers } });
+  if (!r.ok) throw new Error(`The building's prices answered ${r.status}`);
+  return r.json() as Promise<unknown>;
+}
+
+async function look(S: Settings, o: NonNullable<ReturnType<typeof officialRooms>>): Promise<Found[]> {
+  const { accessToken } = await ask('tokens?dolliversion=v2', { method: 'POST', body: '{}' }) as { accessToken?: string };
+  if (!accessToken) throw new Error('The building’s prices did not open');
+  const out: Found[] = [], todo = toAsk(S, today());
+  const one = async () => {
+    for (let l = todo.shift(); l; l = todo.shift()) for (const d of l) {
+      const q = new URLSearchParams({ dolliversion: 'v2', start: d.checkin, end: d.checkout, adult: '2', child: '0', hotelCode: o.hotel, primaryLangId: 'en', exactMatchOnly: 'false' });
+      const nightly = lowest(await ask(`hotel/room-stays?${q}`, { headers: { authorization: `Bearer ${accessToken}` } }), o.rooms, nights(d.checkin, d.checkout));
+      if (nightly) { out.push({ ...d, nightly }); break; }
+    }
+  };
+  await Promise.all([one(), one()]);
+  return out;
+}
+
+/** The schedule looks for one home that is due; an owner's button looks for theirs, at most once an hour. */
+export async function handler(req: Request) {
+  const scheduled = !!env('SYNC_KEY') && req.headers.get('x-sync-key') === env('SYNC_KEY');
+  const home = scheduled ? null : (await req.json().catch(() => null) as { home?: string } | null)?.home;
+  if (!scheduled && !(await runs(req, home))) return refused();
+  try {
+    for (const h of await db<HomeRow[]>(`homes?${home ? `id=eq.${home}` : 'status=eq.live'}&select=id,data`, 'GET')) {
+      const o = officialRooms(homeOf(h.data));
+      if (!o) { if (home) return reply({ error: 'We cannot look up prices for this home. You can type one in.' }, 409); continue; }
+      const last = (await db<{ created_at: string }[]>(`official_rates?home=eq.${h.id}&auto=is.true&order=created_at.desc&limit=1&select=created_at`, 'GET'))[0];
+      if (last && Date.now() - Date.parse(last.created_at) < (home ? 36e5 : 6.5 * 864e5)) { if (home) return reply({ found: 0, recent: true }); continue; }
+      const found = await look(h.data, o);
+      if (found.length) await db('rpc/save_official', 'POST', { p_home: h.id, p_rows: found });
+      return reply({ found: found.length });
+    }
+    return reply({ found: 0 });
+  } catch (e) { console.error('Official rate:', (e as Error).message); return reply({ error: 'We could not read the building’s prices just now. Please try again later, or type one in.' }, 502); }
+}

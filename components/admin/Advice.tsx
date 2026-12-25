@@ -3,7 +3,7 @@ import { beside, matching, openWeeks, owed, rateAdvice, toThank } from '@/lib/ad
 import { errorText, fmt, usd } from '@/lib/format';
 import { mailto, thanks } from '@/lib/messages';
 import { add, today } from '@/lib/pricing';
-import { propertyOf } from '@/lib/properties';
+import { officialRooms, propertyOf } from '@/lib/properties';
 import { homeOf } from '@/lib/site';
 import { store } from '@/lib/store';
 import type { Booking, Official } from '@/lib/types';
@@ -50,13 +50,18 @@ export function OpenWeeks(p: ViewProps) {
   </article>)}{list.length > 2 && !all && <button className="link" onClick={() => setAll(true)}>See all {list.length}</button>}</>;
 }
 
-/** What the building asks for a home like this, beside the owner's own rate. The owner types it in: the hotels' terms do not let anyone collect their prices. */
+/** What the building asks for a home like this, beside the owner's own rate. Looked up once a week where we can, or typed in. */
 function OfficialRate({ home, settings: S, act, say, mine, dirty }: ViewProps & { dirty: boolean }) {
-  const [rows, setRows] = useState<Official[]>(), [open, setOpen] = useState(false), [from, setFrom] = useState(''), now = today(), h = homeOf(home.data), place = propertyOf(h.property)?.name ?? 'The building';
+  const [rows, setRows] = useState<Official[]>(), [open, setOpen] = useState(false), [from, setFrom] = useState(''), [busy, setBusy] = useState(false), now = today(), h = homeOf(home.data), can = !!officialRooms(h), place = propertyOf(h.property)?.name ?? 'The building';
   const load = useCallback(() => store.official(home.id).then(setRows, e => say(errorText(e), true)), [home.id, say]);
   useEffect(() => { load(); }, [load]);
   if (!rows) return null;
-  const list = beside(S, rows, now), old = list.some(x => x.old), form = open || !list.length;
+  const list = beside(S, rows, now), old = list.some(x => x.old), form = open || (!list.length && !can);
+  const check = async () => {
+    setBusy(true); let n: number | null = null;
+    if (await act(async () => { n = await store.checkOfficial(home.id); })) { await load(); say(n === null ? 'We looked within the last hour, so these are up to date.' : n ? 'Here are their prices today.' : 'They have no home of this size free on the dates we tried. Please try again another day.'); }
+    setBusy(false);
+  };
   const add1 = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault(); const d = new FormData(e.currentTarget);
     if (await act(() => store.addOfficial({ home: home.id, checkin: String(d.get('in')), checkout: String(d.get('out')), nightly: Number(d.get('nightly')) }), 'Saved. Here is how it compares.')) { setOpen(false); setFrom(''); await load(); }
@@ -67,11 +72,12 @@ function OfficialRate({ home, settings: S, act, say, mine, dirty }: ViewProps & 
     await act(() => put(x.idea!, x.yours), `${x.season ?? 'Your usual price'} is now ${usd(x.idea!)} a night`, () => put(x.yours, x.idea!));
   };
   return <More title="The official rate" hint={!list.length ? `See your price beside ${place}` : old ? 'Worth looking again' : `${place} beside ${mine ? 'you' : 'the owner'}`}>
-    {list.map(x => <article className="card open" key={x.id}><div><h3>{x.season ?? 'Usual price'}</h3><p>{place} asks <b>{usd(x.theirs)}</b> a night. {mine ? 'You ask' : 'The owner asks'} <b>{usd(x.yours)}</b>, {x.gap === 0 ? 'the same' : `${Math.abs(x.gap)}% ${x.gap < 0 ? 'less' : 'more'}`}.</p><p className="small">For {span(x.from, x.to)}, seen on {fmt(x.seen, { month: 'long', day: 'numeric' })}.{x.old && ' That was over a month ago, so please look again.'}</p></div>
+    {list.map(x => <article className="card open" key={x.id}><div><h3>{x.season ?? 'Usual price'}</h3><p>{place} asks <b>{usd(x.theirs)}</b> a night. {mine ? 'You ask' : 'The owner asks'} <b>{usd(x.yours)}</b>, {x.gap === 0 ? 'the same' : `${Math.abs(x.gap)}% ${x.gap < 0 ? 'less' : 'more'}`}.</p><p className="small">{x.auto ? 'Their lowest price online for two guests, before tax, for' : 'For'} {span(x.from, x.to)}, seen on {fmt(x.seen, { month: 'long', day: 'numeric' })}.{x.old && ' That was over a month ago, so please look again.'}</p></div>
       <div className="acts">{x.idea && !x.old && <button onClick={() => use(x)}>Use {usd(x.idea)}</button>}<button className="link" aria-label={`Remove the official rate for ${x.season ?? 'the usual price'}`} onClick={async () => { if (await act(() => store.removeOfficial(x.id), 'Removed')) load(); }}>Remove</button></div></article>)}
+    {can && <><p>{list.length ? 'We look at their prices once a week.' : `We can look up what ${place} asks for a home of this size, once a week.`}</p><div className="acts"><button className={list.length ? 'ghost' : ''} disabled={busy} onClick={check}>{busy ? 'Looking, about half a minute…' : list.length ? 'Look again now' : 'Look now'}</button></div></>}
     {form ? <form className="stack" onSubmit={add1}><p>Ask the building’s rental office what it charges for a home of your size, or use a price you were quoted. We compare it with yours.</p>
       <div className="f"><label>Arriving<input name="in" type="date" required value={from} onChange={e => setFrom(e.target.value)} /></label><label>Leaving<input name="out" type="date" required min={from ? add(from, 1) : undefined} max={from ? add(from, 60) : undefined} /></label><label>Their price a night, $<span className="hint">US dollars, before tax</span><input name="nightly" type="number" min="1" max="100000" step="0.01" required /></label></div>
-      <div className="acts"><button>Compare</button>{list.length > 0 && <button type="button" className="ghost" onClick={() => setOpen(false)}>Not now</button>}</div></form> : <button className="ghost" onClick={() => setOpen(true)}>Add a price</button>}
+      <div className="acts"><button>Compare</button>{(list.length > 0 || can) && <button type="button" className="ghost" onClick={() => setOpen(false)}>Not now</button>}</div></form> : <button className={can ? 'link' : 'ghost'} onClick={() => setOpen(true)}>{can ? 'Type in a price yourself' : 'Add a price'}</button>}
     {list.some(x => x.idea) && <p className="small">The rate we suggest is about a tenth below theirs, because their guests also get the hotel’s service. It moves yours by at most 15% at a time, and nothing changes unless you choose it.</p>}
   </More>;
 }

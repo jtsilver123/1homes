@@ -285,6 +285,7 @@ export const demoStore: Store = {
   async costs(home) { return structuredClone(load().costs.filter(c => c.home === home).sort((a, b) => a.paid_on < b.paid_on ? 1 : -1)); },
   async official(home) { return structuredClone((load().official ?? []).filter(o => o.home === home)); },
   async addOfficial(o) { const d = load(); d.official = [{ ...o, id: uid(), seen_on: today() }, ...d.official ?? []]; save(); },
+  async checkOfficial(home) { const d = load(), y = Number(today().slice(0, 4)) + 1; d.official = [{ id: uid(), home, checkin: `${y}-05-10`, checkout: `${y}-05-14`, nightly: 1690, seen_on: today(), auto: true }, { id: uid(), home, checkin: `${y}-02-02`, checkout: `${y}-02-06`, nightly: 2600, seen_on: today(), auto: true }, ...(d.official ?? []).filter(o => !o.auto)]; save(); return 2; },
   async removeOfficial(id) { const d = load(); d.official = (d.official ?? []).filter(o => o.id !== id); save(); },
   async addCost(c) { load().costs.unshift({ ...c, id: uid() }); save(); },
   async removeCost(id) { const d = load(); d.costs = d.costs.filter(c => c.id !== id); save(); },

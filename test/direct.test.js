@@ -122,13 +122,13 @@ test('advice put aside belongs to one home', async () => {
 });
 
 test('rate advice comes from this home’s own calendar and changes nothing by itself', () => {
-  const S = structuredClone(SAMPLE), now = '2027-05-10', before = JSON.stringify(S), all = rateAdvice(S, [], [], now);
+  const S = { ...structuredClone(SAMPLE), seasons: [{ name: 'Christmas', from: '12-20', to: '01-04', rate: 3200, minNights: 7 }, { name: 'High season', from: '01-05', to: '04-30', rate: 1950, minNights: 4 }] }, now = '2027-05-10', before = JSON.stringify(S), all = rateAdvice(S, [], [], now);
   assert.equal(JSON.stringify(S), before); assert.ok(all.length > 0 && all.length <= 3);
   const quiet = all.find(a => a.key === 'rate:Standard'); assert.ok(quiet.to < quiet.from); assert.match(quiet.why, /^Only 0 of 45/);
   const full = rateAdvice(S, [{ status: 'confirmed', checkin: '2027-05-10', checkout: '2027-08-30' }], [], now).find(a => a.key === 'rate:Standard'); assert.ok(full.to > full.from);
   assert.equal(rateAdvice(S, [], ['rate:Standard'], now).some(a => a.key === 'rate:Standard'), false);
   for (const a of all.filter(a => a.when)) assert.equal(season(a.settings, add(a.when[0], 2)).rate, a.to, a.name); // the new rate really applies
-  assert.ok(!all.some(a => a.name.startsWith('Christmas'))); // Festive already covers it
+  assert.ok(!all.some(a => a.name.startsWith('Christmas'))); // the home’s own Christmas season already covers it
 });
 
 test('matching rates leave the owner at least the direct amount', () => {

@@ -30,7 +30,7 @@ export const PLANS: Record<string, Plan> = {
       { photo: 'dining', name: 'Dining', box: [778, 280, 192, 324], at: [873, 524] },
       { photo: 'kitchen', name: 'Kitchen', box: [988, 238, 218, 316], at: [1080, 505] },
       { photo: 'king2', name: 'Second bedroom', sub: 'King bed', box: [1364, 236, 292, 306], at: [1512, 422] },
-      { photo: 'twin', name: 'Third bedroom', sub: 'Two doubles', box: [1364, 620, 292, 273], at: [1525, 678] },
+      { photo: 'twin', name: 'Third bedroom', sub: 'Two queens', box: [1364, 620, 292, 273], at: [1525, 678] },
     ],
     names: [['Entry', 858, 770], ['Balcony', 1727, 562], ['Bath', 1294, 358], ['Bath', 1278, 836], ['Half bath', 1069, 834], ['Laundry', 966, 800]],
     water: [{ text: 'The ocean', x: -205, y: 470, turn: -90, size: 30 }, { text: 'The marina', x: 1970, y: 513, turn: 90, size: 25 }, { text: 'Land’s End', x: -190, y: 168, size: 0 }],

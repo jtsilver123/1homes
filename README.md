@@ -37,6 +37,7 @@ npm run dev
   - `/api/draft`: writes a home's page from the owner's own words, for them to check and save
   - `/api/tidy`: once a day, deletes photos no home or profile has used for a week
   - `/api/daily`: once a day, sends the guest emails you turned on and forgets old cards
+  - `/api/official`: once a week for each home, and on Look now, reads what the building asks for a home of the same size
   - `/api/message` and `/api/review`: a guest writes to the owners, or reviews their stay
   - `/api/check`: photos of the home from an owner or the cleaner
   - `/api/card` and `/api/deposit`: keeping a card for damage, and charging it

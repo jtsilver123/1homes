@@ -103,7 +103,9 @@ export interface Store {
   /** Newest first. */
   costs(home: string): Promise<Cost[]>;
   official(home: string): Promise<Official[]>;
-  addOfficial(o: Omit<Official, 'id' | 'seen_on'>): Promise<void>;
+  addOfficial(o: Omit<Official, 'id' | 'seen_on' | 'auto'>): Promise<void>;
+  /** Looks up the building's own prices now. How many were found, or null if we looked within the hour. */
+  checkOfficial(home: string): Promise<number | null>;
   removeOfficial(id: string): Promise<void>;
   addCost(c: Omit<Cost, 'id'>): Promise<void>;
   removeCost(id: string): Promise<void>;
