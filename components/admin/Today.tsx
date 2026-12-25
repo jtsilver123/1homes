@@ -16,6 +16,7 @@ import type { Booking, Guide, Settings } from '@/lib/types';
 import { Arrived } from './Arrived';
 import { Moment } from './Advice';
 import { Asks } from './Bookings';
+import { wroteTo } from './Messages';
 import { Rule, RuleAgain, WhoseGuest } from './Found';
 import { LastCheck, Wrong, useChecks } from './HomeCheck';
 import { Stays } from './Checklist';
@@ -32,7 +33,7 @@ export function Today(p: ViewProps) {
   const [how, setHow] = useState(() => !knows(false)), checks = useChecks(p), gap = useGap(p);
   const sold = bookings.filter(b => b.status === 'confirmed'), inside = sold.find(b => b.checkin <= now && b.checkout > now), next = sold.find(b => b.checkin > now);
   const us = bookings.find(b => b.status === 'blocked' && b.name === OWNER_STAY && b.checkin <= now && b.checkout > now);
-  const due = dueNow(jobs(bookings, tasks, done), now).filter(j => !thanked(j)), asks = requestsOf(bookings).length, twice = clashesOf(bookings).length, owing = unpaid(bookings, now, p.settings).length, wait = asks + twice;
+  const due = dueNow(jobs(bookings, tasks, done), now).filter(j => !thanked(j)), open = requestsOf(bookings), wrote = wroteTo(p, open.map(b => b.id)).length, asks = open.length + wrote, twice = clashesOf(bookings).length, owing = unpaid(bookings, now, p.settings).length, wait = asks + twice;
   // One thing at a time, the most pressing first.
   const need = twice ? 'Two bookings fall on the same nights.' : asks ? `${asks === 1 ? 'One guest is' : `${asks} guests are`} waiting for ${mine ? 'your' : 'a'} reply.` : checks.open.length ? 'Something at the home needs a look.' : owing ? `${owing === 1 ? 'One payment is' : `${owing} payments are`} still to come.` : due.length ? `${due.length === 1 ? 'One job' : `${due.length} jobs`} to do.` : '';
   const who = (b: Booking) => b.channel ? `${mine ? 'Your' : 'The'} ${sourceOf(b, channels)} guest` : b.name.split(' ')[0] || (mine ? 'Your guest' : 'The guest');
@@ -77,7 +78,7 @@ export function Today(p: ViewProps) {
 const knows = (save = true) => { try { if (save) { localStorage.setItem('how', '1'); return false; } return !!localStorage.getItem('how'); } catch { return !save; } };
 const How = ({ done }: { done(): void }) => <section className="card how1" aria-label="How this works"><h3>How this works</h3><ul>
   <li><b>Today</b> shows what needs you. If nothing does, you are done.</li>
-  <li><b>Bookings</b> has every guest, from here, Airbnb and anywhere else you connect, and what they paid.</li>
+  <li><b>Bookings</b> has every guest, from here, Airbnb and anywhere else you connect, your messages with them, and what they paid.</li>
   <li><b>Dates &amp; prices</b> is where you block nights and set prices.</li>
   <li><b>Set up</b> has your page, your notes for guests and your settings. You do it once, and change it when you like.</li>
   <li><b>Ask</b>, at the top, answers questions in plain words and can do things for you.</li></ul><button onClick={done}>Got it</button></section>;

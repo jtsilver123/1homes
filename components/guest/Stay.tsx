@@ -6,6 +6,8 @@ import { errorText, fmt, usd } from '@/lib/format';
 import { dayOf, read, sentAmount, sentWords, WAYS } from '@/lib/howtopay';
 import { we } from '@/lib/voice';
 import { inviteText } from '@/lib/messages';
+import { guestSees } from '@/lib/talk';
+import { Thread } from '../Thread';
 import { nights, today } from '@/lib/pricing';
 import { PROPERTIES, amenitiesOf, propertyOf } from '@/lib/properties';
 import { homeOf } from '@/lib/site';
@@ -24,6 +26,8 @@ export function Stay({ id }: { id: string }) {
   // A card payment is confirmed a few seconds after the guest comes back from paying.
   const [back, setBack] = useState(false), [sealed, setSealed] = useState(true);
   useEffect(() => { try { setSealed(!localStorage.getItem('gift-' + id)); } catch {} setBack(new URLSearchParams(location.search).has('paid')); }, [id]);
+  const news = useNews(id, s), landed = useRef(false);
+  useEffect(() => { if (s && !landed.current && location.hash === '#write') { landed.current = true; setTimeout(() => { document.getElementById('write')?.scrollIntoView(); news.read(); }, 80); } });
   const paying = s?.status === 'hold' || (back && !!s?.payable);
   useEffect(() => { if (!paying) return; const t = setInterval(load, 4000); return () => clearInterval(t); }, [paying, load]);
 
@@ -35,7 +39,7 @@ export function Stay({ id }: { id: string }) {
   const past = s.today > s.checkout, here = !past && days <= 0, sure = s.status === 'confirmed', late = s.status === 'request' && s.today > s.checkin, closed = ['declined', 'cancelled', 'expired'].includes(s.status);
   const due = s.total === null ? 0 : s.total - (s.paid ?? 0);
   const say = (t: string) => who ? who + t : t[0].toUpperCase() + t.slice(1);
-  const toldAt = sure && due > 0 ? s.said.find(x => sentAmount(x.body) === usd(due))?.at : undefined;
+  const toldAt = sure && due > 0 ? s.said.find(x => !x.ours && sentAmount(x.body) === usd(due))?.at : undefined;
   const [title, text] = (([a, b]: string[]) => [we(a), we(b)])(s.status === 'request' && s.today > s.checkin ? ['These dates have passed', 'The owners did not answer in time. Nothing was charged. You are welcome to choose other dates.']
     : s.status === 'request' ? [OPEN ? 'We sent your request to the owners' : say('we have your request'), `${s.total === null ? 'The owners will reply by email with your price. If your dates are free, they are held for you.' : 'The owners will reply by email. If it is a yes, your dates are held for you.'} Nothing has been charged. If you do not see the email, check your junk folder, or come back to this page any time.`]
     : s.status === 'hold' && s.payable && !back ? ['Your dates are held while you pay', `Pay ${usd(due)} to book them. If you do not, they open up again soon.`]
@@ -54,7 +58,7 @@ export function Stay({ id }: { id: string }) {
   return <Look at={h.property}>
     <Demo /><Header mark={h.name} />
     <main className="stay">
-      <section className="hello"><div className="art"><Photo shot={h.photos.find(p => /terrace/i.test(p.name)) ?? h.photos[0]} alt="" eager /></div><div className="t"><h1 tabIndex={-1}>{title}</h1><p>{text}</p>{s.agreement && !s.agreement.name && !past && <a className="btn" href="#sign">Read and sign</a>}{s.payable && <Pay id={id} due={due} keeps={s.deposit?.amount} waiting={back} reload={load} />}{s.pay && !past && (toldAt ? <details className="s-pay s-direct"><summary>How to pay, again</summary><Ways text={s.pay} note={`${s.name ? `${s.name}, ` : ''}${fmt(s.checkin)}`} /></details> : <div className="s-pay s-direct"><b>How to pay {usd(due)}</b>{s.no_refund && !s.paid && <p>{we('Once you pay, your stay is non-refundable. If the owners have to cancel, you get everything back.')}</p>}<Ways text={s.pay} note={`${s.name ? `${s.name}, ` : ''}${fmt(s.checkin)}`} /><p className="small">{we('Check the name shown before you send. Banks often limit how much you can send in a day. If yours does, send it over a few days, then tell the owners once it has all gone. Not sure? Write to the owners first.')}</p><Told id={id} due={due} reload={load} /></div>)}{sure && due > 0 && !s.payable && !s.pay && !(s.agreement && !s.agreement.name) && !past && s.direct && s.email && <a className="btn" href={`mailto:${s.email}?subject=${encodeURIComponent(`Paying for our stay, ${fmt(s.checkin)}`)}`}>{we('Write to the owners')}</a>}{s.slug && ((closed || late) && s.direct && !s.gift ? <Link className="btn" href={`${page}/book`}>See other dates</Link> : past && s.share && !s.again && !s.gift && <Link className="btn" href={`${page}/book`}>Come back</Link>)}</div></section>
+      <section className="hello"><div className="art"><Photo shot={h.photos.find(p => /terrace/i.test(p.name)) ?? h.photos[0]} alt="" eager /></div><div className="t"><h1 tabIndex={-1}>{title}</h1><p>{text}</p>{news.n > 0 && <p className="s-news" role="status"><b>{news.n === 1 ? we('New message from the owners') : `${news.n} ${we('new messages from the owners')}`}</b><a className="btn" href="#write" onClick={news.read}>Read it</a></p>}{s.agreement && !s.agreement.name && !past && <a className="btn" href="#sign">Read and sign</a>}{s.payable && <Pay id={id} due={due} keeps={s.deposit?.amount} waiting={back} reload={load} />}{s.pay && !past && (toldAt ? <details className="s-pay s-direct"><summary>How to pay, again</summary><Ways text={s.pay} note={`${s.name ? `${s.name}, ` : ''}${fmt(s.checkin)}`} /></details> : <div className="s-pay s-direct"><b>How to pay {usd(due)}</b>{s.no_refund && !s.paid && <p>{we('Once you pay, your stay is non-refundable. If the owners have to cancel, you get everything back.')}</p>}<Ways text={s.pay} note={`${s.name ? `${s.name}, ` : ''}${fmt(s.checkin)}`} /><p className="small">{we('Check the name shown before you send. Banks often limit how much you can send in a day. If yours does, send it over a few days, then tell the owners once it has all gone. Not sure? Write to the owners first.')}</p><Told id={id} due={due} reload={load} /></div>)}{sure && due > 0 && !s.payable && !s.pay && !(s.agreement && !s.agreement.name) && !past && s.direct && s.email && <a className="btn" href={`mailto:${s.email}?subject=${encodeURIComponent(`Paying for our stay, ${fmt(s.checkin)}`)}`}>{we('Write to the owners')}</a>}{s.slug && ((closed || late) && s.direct && !s.gift ? <Link className="btn" href={`${page}/book`}>See other dates</Link> : past && s.share && !s.again && !s.gift && <Link className="btn" href={`${page}/book`}>Come back</Link>)}</div></section>
       {s.direct && !s.gift && !closed && !past && !late && s.status !== 'conflict' && <Steps s={s} due={due} here={here} />}
       {sure && !past && s.agreement && !s.agreement.name && <Sign id={id} text={s.agreement.text} reload={load} />}
       {sure && s.deposit?.card === 'needed' && !s.payable && !(s.agreement && !s.agreement.name) && !past && <Keep id={id} amount={s.deposit.amount} reload={load} />}
@@ -76,8 +80,8 @@ export function Stay({ id }: { id: string }) {
         {sure && !past && <About id={id} s={s} reload={load} />}
         {(s.write || (s.found && s.direct && !past && !closed && due > 0)) && <Write id={id} s={s} due={due} reload={load} />}
         {s.share && <PassOn id={id} home={h.name} from={s.name} />}
-        {(closed ? !!s.paid && s.email : !past || s.email) && <section><h2>Good to know</h2><dl>{!past && !closed && <><Row t="Beds">{h.beds}</Row><Row t="In the home">{h.inside}</Row><Row t="What you can use">{amenitiesOf(h)}</Row><Row t="House rules">{h.rules}</Row><Row t="If your plans change">{s.gift ? `Tell ${s.gift.from}. There is nothing to refund.` : s.status === 'request' ? <>You can cancel your request on this page at any time. {s.total === null ? 'You see the cancellation terms with your price, before you pay.' : s.cancellation && <>Once your stay is booked: {we(s.cancellation)}</>}</> : <>{we('To cancel, or for other dates or more guests, write to the owners.')} {we(s.cancellation)}</>}</Row></>}
-          <Row t="Questions">{s.email ? <a href={`mailto:${s.email}?subject=${encodeURIComponent(`Our stay, ${fmt(s.checkin)}`)}`}>{we('Write to the owners')}</a> : s.write ? <a href="#write">{we('Write to the owners')}</a> : null}</Row></dl>{s.slug && !past && !closed && <p><Link className="s-more" href={(p => p && p !== PROPERTIES[0] ? `${p.path}/cabo` : '/cabo')(propertyOf(h.property))}>What to do in Cabo</Link></p>}</section>}
+        {(closed ? !!s.paid && s.email && !s.write : !past || (s.email && !s.write)) && <section><h2>Good to know</h2><dl>{!past && !closed && <><Row t="Beds">{h.beds}</Row><Row t="In the home">{h.inside}</Row><Row t="What you can use">{amenitiesOf(h)}</Row><Row t="House rules">{h.rules}</Row><Row t="If your plans change">{s.gift ? `Tell ${s.gift.from}. There is nothing to refund.` : s.status === 'request' ? <>You can cancel your request on this page at any time. {s.total === null ? 'You see the cancellation terms with your price, before you pay.' : s.cancellation && <>Once your stay is booked: {we(s.cancellation)}</>}</> : <>{we('To cancel, or for other dates or more guests, write to the owners.')} {we(s.cancellation)}</>}</Row></>}
+          <Row t="Questions">{s.write ? <a href="#write">{we('Write to the owners')}</a> : s.email ? <a href={`mailto:${s.email}?subject=${encodeURIComponent(`Our stay, ${fmt(s.checkin)}`)}`}>{we('Write to the owners')}</a> : null}</Row></dl>{s.slug && !past && !closed && <p><Link className="s-more" href={(p => p && p !== PROPERTIES[0] ? `${p.path}/cabo` : '/cabo')(propertyOf(h.property))}>What to do in Cabo</Link></p>}</section>}
       </div>
       <p className="in small">This page is only for you and your group. Anyone with the link can open it.</p>
     </main>
@@ -88,19 +92,28 @@ export function Stay({ id }: { id: string }) {
 /** Shows an owner's own words with any https address as a link. */
 const linked = (t: string) => t.split(/(https:\/\/[^\s<>"]+)/).map((x, i) => i % 2 ? <a key={i} href={x} target="_blank" rel="noopener noreferrer">{x}</a> : x);
 
-/** A guest who found the home here writes to the owners from this page until they have paid, and learns why to pay here. */
+/** Messages from the owners that this browser has not shown yet. There is no guest account, so it is kept here. */
+function useNews(id: string, s?: GuestStay | null) {
+  const key = 'read-' + id, last = s?.said.find(x => x.ours)?.at ?? '', [seen, setSeen] = useState<string>();
+  useEffect(() => { try { setSeen(localStorage.getItem(key) ?? ''); } catch { setSeen(''); } }, [key]);
+  const n = seen === undefined || !s?.write ? 0 : s.said.filter(x => x.ours && x.at > seen).length;
+  useEffect(() => { if (!n) return; const was = document.title; document.title = `(${n}) ${was}`; return () => { document.title = was; }; }, [n]);
+  return { n, read: () => { if (!last) return; try { localStorage.setItem(key, last); } catch {} setSeen(last); } };
+}
+
+/** The guest's side of the conversation. Someone who found the home here also learns why to pay here. */
 function Write({ id, s, due, reload }: { id: string; s: GuestStay; due: number; reload(): Promise<void> }) {
   const [text, setText] = useState(''), [team, setTeam] = useState(false), [busy, setBusy] = useState(false), [error, setError] = useState(''), [sent, setSent] = useState(''), box = useRef<HTMLTextAreaElement>(null);
   const send = async (e: FormEvent) => {
     e.preventDefault(); setBusy(true); setError('');
-    try { await store.guestWrite(id, text.trim(), team); setText(''); setTeam(false); setSent(team ? 'Sent to our team. The owners do not see it. We will write to you by email.' : 'Sent. The owners will answer by email.'); await reload(); } catch (x) { setError(errorText(x)); }
+    try { await store.guestWrite(id, text.trim(), team); setText(''); setTeam(false); setSent(team ? 'Sent to our team. The owners do not see it. We will write to you by email.' : we('Sent. The owners will answer here and by email.')); await reload(); } catch (x) { setError(errorText(x)); }
     setBusy(false);
   };
-  return <section className="about" id="write"><h2>{s.write ? 'Write to the owners' : 'Paying for your stay'}</h2>
-    {s.write && <form onSubmit={send}><label>{team ? 'Tell our team what happened' : 'Your message'}<textarea ref={box} rows={4} required minLength={2} maxLength={2000} value={text} onChange={e => { setText(e.target.value); setSent(''); }} /></label>
-      {team ? <p className="small">Only our team sees this. <button type="button" className="link" onClick={() => setTeam(false)}>Write to the owners instead</button></p> : <p className="small">We pass this on. Phone numbers and email addresses are left out until {s.found ? 'you have paid' : 'the owners say yes'}.</p>}
+  return <section className="about" id="write"><h2>{s.write ? 'Messages' : 'Paying for your stay'}</h2>
+    <Thread lines={guestSees(s)} them={OPEN ? 'The owners' : 'Us'} teamNote="to our team" />
+    {s.write && <form onSubmit={send}><label>{team ? 'Tell our team what happened' : we('Write to the owners')}<textarea ref={box} rows={4} required minLength={2} maxLength={2000} value={text} onChange={e => { setText(e.target.value); setSent(''); }} /></label>
+      {team ? <p className="small">Only our team sees this. <button type="button" className="link" onClick={() => setTeam(false)}>Write to the owners instead</button></p> : <p className="small">{s.hidden ? `We pass this on. Phone numbers and email addresses are left out until ${s.found ? 'you have paid' : we('the owners say yes')}.` : we('The owners get an email. The answer shows here, and we email you too.')}</p>}
       <button className="btn" disabled={busy}>{busy ? 'Sending…' : 'Send'}</button><p role="status">{sent}</p><p className="err" role="alert">{error}</p></form>}
-    {s.said.length > 0 && <details className="s-terms"><summary>What you wrote ({s.said.length})</summary>{s.said.map((x, i) => <p key={i}><b>{fmt(x.at.slice(0, 10))}{x.team && ', to our team'}</b><br />{x.body}</p>)}</details>}
     {s.found && due > 0 && s.total !== null && <div className="s-safe"><h3>Please pay only on this page</h3><p>You then have a record of what you paid, {s.agreement ? 'the agreement you signed, ' : ''}and our team to help if something goes wrong. We cannot help with money sent any other way.</p>{s.write && <p>If anyone asks you to pay another way, please do not. <button type="button" className="link" onClick={() => { setTeam(true); setSent(''); box.current?.focus(); }}>Tell our team</button></p>}</div>}
   </section>;
 }

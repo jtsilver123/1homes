@@ -9,6 +9,8 @@ import { channelFee, kept, ourFee } from '@/lib/money';
 import { homeOf } from '@/lib/site';
 import { store } from '@/lib/store';
 import type { Letter, Status } from '@/lib/types';
+import { Thread } from '@/components/Thread';
+import { ownerSees } from '@/lib/talk';
 import { whyFee } from './Found';
 import { Reply, nowhereToPay } from './Bookings';
 import { OWNER_STAY, Told, copyPage } from './Today';
@@ -67,15 +69,15 @@ export function EditStay({ b, act, edit, bookings, channels, home: at, mine, me,
   const reopen = async () => { setBusy(true); setError(''); try { await store.update(id!, { status: 'cancelled' }); await reload(); close(); say('Those nights are open again'); } catch (x) { setError(errorText(x)); setBusy(false); } };
   const copy = async (text: string) => { try { await navigator.clipboard.writeText(text); say('Copied'); } catch { say('Copy was blocked by the browser.', true); } };
 
-  const [note, setNote] = useState(''), [reply, setReply] = useState(''), [drafting, setDrafting] = useState(false);
-  const draft = async () => { setDrafting(true); setError(''); try { setReply((await store.assist(at.id, { id, note })).text); } catch (x) { setError(errorText(x)); } setDrafting(false); };
+  const [reply, setReply] = useState(''), [drafting, setDrafting] = useState(false), [sending, setSending] = useState(false);
+  const draft = async () => { setDrafting(true); setError(''); try { setReply((await store.assist(at.id, { id, note: reply })).text); } catch (x) { setError(errorText(x)); } setDrafting(false); };
 
   // Sent only when the owner taps, and only the words they see here.
   const direct = !b.channel && (!!b.email || !!b.hidden) && !['hold', 'expired'].includes(b.status), [letters, setLetters] = useState<Letter[]>([]);
   useEffect(() => { if (id && direct) store.letters(id).then(setLetters, () => {}); }, [id, direct]);
   const send = async () => {
-    setError('');
-    try { await store.write(id!, reply); setReply(''); setNote(''); say(store.demo ? 'Saved. In the demo no email is sent.' : `Sent to ${b.name?.split(' ')[0] || 'the guest'}.`); setLetters(await store.letters(id!).catch(() => letters)); return true; } catch (x) { setError(errorText(x)); return false; }
+    setError(''); setSending(true);
+    try { await store.write(id!, reply); setReply(''); if (!open) typed.current = false; say(store.demo ? 'Saved. In the demo no email is sent.' : `Sent to ${b.name?.split(' ')[0] || 'the guest'}.`); setLetters(await store.letters(id!).catch(() => letters)); reload().catch(() => {}); return true; } catch (x) { setError(errorText(x)); return false; } finally { setSending(false); }
   };
 
   const who = <div className="f">{!b.hidden && <><label>Email<input name="email" type="email" defaultValue={b.email} /></label><label>Phone<input name="phone" type="tel" defaultValue={b.phone} /></label></>}<label>Guests<input name="guests" type="number" min="1" max="20" defaultValue={b.guests ?? ''} /></label></div>;
@@ -83,7 +85,7 @@ export function EditStay({ b, act, edit, bookings, channels, home: at, mine, me,
     {open && !shut && !channel && !b.gift?.from && (agent ? <><div className="f"><label>Travel advisor<input name="agent" required maxLength={120} defaultValue={b.advisor?.name} /></label><label>Agency<input name="agency" maxLength={120} defaultValue={b.advisor?.agency} /></label></div><div className="f"><label>Commission, $<input type="number" min="0" step="0.01" value={comm} onChange={e => setComm(e.target.value)} /></label><label>Paid on<input name="agent_paid" type="date" defaultValue={b.advisor_paid ?? ''} /></label></div><button type="button" className="link" onClick={() => setAgent(false)}>No travel advisor</button></> : <button type="button" className="link" onClick={() => setAgent(true)}>Booked by a travel advisor?</button>)}
     {open && <label><span>Private notes<Tip about="private notes">Only the people who run this home can read these. Guests never see them.</Tip></span><textarea aria-label="Private notes" name="notes" rows={2} defaultValue={b.notes} /></label>}
   </>;
-  const unsent = !!reply.trim() && !/^Hi [^\n]*,$/.test(reply.trim()), [keep, setKeep] = useState(false);
+  const unsent = !!reply.trim(), [keep, setKeep] = useState(false);
   // Money and a missing price can be settled without opening the whole form.
   const due = asIs ? owes(asIs, at.data.payOnline) : 0, cancel = () => { setOpen(true); setTimeout(() => { const st = form.current?.elements.namedItem('status') as HTMLSelectElement | null; if (st) { st.value = 'cancelled'; form.current!.requestSubmit(); } }, 60); };
 
@@ -110,12 +112,11 @@ export function EditStay({ b, act, edit, bookings, channels, home: at, mine, me,
       {channel && <label><span>Booking site fee, %<Tip about="the booking site fee">What the booking site keeps from what the guest pays. We take it off to show what you keep.</Tip></span><input aria-label="Booking site fee, %" type="number" min="0" max="100" step="0.01" value={fee} onChange={e => setFee(e.target.value)} /></label>}</div>{channel && who}{!channel && <label>Paid so far, $<input name="paid" type="number" min="0" step="0.01" /></label>}{more}</div></details>}
     {!open && due > 0 && asIs && <div className="ask"><p><b>{usd(due)}</b> {Number(asIs.paid) > 0 ? 'is still to pay.' : 'not paid yet.'}</p><div className="acts"><Arrived b={asIs} home={at} act={act} say={say} done={close} /></div></div>}
     {!open && !shut && asIs && b.channel && b.status === 'confirmed' && !Number(b.total) && <div className="ask"><label>What did {sourceOf({ channel: b.channel }, channels)} charge the guest? $<input type="number" min="1" step="0.01" value={price} onChange={e => { e.stopPropagation(); setPrice(e.target.value); }} /></label><div className="acts"><button type="button" disabled={!(+price > 0)} onClick={async () => { if (await act(() => store.update(id!, { total: +price }), 'Price saved')) close(); }}>Save the price</button></div></div>}
-    {id && (b.email || b.hidden) && <details open={(!!asked && !!b.message) || !!letters[0]?.from_guest}><summary>{asked ? 'Reply to' : 'Write to'} {b.name?.split(' ')[0] || 'this guest'}</summary><div className="ai">
-      <label>What should it say? (optional)<input value={note} maxLength={1000} placeholder="We have a crib" onChange={e => setNote(e.target.value)} /></label>
-      <div className="acts"><button type="button" className="ghost" disabled={drafting} onClick={draft}>{drafting ? 'Writing…' : reply ? 'Write again' : 'Write it for me'}</button>{!reply && direct && <button type="button" className="link" onClick={() => setReply(`Hi ${b.name?.split(' ')[0] ?? ''},\n\n`)}>I’ll write it myself</button>}</div>
-      {reply && <><label>Read it and change anything you like<textarea rows={8} maxLength={5000} value={reply} onChange={e => setReply(e.target.value)} /></label>
-        <div className="acts">{direct && <Sure label="Send it" look="" ask={`Email this to ${b.name?.split(' ')[0] || 'the guest'}?`} yes="Yes, send it" no="Not yet" go={send} />}{b.email && <a className={direct ? 'link' : 'btn'} href={mailto(b.email, `Your stay at ${home}`, reply)}>Use my own email</a>}<button type="button" className="ghost" onClick={() => copy(reply)}>Copy</button></div></>}
-      {letters.map(l => <details key={l.id} open={l.from_guest && l === letters[0]}><summary>{l.from_guest ? `${b.name?.split(' ')[0] || 'They'} wrote${l.to_team ? ' to our team only' : ''},` : 'Sent'} {day(l.sent_at)}</summary><p className="small" style={{ whiteSpace: 'pre-wrap' }}>{l.body}</p></details>)}
+    {id && (b.email || b.hidden) && <details className="talk" open={(!!asked && !!b.message) || letters.length > 0}><summary>{direct ? letters.length || b.message ? `Messages with ${first1}` : `Write to ${first1}` : `Write to ${first1}`}</summary><div className="ai">
+      {direct && <Thread lines={ownerSees(b, letters)} them={first1} teamNote="to our team only" />}
+      <label>{direct ? 'Your message' : 'Your words'}<textarea rows={reply.length > 160 ? 8 : 4} maxLength={5000} value={reply} onChange={e => setReply(e.target.value)} /></label>
+      <div className="acts">{direct && <button type="button" disabled={sending || !reply.trim()} onClick={send}>{sending ? 'Sending…' : 'Send'}</button>}<button type="button" className="ghost" disabled={drafting} onClick={draft}>{drafting ? 'Writing…' : reply.trim() ? 'Improve my words' : 'Write it for me'}</button>{!direct && reply && <><a className="btn" href={mailto(b.email!, `Your stay at ${home}`, reply)}>Use my own email</a><button type="button" className="ghost" onClick={() => copy(reply)}>Copy</button></>}</div>
+      {direct && <p className="small">{first1} gets an email{b.advisor?.name ? '' : ', and sees it on their private page, where they can answer'}.</p>}
     </div></details>}
     {asIs && <StayPromise b={asIs} team={team} ours={!!at.data.ours} direct={paysOwner(asIs, at.data.payOnline)} say={say} />}
     {jobs}

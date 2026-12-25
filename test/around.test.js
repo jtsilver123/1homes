@@ -35,7 +35,7 @@ test('owners see who a found guest is, and how to reach them only once they have
   await w.A(`update bookings set status = 'confirmed', paid = total where id = $1`, [b]); assert.deepEqual(await hidden(), [true, '', '']);
   assert.equal((await w.sees(b, us)).email, 'dana@guest.com');
   assert.deepEqual([(await w.page(key)).email, (await w.page(key)).write], ['', true]);
-  await w.db.query('update bookings set card_paid = 100 where id = $1', [b]); assert.deepEqual(await hidden(), [false, 'dana@guest.com', '+1 (555) 010-9999']); assert.deepEqual([(await w.page(key)).email, (await w.page(key)).write], ['ana@x.com', false]);
+  await w.db.query('update bookings set card_paid = 100 where id = $1', [b]); assert.deepEqual(await hidden(), [false, 'dana@guest.com', '+1 (555) 010-9999']); assert.deepEqual([(await w.page(key)).email, (await w.page(key)).write], ['ana@x.com', true]);
 });
 
 test('where we take no card, saying yes shows how to reach them; an owner’s own guest is never hidden', async () => {

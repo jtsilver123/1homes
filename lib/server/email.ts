@@ -45,10 +45,10 @@ export const viaAdvisor = (a: unknown, id: string) => { const x = a as Partial<A
 const admin = () => `${siteUrl()}/admin`;
 
 /** Tells a home's owners and us, naming the home. */
-async function owners(home: string, subject: string, text: string, replyTo?: string) {
+async function owners(home: string, subject: string, text: string, replyTo?: string, stay = '') {
   const [to, { home: { name } }] = await Promise.all([db<string[]>('rpc/owner_emails', 'POST', { p_home: home }), site(home)]);
   if (!to?.length) throw new Error('No owner has an email address.');
-  await mailer.send({ to, subject: `${name}: ${subject}`, text: `${text}\n\n${admin()}`, ...(replyTo && { replyTo }) });
+  await mailer.send({ to, subject: `${name}: ${subject}`, text: `${text}\n\n${admin()}${stay && `?home=${home}&stay=${stay}`}`, ...(replyTo && { replyTo }) });
 }
 
 /** Their weekly prices moved, because they asked us to keep them a set % below the building. */
@@ -147,11 +147,12 @@ export async function helping(home: string, email: string) {
   } catch (e) { console.error('Helper not emailed:', (e as Error).message); return false; }
 }
 
-/** Sends a guest exactly what the owner approved. Replies go to the owner. */
+/** Sends a guest exactly what the owner approved. The answer belongs on their page, where both sides see it. */
 export async function letter(guest: Booking, text: string) {
   const { settings, home } = await site(guest.home), b = marked(guest, settings);
   if (!settings.contactEmail) throw new Error('Add a contact email under Booking rules first, so guests can reply.');
-  await mailer.send({ to: b.email, subject: `Your stay at ${home.name}`, text: b.hidden ? `${text}\n\nTo answer, write on your private page:\n${stayUrl(b.guest_key)}` : text, ...back(b, settings) });
+  const page = stayUrl(b.guest_key), agent = !!b.advisor?.name && !b.hidden; // what we write to an advisor is not on the page they may share
+  await mailer.send({ to: b.email, subject: `Your stay at ${home.name}`, text: agent || text.includes(page) ? text : `${text}\n\nTo answer, write on your private page. All our messages are there:\n${page}#write`, ...back(b, settings) });
 }
 
 /** A direct payment was marked as arrived by the helper or an owner's assistant. */
@@ -189,7 +190,7 @@ export async function guestWrote(id: string, text: string, team: boolean) {
     const { settings, home } = await site(found.home), b = marked(found, settings), who = b.name || 'A guest';
     const amount = sentAmount(text), first = (b.hidden ? noContacts(who) : who).split(' ')[0];
     if (!team && amount) return owners(b.home, `${first} says they sent ${amount}`, `For ${dates(b)}. Please look in your bank or the app itself, not only at an email or a picture.\n\nIf it is there, open Today and press “It has arrived”. If it is not there yet, there is nothing to do.`);
-    if (!team) return owners(b.home, `${b.hidden ? noContacts(who) : who} wrote to you`, `${b.hidden ? noContacts(who) : who}, ${dates(b)}:\n\n“${text}”\n\nTo answer, open their stay here:`, b.hidden ? undefined : b.email);
+    if (!team) return owners(b.home, `${b.hidden ? noContacts(who) : who} wrote to you`, `${b.hidden ? noContacts(who) : who}, ${dates(b)}:\n\n“${text}”\n\nTo answer, open their stay here:`, b.hidden ? undefined : b.email, b.id);
     const to = await db<string[]>('rpc/team_emails', 'POST', {});
     if (to?.length) await mailer.send({ to, subject: `A guest at ${home.name} needs us`, text: `${who}, ${dates(b)}, wrote to our team. The owners have not seen this.\n\n“${text}”\n\n${admin()}`, ...(b.email && { replyTo: b.email }) });
   });

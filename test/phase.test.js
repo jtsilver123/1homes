@@ -35,7 +35,7 @@ test('our own home has no fee, shows its guests at once, and only we can say it 
   const r = (await as('service_role', null, `select request_stay($1, $2, $3, 2, 'Dana Reed', 'dana@guest.com', '555 010 9999', 'Hello') r`, [h.id, D(60), D(66)]))[0].r;
   const b = (await as('authenticated', ana, 'select * from my_bookings where id = $1', [r.id]))[0]; assert.deepEqual([+b.our_pct, b.hidden, b.email], [0, false, 'dana@guest.com']);
   assert.equal(hidesContact(b, true, today()), false);
-  const page = (await as('anon', null, 'select guest_stay($1) s', [r.key]))[0].s; assert.deepEqual([page.email, page.write, page.found], ['ana@x.com', false, false]);
+  const page = (await as('anon', null, 'select guest_stay($1) s', [r.key]))[0].s; assert.deepEqual([page.email, page.write, page.hidden, page.found], ['ana@x.com', true, false, false]);
   await assert.rejects(as('authenticated', ana, `update homes set data = data - 'ours'`), /Only our team/);
   await as('authenticated', ana, `update homes set data = data || '{"maxGuests": 7}'`); await as('authenticated', us, `update homes set data = data - 'ours'`);
   // A home added later starts as someone else's, with our usual fee.

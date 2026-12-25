@@ -92,13 +92,13 @@ test('our server checks who is asking before it sends a reply or adds a helper',
   const was = globalThis.fetch, send = mailer.send; mailer.send = async m => { if (bad) throw new Error('down'); sent.push(m); };
   globalThis.fetch = async (u, o = {}) => { const p = String(u).split('/rest/v1/')[1]; calls.push([p, o.method, o.body]);
     if (p === 'rpc/my_homes') return Response.json(mine); if (p === 'rpc/main_homes') return Response.json(leads); if (p === 'rpc/is_admin') return Response.json(false);
-    if (p.startsWith('bookings?')) return Response.json([{ id: STAY, home: HOME, status: 'request', checkin: D(5), checkout: D(9), name: 'Dana', email: 'dana@x.com', sent: true }]);
+    if (p.startsWith('bookings?')) return Response.json([{ id: STAY, home: HOME, status: 'request', checkin: D(5), checkout: D(9), name: 'Dana', email: 'dana@x.com', sent: true, guest_key: id(22) }]);
     if (p.startsWith('homes?')) return Response.json([{ id: HOME, data: { contactEmail: 'ana@x.com', home: { name: 'Casa' } } }]);
     if (p === 'rpc/write_letter') return Response.json(id(30)); return new Response(''); };
   const post = (h, body) => h(new Request('https://site/x', { method: 'POST', headers: { authorization: 'Bearer t' }, body: JSON.stringify(body) }));
   try {
     assert.deepEqual(await (await post(write, { id: STAY, text: 'Yes, we do.' })).json(), { sent: true });
-    assert.deepEqual([sent[0].to, sent[0].replyTo, sent[0].text], ['dana@x.com', 'ana@x.com', 'Yes, we do.']); assert.ok(calls.some(([p, m]) => p.startsWith('letters?id=eq.') && m === 'PATCH'));
+    assert.deepEqual([sent[0].to, sent[0].replyTo, sent[0].text], ['dana@x.com', 'ana@x.com', `Yes, we do.\n\nTo answer, write on your private page. All our messages are there:\nhttps://site/stay/${id(22)}#write`]); assert.ok(calls.some(([p, m]) => p.startsWith('letters?id=eq.') && m === 'PATCH'));
     bad = true; calls.length = 0; assert.equal((await post(write, { id: STAY, text: 'Again' })).status, 502); assert.ok(!calls.some(([p]) => p.startsWith('letters?'))); bad = false;
     mine = []; assert.equal((await post(write, { id: STAY, text: 'Hi' })).status, 403); assert.equal(sent.length, 1);
     assert.deepEqual(await (await post(invite, { home: HOME, email: 'Cleo@x.com', helper: true })).json(), { sent: true });

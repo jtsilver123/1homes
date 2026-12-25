@@ -6,6 +6,8 @@ import { advisorFee, channelFee, kept, ourFee } from '@/lib/money';
 import { paysOwner } from '@/lib/found';
 import { store } from '@/lib/store';
 import type { Booking, Channel, Status } from '@/lib/types';
+import { unanswered } from '@/lib/talk';
+import { Wrote } from './Messages';
 import { Reviews } from './Reviews';
 import { Badge, Empty, More, Row, Sure, active, clashesOf, dates, hasFee, keeps, requestsOf, reveal, sourceOf, sum, type ViewProps } from './shared';
 
@@ -67,7 +69,8 @@ export function Reply({ b, done, ...p }: { b: Booking; done?(): void } & Pick<Vi
 }
 
 /** Requests and double bookings: whatever is waiting on a decision. Nothing at all when there are none. */
-export function Asks({ bookings, channels, home, mine, edit, act, say, settings, main, go }: ViewProps) {
+export function Asks(p: ViewProps) {
+  const { bookings, channels, mine, edit, act, say, settings, main, go, letters } = p;
   const requests = requestsOf(bookings), clashes = clashesOf(bookings), first = (b: Booking) => b.name.split(' ')[0] || 'the guest';
   const others = (b: Booking) => requests.filter(x => x !== b && meet(x, b));
   const settle = (b: Booking, status: Status) => act(() => store.update(b.id, { status }, b.status), status === 'confirmed' ? 'Kept. This stay is confirmed.' : 'Done. This stay is off your calendar.', () => store.update(b.id, { status: b.status }));
@@ -77,9 +80,10 @@ export function Asks({ bookings, channels, home, mine, edit, act, say, settings,
       <div><button className="ghost" onClick={() => edit(b)}>Open</button><Sure label="I cancelled this one" look={gone(b, bookings) ? '' : 'ghost'} say={`I cancelled ${b.name || 'this stay'}`} ask="Take it off your calendar?" yes="Yes, take it off" no="Not yet" go={() => settle(b, 'declined')} />{!gone(b, bookings) && <button onClick={() => settle(b, 'confirmed')}>Keep this stay</button>}</div>
     </div>)}</>}
     {requests.length > 0 && <><h2>Waiting for your reply</h2>{requests.map(b => <div className="rq" key={b.id}>
-      <div><h3>{b.name}, {dates(b)}</h3>{people(b.guests)}, {asksPrice(settings) ? `${usd(b.total)} by your rates` : usd(b.total)}{b.no_refund && ', non-refundable'}{b.phone && <><br /><a href={`tel:${b.phone.replace(/[^\d+]/g, '')}`}>{b.phone}</a></>}{kept(b) !== Number(b.total) && `. ${mine ? 'You keep' : 'Owner keeps'} ${usd(kept(b))}`}{b.message && <><br /><span className="small">“{b.message}”</span></>}{b.advisor?.name && <><br /><span className="small">Through {b.advisor.name}, {b.advisor.agency}{advisorFee(b) > 0 && `. Commission ${usd(advisorFee(b))}`}</span></>}{gone(b, bookings) ? <><br /><b className="small err">These dates are now taken, so it can only be declined.</b></> : others(b).length > 0 && <><br /><b className="small">Overlaps with {others(b).map(x => `${first(x)}’s request`).join(' and ')}. You can approve only one.</b></>}</div>
-      <div><button className="ghost" onClick={() => edit(b)}>{b.message ? 'Reply' : 'Open'}</button><Reply {...{ b, act, say, edit, bookings, settings, main, go }} /></div>
+      <div><h3>{b.name}, {dates(b)}</h3>{people(b.guests)}, {asksPrice(settings) ? `${usd(b.total)} by your rates` : usd(b.total)}{b.no_refund && ', non-refundable'}{b.phone && <><br /><a href={`tel:${b.phone.replace(/[^\d+]/g, '')}`}>{b.phone}</a></>}{kept(b) !== Number(b.total) && `. ${mine ? 'You keep' : 'Owner keeps'} ${usd(kept(b))}`}{b.message && <><br /><span className="small">“{b.message}”</span></>}{unanswered(letters, b.id)[0] && <><br /><b className="small">New message:</b> <span className="small quote">“{unanswered(letters, b.id)[0].body}”</span></>}{b.advisor?.name && <><br /><span className="small">Through {b.advisor.name}, {b.advisor.agency}{advisorFee(b) > 0 && `. Commission ${usd(advisorFee(b))}`}</span></>}{gone(b, bookings) ? <><br /><b className="small err">These dates are now taken, so it can only be declined.</b></> : others(b).length > 0 && <><br /><b className="small">Overlaps with {others(b).map(x => `${first(x)}’s request`).join(' and ')}. You can approve only one.</b></>}</div>
+      <div><button className="ghost" onClick={() => edit(b)}>{b.message || unanswered(letters, b.id).length ? 'Reply' : 'Open'}</button><Reply {...{ b, act, say, edit, bookings, settings, main, go }} /></div>
     </div>)}</>}
+    <Wrote {...p} asking={requests.map(b => b.id)} />
   </>;
 }
 

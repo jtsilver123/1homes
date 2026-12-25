@@ -184,6 +184,8 @@ export const remoteStore: Store = {
   sync: home => asOwner<SyncResult[]>('/api/sync', { home }),
   notify: async id => (await asOwner<{ sent: boolean }>('/api/notify', { id })).sent,
   write: async (id, text) => { await asOwner('/api/write', { id, text }); },
+  talk: home => run<Letter[]>(c => { const q = c.from('letters').select('id,booking,body,sent_at,seen_at,from_guest').eq('to_team', false).order('created_at', { ascending: false }).limit(500); return home ? q.eq('home', home) : q; }),
+  heard: id => run<void>(c => c.rpc('heard', { p_booking: id })),
   letters: id => run<Letter[]>(c => c.from('letters').select('id,body,sent_at,from_guest,to_team').eq('booking', id).order('created_at', { ascending: false })),
   assistants: () => run<Connected[]>(c => c.from('assistants').select('client,name,changes,created_at,used_at').order('created_at')),
   assistantChanges: home => run<Made[]>(c => c.from('assistant_asks').select('code,name,says,done_at').eq('home', home).order('done_at', { ascending: false }).limit(10)),

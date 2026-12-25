@@ -6,7 +6,7 @@ import { advisorFee, channelFee, kept, ourFee } from '@/lib/money';
 import { add, today } from '@/lib/pricing';
 import { LOGOS } from '@/lib/site';
 import { store } from '@/lib/store';
-import type { Booking, Channel, Done, HomeRow, HomeStatus, Me, Owner, Payout, Settings, Status, Task } from '@/lib/types';
+import type { Booking, Channel, Done, HomeRow, HomeStatus, Letter, Me, Owner, Payout, Settings, Status, Task } from '@/lib/types';
 
 export const LABEL: Record<Status, string> = { request: 'Request', hold: 'Paying now', confirmed: 'Confirmed', blocked: 'Closed', declined: 'Declined', cancelled: 'Cancelled', expired: 'Expired', conflict: 'Double booked' };
 export const HOME_STATUS: Record<HomeStatus, string> = { draft: 'Not live yet', live: 'Live', paused: 'Hidden' };
@@ -33,9 +33,9 @@ export interface Asked { in?: string; out?: string }
 /** Shows a short note. With `undo`, the note offers to take the change back. */
 export type Say = (text: string, bad?: boolean, undo?: () => void) => void;
 
-export type Tab = 'Today' | 'Welcome' | 'People' | 'Invite' | 'Bookings' | 'Calendar' | 'Checklist' | 'Channels' | 'Rates' | 'Payouts' | 'Home' | 'Assistant' | 'Setup' | 'Rules' | 'Settings';
+export type Tab = 'Today' | 'Welcome' | 'People' | 'Invite' | 'Bookings' | 'Messages' | 'Calendar' | 'Checklist' | 'Channels' | 'Rates' | 'Payouts' | 'Home' | 'Assistant' | 'Setup' | 'Rules' | 'Settings';
 /** Everything loaded: one home's records, or all of them on the team's first page. */
-export interface Data { bookings: Booking[]; channels: Channel[]; tasks: Task[]; done: Done[]; payouts: Payout[] }
+export interface Data { bookings: Booking[]; channels: Channel[]; tasks: Task[]; done: Done[]; payouts: Payout[]; letters: Letter[] }
 
 export interface Answered { what: 'approve' | 'more' | 'decline'; names: string; email: string; home: string | null; told: boolean; /** They came for the community and do not rent. */ stays?: boolean }
 
@@ -87,7 +87,7 @@ export const thanked = (j: { task: { name: string }; booking: Booking }) => /^th
 export const dueCount = (d: Pick<Data, 'bookings' | 'tasks' | 'done'>) => dueNow(jobs(d.bookings, d.tasks, d.done), today()).filter(j => !thanked(j)).length;
 export const pickHome = (d: Data, id: string): Data => {
   const bookings = d.bookings.filter(b => b.home === id), ids = new Set(bookings.map(b => b.id));
-  return { bookings, channels: d.channels.filter(c => c.home === id), tasks: d.tasks.filter(t => t.home === id), done: d.done.filter(x => ids.has(x.booking)), payouts: d.payouts.filter(p => p.home === id) };
+  return { bookings, channels: d.channels.filter(c => c.home === id), tasks: d.tasks.filter(t => t.home === id), done: d.done.filter(x => ids.has(x.booking)), payouts: d.payouts.filter(p => p.home === id), letters: d.letters.filter(l => ids.has(l.booking!)) };
 };
 
 export function Badge({ name }: { name: string }) {

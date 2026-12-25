@@ -65,7 +65,8 @@ export async function handler(req: Request) {
     ]);
     if (!home) return refused();
     if (b.id && !bookings.some(x => x.id === b.id)) return reply({ error: 'That stay was not found.' }, 404);
-    const messages = b.id ? [{ role: 'user' as const, content: `${DRAFT}\n\nThe stay: ${b.id}${b.note ? `\nThe owner wants it to say: ${String(b.note).slice(0, 1000)}` : ''}` }] : turns;
+    const said = b.id ? await db<{ body: string; from_guest: boolean }[]>(`letters?booking=eq.${b.id}&to_team=is.false&sent_at=not.is.null&select=body,from_guest&order=created_at.desc&limit=10`, 'GET') ?? [] : [];
+    const messages = b.id ? [{ role: 'user' as const, content: `${DRAFT}\n\nThe stay: ${b.id}${said.length ? `\nWhat they wrote to each other since, oldest first. Answer the newest message from the guest:\n${said.reverse().map(l => `${l.from_guest ? 'Guest' : 'Owner'}: ${l.body.slice(0, 1000)}`).join('\n')}` : ''}${b.note ? `\nThe owner wants it to say: ${String(b.note).slice(0, 1000)}` : ''}` }] : turns;
     if (!messages.length) return reply({ error: 'Type a question first.' }, 400);
 
     const full = await aiLimit(b.home); if (full) return full;

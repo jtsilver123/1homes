@@ -6,10 +6,12 @@ import { owner } from '@/lib/back';
 import { errorText } from '@/lib/format';
 import { colours, propertyOf } from '@/lib/properties';
 import { homeOf } from '@/lib/site';
+import { unanswered } from '@/lib/talk';
 import { store } from '@/lib/store';
 import { community } from '@/phase2/store/community';
 import type { HomeRow, Me, Owner } from '@/lib/types';
 import { Access } from './Access';
+import { Messages, wroteTo } from './Messages';
 import { Next, Waiting } from '@/phase2/admin/Applications';
 import { Assistant } from './Assistant';
 import { Bookings } from './Bookings';
@@ -32,9 +34,9 @@ import { Welcome } from './Welcome';
 import { VIEWS, type View } from '@/phase2/community/parts';
 import { HOME_STATUS, clashesOf, dueCount, payState, requestsOf, type Data, type Draft, type Answered, type Say, type Tab, type Asked, type ViewProps } from './shared';
 
-const TABS: Record<Tab, FC<ViewProps>> = { Today, Bookings, Calendar, Checklist, Payouts, Rates, Home, Welcome, Channels, People: Access, Setup, Rules, Settings, Invite, Assistant };
+const TABS: Record<Tab, FC<ViewProps>> = { Today, Bookings, Messages, Calendar, Checklist, Payouts, Rates, Home, Welcome, Channels, People: Access, Setup, Rules, Settings, Invite, Assistant };
 /** What the person sees along the top, and the pages inside each. Ask has its own button in the header. */
-const PLACES: [string, Tab[]][] = [['Today', ['Today']], ['Bookings', ['Bookings', 'Payouts', 'Checklist', 'Invite']], ['Dates & prices', ['Calendar', 'Rates']], ['Set up', ['Home', 'Welcome', 'Settings', 'Rules', 'Channels', 'People', 'Setup']], ['Ask', ['Assistant']]];
+const PLACES: [string, Tab[]][] = [['Today', ['Today']], ['Bookings', ['Bookings', 'Messages', 'Payouts', 'Checklist', 'Invite']], ['Dates & prices', ['Calendar', 'Rates']], ['Set up', ['Home', 'Welcome', 'Settings', 'Rules', 'Channels', 'People', 'Setup']], ['Ask', ['Assistant']]];
 /** Set once and rarely opened, so these wait behind Settings. */
 const DEEP: Tab[] = ['Rules', 'Channels', 'People', 'Setup'];
 const NAMES: Partial<Record<Tab, string>> = { Home: 'Your page', Welcome: 'For your guests', Bookings: 'All bookings', Checklist: 'To do', Invite: 'Invite a guest', Calendar: 'Availability', Rates: 'Prices', Payouts: 'Payments' };
@@ -60,8 +62,8 @@ export function AdminApp() {
   // Only the newest load counts, so a slow answer for one home never lands on another.
   const reload = useCallback(async () => {
     const mine = ++turn.current, place = here.current, id = place === ALL ? undefined : place;
-    const [club, homes, owners, bookings, channels, tasks, done, payouts] = await Promise.all([store.communityOpen(), store.homes(), store.owners(), store.list(id), store.channels(id), store.tasks(id), store.done(id), store.payouts(id)]);
-    if (mine === turn.current) setData({ at: place, club: club && OPEN, homes, owners, bookings: bookings.sort((a, b) => a.checkin < b.checkin ? -1 : 1), channels, tasks, done, payouts });
+    const [club, homes, owners, bookings, channels, tasks, done, payouts, letters] = await Promise.all([store.communityOpen(), store.homes(), store.owners(), store.list(id), store.channels(id), store.tasks(id), store.done(id), store.payouts(id), store.talk(id)]);
+    if (mine === turn.current) setData({ at: place, club: club && OPEN, homes, owners, bookings: bookings.sort((a, b) => a.checkin < b.checkin ? -1 : 1), channels, tasks, done, payouts, letters });
   }, []);
   const act = useCallback<ViewProps['act']>(async (f, done, undo) => {
     try { await f(); } catch (e) { say(errorText(e), true); reload().catch(() => {}); return false; } // show how things stand now
@@ -74,6 +76,9 @@ export function AdminApp() {
   const [failed, setFailed] = useState(''), typed = useRef(false);
   const [asked, setAsked] = useState<ViewProps['asked']>();
   const [reply, setReply] = useState<Answered>(), [reports, setReports] = useState(0);
+  // An email about a message opens that stay.
+  const link = useRef<string | null>(null);
+  useEffect(() => { if (state !== 'in' || !data || !link.current) return; const b = data.bookings.find(x => x.id === link.current); link.current = null; if (b) setDraft(b); }, [state, data]);
   const show = useCallback((t: Tab, view?: View) => { if (view) { setMet(true); setSocial(view); return; } setSocial(false); setTab(t); setSeen(l => l.includes(t) ? l : [...l, t]); }, []);
   const go = useCallback((t: Tab) => { show(t); write(word(t), here.current); scrollTo(0, 0); }, [show]);
   const circle = useCallback((v: View = VIEWS[0]) => { show('Today', v); write(v === VIEWS[0] ? 'community' : `community/${word(v)}`, here.current); scrollTo(0, 0); }, [show]);
@@ -101,10 +106,11 @@ export function AdminApp() {
       const who = await store.me();
       owner.set(!!who); if (!who) { setState('out'); return; }
       setMe(who);
-      const homes = await store.homes(), last = recall();
+      const homes = await store.homes(), q = new URLSearchParams(location.search), last = q.get('home') ?? recall();
+      link.current = q.get('stay');
       if (!homes.length && (await store.board().catch(() => null))?.homes.length) { owner.set(false); location.replace('/jobs'); return; } // a cleaner or local manager
       here.current = homes.length === 1 ? homes[0].id : homes.some(h => h.id === last) ? last! : who.team ? ALL : homes[0]?.id ?? '';
-      setAt(here.current); history.replaceState({ home: here.current }, '', location.href);
+      setAt(here.current); history.replaceState({ home: here.current }, '', location.pathname + location.hash);
       if (here.current) await reload();
       // A new member may arrive straight at the community.
       const at = read(); if (at) show(at.tab === 'Setup' && !who.team ? 'Today' : at.tab, at.view);
@@ -123,7 +129,9 @@ export function AdminApp() {
 
   const ready = data?.at === at, homes = data?.homes ?? [], home = homes.find(h => h.id === at), all = at === ALL;
   const list = (tabs: Tab[]) => tabs.filter(t => t !== 'Setup' || me.team), inside = PLACES.find(([, tabs]) => tabs.includes(tab))!, subs = inside[1].filter(t => !DEEP.includes(t)), shown = list(seen.includes(tab) ? seen : [...seen, tab]);
+  const wrote = ready && home ? wroteTo(data, requestsOf(data.bookings).map(b => b.id)).length : 0;
   const counts: Partial<Record<Tab, [number, string]>> = ready && home ? {
+    Messages: [new Set(unanswered(data.letters).map(l => l.booking)).size, 'new'],
     Bookings: [requestsOf(data.bookings).length + clashesOf(data.bookings).length, 'waiting'], Checklist: [dueCount(data), 'due'],
     Payouts: [me.team ? data.bookings.filter(b => b.card_paid > 0 && payState(b, home, data.payouts) === 'ready').length : 0, 'to pay'],
   } : {};
@@ -143,7 +151,7 @@ export function AdminApp() {
       {!home ? <Link href="/">View site</Link> : home.status === 'live' ? <Link href={`/homes/${home.slug}`}>View page</Link> : null}
       {<button className="q" onClick={out}>Sign out</button>}
     </header>
-    {!all && !social && <nav className="tabs" ref={bar} aria-label="Sections">{PLACES.slice(0, -1).map(([name, tabs]) => { const n = list(tabs).reduce((n, t) => n + (t === 'Checklist' ? 0 : counts[t]?.[0] ?? 0), 0); // jobs are counted inside, so this number means someone is waiting
+    {!all && !social && <nav className="tabs" ref={bar} aria-label="Sections">{PLACES.slice(0, -1).map(([name, tabs]) => { const n = list(tabs).reduce((n, t) => n + (t === 'Checklist' ? 0 : t === 'Messages' ? wrote : counts[t]?.[0] ?? 0), 0); // jobs are counted inside, and a guest who asked and wrote counts once, so this number means someone is waiting
       return <button key={name} aria-current={name === inside[0]} onClick={() => go(tabs[0])}>{name}{n > 0 && <span className="count" aria-label={`${n} waiting`}>{n}</span>}</button>; })}</nav>}
     {!all && !social && subs.length > 1 && <nav className="subs" aria-label={inside[0]}>{subs.map(t => <button key={t} aria-current={t === tab || (t === 'Settings' && DEEP.includes(tab))} onClick={() => go(t)}>{NAMES[t] ?? t}{!!counts[t]?.[0] && <span className="count" aria-label={counts[t].join(' ')}>{counts[t][0]}</span>}</button>)}</nav>}
     {met && data?.club && <main className="am" hidden={!social}><Community homes={homes} me={me} say={say} view={social || VIEWS[0]} show={circle} /></main>}

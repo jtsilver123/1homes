@@ -482,3 +482,10 @@ html:has(.savebar.on){scroll-padding-bottom:96px}
 .pick1{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;border:0;padding:0;margin:14px 0 0}.pick1 legend{padding-bottom:10px;font-weight:500}.pick1 button{min-height:56px}
 .below .steps{margin-left:0;padding-left:0}.below>button.link{justify-self:start}
 .card .acts:last-child{margin-top:12px}
+
+.quote{display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}
+.rq .small+.quote{display:inline}
+.talks .row{grid-template-columns:1fr 2fr auto}.talks .row>span:nth-child(2){display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;white-space:normal}
+.tag.new{margin-left:10px;color:var(--clay);font-weight:500}
+@media(max-width:700px){.talks .row{grid-template-columns:1fr auto}.talks .row>span:nth-child(2){grid-row:2;grid-column:1/-1}.talks .row>span:last-child{grid-row:3;grid-column:1/-1;text-align:left}.talks .row>span:last-child br{display:none}}
+.talks{margin-top:14px}

@@ -146,6 +146,10 @@ export interface Store {
   notify(id: string): Promise<boolean>;
   /** Emails a guest exactly these words. */
   write(booking: string, text: string): Promise<void>;
+  /** The newest messages of every stay, without notes to our team. */
+  talk(home?: string): Promise<Letter[]>;
+  /** What this guest wrote needs no answer. */
+  heard(booking: string): Promise<void>;
   letters(booking: string): Promise<Letter[]>;
   /** The signed-in person's own AI assistants. */
   assistants(): Promise<Connected[]>;
