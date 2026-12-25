@@ -1,3 +1,4 @@
+import type { Mark } from './talk.ts';
 import type { PropertyId } from './properties.ts';
 /** One photo with the words beside it. The first is the cover. */
 export interface Shot { id: string; name: string; text: string; src: string }
@@ -96,7 +97,7 @@ export interface GuestStay {
   /** Booked here and not paid in full, so how to get in is held back. */ locked: boolean;
   /** To sign when `name` is empty, else as they signed it. */ agreement: { text: string; name: string; at: string | null } | null;
   /** `owner`: the owners arrange it with them. `needed`: they still have to add a card. */ deposit: { amount: number; card: 'owner' | 'needed' | 'saved' | 'gone'; asked: number | null; why: string; taken: number | null; answer: string } | null;
-  /** They can write to the owners from their page. */ write: boolean; /** Neither side sees the other's contact details yet. */ hidden?: boolean; /** What they wrote when they asked for the dates. */ asked?: { body: string; at: string } | null; /** They found the home here, and pay by card on their page. */ found: boolean; /** What both sides wrote, newest first. */ said: { body: string; at: string; team: boolean; /** The owners wrote it. */ ours?: boolean }[];
+  /** They can write to the owners from their page. */ write: boolean; /** Neither side sees the other's contact details yet. */ hidden?: boolean; /** What they wrote when they asked for the dates. */ asked?: { body: string; at: string } | null; /** They found the home here, and pay by card on their page. */ found: boolean; /** What both sides wrote, newest first. */ said: { id?: string; read?: boolean; reaction?: Mark | ''; body: string; at: string; team: boolean; /** The owners wrote it. */ ours?: boolean }[];
   gift: Gift | null; payable: boolean; share: boolean; again: { in: string; out: string } | null;
 }
 export interface InviteInput { kind: 'guest' | 'owner'; home: string; sender: string; name: string; note: string; checkin: string | null; checkout: string | null; /** The owner's own nightly rate for exactly these dates. */ rate?: number | null }
@@ -156,7 +157,7 @@ export interface StayTerms {
   deposit: { saved_at: string; dropped_at: string | null; asked: number | null; why: string; asked_at: string | null; taken: number | null; answer: string; answered_at: string | null } | null;
 }
 /** A reply an owner sent a guest from here. */
-export interface Letter { id: string; booking?: string; body: string; sent_at: string; /** Answered, or marked as needing no answer. */ seen_at?: string | null; /** The guest wrote it, from their page. */ from_guest?: boolean; /** For us, not the owner. */ to_team?: boolean }
+export interface Letter { id: string; booking?: string; body: string; sent_at: string; /** Answered, or marked as needing no answer. */ seen_at?: string | null; /** When the other side saw it. */ read_at?: string | null; reaction?: Mark | ''; /** The guest wrote it, from their page. */ from_guest?: boolean; /** For us, not the owner. */ to_team?: boolean }
 
 export interface StayRequest { home: string; checkin: string; checkout: string; guests: number; name: string; email: string; phone: string; message: string; invite?: string; /** They came through the owner's own link to this home. */ sent?: boolean; advisor?: Advisor; /** They chose the non-refundable rate. */ noRefund?: boolean }
 export interface StayResult { total?: number; url?: string; key?: string }

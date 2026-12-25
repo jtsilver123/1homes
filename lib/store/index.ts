@@ -1,5 +1,6 @@
 // One data interface for the site and admin: Supabase when connected, this browser when not.
 import type { Link, AutoMail, StayTerms, Application, Board, Booking, BookingInput, Channel, Check, Cost, Official, Credit, ChannelInput, Done, GuestStay, Guide, Helper, HomePatch, HomeRow, Invite, InviteInput, Letter, Me, MyReview, OpenInvite, Owner, Payout, Review, SiteData, StayRequest, Status, StayResult, SyncResult, Task, Trip } from '../types.ts';
+import type { Mark } from '../talk.ts';
 import type { RateRule } from '../advice.ts';
 import type { Draft } from '../draft.ts';
 import type { Connected, Knock, Made, Said } from '../assistants.ts';
@@ -29,6 +30,9 @@ export interface Store {
   addCard(key: string): Promise<string | undefined>;
   /** A guest writes to the owners, or with `team` to us alone. */
   guestWrite(key: string, text: string, team?: boolean): Promise<void>;
+  /** The guest has the owners' messages on screen. */
+  guestSaw(key: string): Promise<void>;
+  guestReact(key: string, letter: string, mark: Mark | ''): Promise<void>;
   /** A link for a friend, from a guest who has stayed. Returns its key. */
   passOn(key: string, sender: string, name: string): Promise<string>;
   /** null when it was withdrawn or is too old. */
@@ -150,6 +154,9 @@ export interface Store {
   talk(home?: string): Promise<Letter[]>;
   /** What this guest wrote needs no answer. */
   heard(booking: string): Promise<void>;
+  /** An owner opened this conversation. */
+  saw(booking: string): Promise<void>;
+  react(letter: string, mark: Mark | ''): Promise<void>;
   letters(booking: string): Promise<Letter[]>;
   /** The signed-in person's own AI assistants. */
   assistants(): Promise<Connected[]>;

@@ -32,7 +32,7 @@ export const PRIVACY: Words = {
     { h: 'Who we are', p: ['Cabo Private Stays is run by the owners of the home. “We” means them. They decide how your details are used, and you can write to them about it.'] },
     { h: 'What we keep, and why', list: [
       ['When you ask for dates', 'Your name, email, dates, phone number, number of guests and price, and a message if you add one. We use these to answer you, plan your stay and stop unwanted requests.'],
-      ['On your stay page', 'What you tell us about your trip, such as your flight or a birthday, and the messages you and we write to each other. We use these to get ready for you.'],
+      ['On your stay page', 'What you tell us about your trip, such as your flight or a birthday, and the messages you and we write to each other, with when they were seen and any reactions. We use these to get ready for you.'],
       ['When you pay', 'How much was paid, and whether you told us you sent it. If you pay us directly, your bank or payment app also shows us what it normally shows the person being paid.'],
       ['If you sign a rental agreement', 'The name you typed, the words you agreed to and when you signed.'],
       ['If you write a review', 'Your first name, your words and the month you stayed. Everyone who visits the site can read these.'],

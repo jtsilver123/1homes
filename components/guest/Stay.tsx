@@ -6,6 +6,7 @@ import { errorText, fmt, usd } from '@/lib/format';
 import { dayOf, read, sentAmount, sentWords, WAYS } from '@/lib/howtopay';
 import { we } from '@/lib/voice';
 import { inviteText } from '@/lib/messages';
+import { owner } from '@/lib/back';
 import { guestSees } from '@/lib/talk';
 import { Thread } from '../Thread';
 import { nights, today } from '@/lib/pricing';
@@ -28,6 +29,15 @@ export function Stay({ id }: { id: string }) {
   useEffect(() => { try { setSealed(!localStorage.getItem('gift-' + id)); } catch {} setBack(new URLSearchParams(location.search).has('paid')); }, [id]);
   const news = useNews(id, s), landed = useRef(false);
   useEffect(() => { if (s && !landed.current && location.hash === '#write') { landed.current = true; setTimeout(() => { document.getElementById('write')?.scrollIntoView(); news.read(); }, 80); } });
+  // Their messages are on screen. An owner looking at the guest's page in their own browser does not count.
+  const talks = !!s?.write, unread = !!s?.said.some(x => x.ours && !x.read), seen = useRef(news.read); seen.current = news.read;
+  useEffect(() => {
+    const e = document.getElementById('write'); if (!e || !talks) return;
+    const o = new IntersectionObserver(([x]) => { if (!x.isIntersecting || document.hidden) return; seen.current(); if (unread && (store.demo || !owner.here())) store.guestSaw(id).catch(() => {}); }, { threshold: .4 });
+    o.observe(e); return () => o.disconnect();
+  }, [id, talks, unread]);
+  // Coming back to the page shows what arrived meanwhile.
+  useEffect(() => { const f = () => { if (!document.hidden) store.guestStay(id).then(x => x && setS(x), () => {}); }; document.addEventListener('visibilitychange', f); return () => document.removeEventListener('visibilitychange', f); }, [id]);
   const paying = s?.status === 'hold' || (back && !!s?.payable);
   useEffect(() => { if (!paying) return; const t = setInterval(load, 4000); return () => clearInterval(t); }, [paying, load]);
 
@@ -110,7 +120,7 @@ function Write({ id, s, due, reload }: { id: string; s: GuestStay; due: number; 
     setBusy(false);
   };
   return <section className="about" id="write"><h2>{s.write ? 'Messages' : 'Paying for your stay'}</h2>
-    <Thread lines={guestSees(s)} them={OPEN ? 'The owners' : 'Us'} teamNote="to our team" />
+    <Thread lines={guestSees(s)} them={OPEN ? 'The owners' : 'Us'} teamNote="to our team" react={s.write ? async (x, m) => { try { await store.guestReact(id, x, m); await reload(); } catch (e) { setError(errorText(e)); } } : undefined} />
     {s.write && <form onSubmit={send}><label>{team ? 'Tell our team what happened' : we('Write to the owners')}<textarea ref={box} rows={4} required minLength={2} maxLength={2000} value={text} onChange={e => { setText(e.target.value); setSent(''); }} /></label>
       {team ? <p className="small">Only our team sees this. <button type="button" className="link" onClick={() => setTeam(false)}>Write to the owners instead</button></p> : <p className="small">{s.hidden ? `We pass this on. Phone numbers and email addresses are left out until ${s.found ? 'you have paid' : we('the owners say yes')}.` : we('The owners get an email. The answer shows here, and we email you too.')}</p>}
       <button className="btn" disabled={busy}>{busy ? 'Sending…' : 'Send'}</button><p role="status">{sent}</p><p className="err" role="alert">{error}</p></form>}

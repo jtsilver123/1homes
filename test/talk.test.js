@@ -4,7 +4,7 @@ import { database, id } from '../testing/db.js';
 import { add, today } from '../lib/pricing.ts';
 import { sentWords } from '../lib/howtopay.ts';
 import { cancelled, confirmation, received } from '../lib/messages.ts';
-import { guestSees, ownerSees, talks, unanswered } from '../lib/talk.ts';
+import { MARKS, guestSees, ownerSees, talks, unanswered } from '../lib/talk.ts';
 
 const us = id(1), ana = id(2), bo = id(3), D = n => add(today(), n);
 async function world() {
@@ -52,4 +52,22 @@ test('emails send guests to their page to answer', () => {
   const b = { checkin: '2027-05-01', checkout: '2027-05-08', name: 'Dana Reed', guests: 2, total: 5000, paid: 0, sent: true }, p = 'https://site/stay/x';
   for (const t of [received(b, 'Casa', p, true), confirmation(b, 'Casa', '', p, true, true), cancelled(b, 'Casa', p)]) { assert.match(t, /write to (us|the owners)/i); assert.doesNotMatch(t, /Reply to this email/); assert.ok(t.includes(p)); }
   assert.match(confirmation({ ...b, advisor: { name: 'Ag Ent' } }, 'Casa', '', p, true), /Reply to this email/);
+});
+
+test('each side sees that a message was seen, and can react to the other’s', async () => {
+  const w = await world(); await w.guest('And parking?'); await w.owner('Yes, one space.'); await w.guest('They asked me to wire it', true);
+  const L = async () => Object.fromEntries((await w.db.query('select * from letters')).rows.map(l => [l.body, l])), ours = 'Yes, one space.', theirs = 'And parking?', anon = (q, a) => w.as('anon', null, q, a);
+  // Our team looking in, or an owner of another home, is not the owner having seen it.
+  for (const who of [us, bo]) await w.as('authenticated', who, 'select saw_letters($1)', [w.r.id]); assert.equal((await L())[theirs].read_at, null);
+  await w.A('select saw_letters($1)', [w.r.id]); let l = await L(); assert.ok(l[theirs].read_at); assert.equal(l[ours].read_at, null); assert.equal(l['They asked me to wire it'].read_at, null);
+  await anon('select guest_saw($1)', [id(99)]); assert.equal((await L())[ours].read_at, null); await anon('select guest_saw($1)', [w.r.key]); assert.ok((await L())[ours].read_at);
+  await anon('select guest_react($1, $2, $3)', [w.r.key, l[ours].id, 'love']); let s = await w.page(); assert.deepEqual(guestSees(s).slice(1, 3).map(x => [x.mine, x.read, x.reaction]), [[true, true, ''], [false, true, 'love']]);
+  // Only the other side's words, only these marks, only with the right link.
+  await assert.rejects(anon('select guest_react($1, $2, $3)', [w.r.key, l[theirs].id, 'love']), /no longer here/); await assert.rejects(anon('select guest_react($1, $2, $3)', [id(99), l[ours].id, 'like']), /no longer here/);
+  await assert.rejects(anon('select guest_react($1, $2, $3)', [w.r.key, l[ours].id, '<b>'])); await assert.rejects(w.A('select react($1, $2)', [l[ours].id, 'like']), /no longer here/); await assert.rejects(w.as('authenticated', bo, 'select react($1, $2)', [l[theirs].id, 'like']), /no longer here/);
+  await assert.rejects(anon('select react($1, $2)', [l[theirs].id, 'like']), /permission denied/); await assert.rejects(anon('select guest_letters($1)', [w.r.key]), /permission denied/);
+  // An owner's reaction answers the message. Taking it back leaves it answered.
+  await w.guest('Thank you!'); assert.deepEqual(await w.waits(), ['Thank you!']); l = await L(); await w.A('select react($1, $2)', [l['Thank you!'].id, 'cheer']); assert.deepEqual(await w.waits(), []); await w.A(`select react($1, '')`, [l['Thank you!'].id]); assert.deepEqual(await w.waits(), []);
+  await w.db.query(`update bookings set advisor = '{"name": "Ag Ent"}' where id = $1`, [w.r.id]); await assert.rejects(anon('select guest_react($1, $2, $3)', [w.r.key, l[ours].id, 'like']), /no longer here/);
+  for (const m of Object.keys(MARKS)) await w.A('select react($1, $2)', [l[theirs].id, m]);
 });

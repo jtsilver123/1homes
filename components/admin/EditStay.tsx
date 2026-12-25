@@ -10,7 +10,7 @@ import { homeOf } from '@/lib/site';
 import { store } from '@/lib/store';
 import type { Letter, Status } from '@/lib/types';
 import { Thread } from '@/components/Thread';
-import { ownerSees } from '@/lib/talk';
+import { ownerSees, type Mark } from '@/lib/talk';
 import { whyFee } from './Found';
 import { Reply, nowhereToPay } from './Bookings';
 import { OWNER_STAY, Told, copyPage } from './Today';
@@ -74,7 +74,12 @@ export function EditStay({ b, act, edit, bookings, channels, home: at, mine, me,
 
   // Sent only when the owner taps, and only the words they see here.
   const direct = !b.channel && (!!b.email || !!b.hidden) && !['hold', 'expired'].includes(b.status), [letters, setLetters] = useState<Letter[]>([]);
-  useEffect(() => { if (id && direct) store.letters(id).then(setLetters, () => {}); }, [id, direct]);
+  useEffect(() => {
+    if (!id || !direct) return;
+    const look = () => { if (!document.hidden) store.letters(id).then(l => { setLetters(l); if (l.some(x => x.from_guest && !x.to_team && !x.read_at)) store.saw(id).catch(() => {}); }, () => {}); };
+    look(); document.addEventListener('visibilitychange', look); return () => document.removeEventListener('visibilitychange', look);
+  }, [id, direct]);
+  const react = async (l: string, m: Mark | '') => { try { await store.react(l, m); setLetters(await store.letters(id!)); reload().catch(() => {}); } catch (x) { setError(errorText(x)); } };
   const send = async () => {
     setError(''); setSending(true);
     try { await store.write(id!, reply); setReply(''); if (!open) typed.current = false; say(store.demo ? 'Saved. In the demo no email is sent.' : `Sent to ${b.name?.split(' ')[0] || 'the guest'}.`); setLetters(await store.letters(id!).catch(() => letters)); reload().catch(() => {}); return true; } catch (x) { setError(errorText(x)); return false; } finally { setSending(false); }
@@ -113,7 +118,7 @@ export function EditStay({ b, act, edit, bookings, channels, home: at, mine, me,
     {!open && due > 0 && asIs && <div className="ask"><p><b>{usd(due)}</b> {Number(asIs.paid) > 0 ? 'is still to pay.' : 'not paid yet.'}</p><div className="acts"><Arrived b={asIs} home={at} act={act} say={say} done={close} /></div></div>}
     {!open && !shut && asIs && b.channel && b.status === 'confirmed' && !Number(b.total) && <div className="ask"><label>What did {sourceOf({ channel: b.channel }, channels)} charge the guest? $<input type="number" min="1" step="0.01" value={price} onChange={e => { e.stopPropagation(); setPrice(e.target.value); }} /></label><div className="acts"><button type="button" disabled={!(+price > 0)} onClick={async () => { if (await act(() => store.update(id!, { total: +price }), 'Price saved')) close(); }}>Save the price</button></div></div>}
     {id && (b.email || b.hidden) && <details className="talk" open={(!!asked && !!b.message) || letters.length > 0}><summary>{direct ? letters.length || b.message ? `Messages with ${first1}` : `Write to ${first1}` : `Write to ${first1}`}</summary><div className="ai">
-      {direct && <Thread lines={ownerSees(b, letters)} them={first1} teamNote="to our team only" />}
+      {direct && <Thread lines={ownerSees(b, letters)} them={first1} teamNote="to our team only" react={react} />}
       <label>{direct ? 'Your message' : 'Your words'}<textarea rows={reply.length > 160 ? 8 : 4} maxLength={5000} value={reply} onChange={e => setReply(e.target.value)} /></label>
       <div className="acts">{direct && <button type="button" disabled={sending || !reply.trim()} onClick={send}>{sending ? 'Sending…' : 'Send'}</button>}<button type="button" className="ghost" disabled={drafting} onClick={draft}>{drafting ? 'Writing…' : reply.trim() ? 'Improve my words' : 'Write it for me'}</button>{!direct && reply && <><a className="btn" href={mailto(b.email!, `Your stay at ${home}`, reply)}>Use my own email</a><button type="button" className="ghost" onClick={() => copy(reply)}>Copy</button></>}</div>
       {direct && <p className="small">{first1} gets an email{b.advisor?.name ? '' : ', and sees it on their private page, where they can answer'}.</p>}
