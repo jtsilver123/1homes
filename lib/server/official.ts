@@ -9,11 +9,11 @@ import type { HomeRow, Official, Settings } from '../types.ts';
 import { db, env, refused, reply, runs } from './db.ts';
 
 // Reads what the building itself asks for a home of the same size, from the prices on its own booking page. The owner says the building agreed to this.
-// Few and slow on purpose: once a week for each home, a couple of dates for each of the owner's seasons.
+// Few and slow on purpose: once a week for each home, up to three dates for each of the owner's seasons.
 const round = (n: number) => Math.round(n * 100) / 100;
 const FEED = 'https://1hotels.dolli.cloud/api', AGENT = 'CaboPrivateStays-RateCheck/1.0';
 export interface Dates { checkin: string; checkout: string }
-export interface Price { nightly: number; /** Their service charge a night. */ service: number; /** All a guest pays a night, tax included. */ full: number; /** The same two for their lowest price a guest can still cancel, when there is one. */ flex?: number; flexService?: number }
+export interface Price { /** Which of their homes. */ room: string; nightly: number; /** Their service charge a night. */ service: number; /** All a guest pays a night, tax included. */ full: number; /** The same two for their lowest price a guest can still cancel, when there is one. */ flex?: number; flexService?: number }
 export interface Found extends Dates, Price {}
 interface Rate { roomTypeCode?: string; rates?: { /** One with a day to cancel by can be cancelled. */ cancelPolicies?: { deadline?: unknown }[]; total?: { amountBeforeTax?: number; amountAfterTax?: number; currencyCode?: string; decimals?: number; taxes?: { tax?: { type?: string; amount?: number; effectiveDate?: string; expireDate?: string }[] } } }[] }
 
@@ -25,7 +25,8 @@ export function toAsk(S: Settings, now: string): Dates[][] {
     if (Array.from({ length: least }, (_, n) => at(add(checkin, n))).some(x => x !== name)) continue;
     by.set(name, [...by.get(name) ?? [], { checkin, checkout: add(checkin, least) }]);
   }
-  return [...by.values()].map(l => [...new Set([.5, .2, .8].map(p => l[Math.floor(p * (l.length - 1))]))]);
+  const each = Math.min(3, Math.max(1, Math.floor(36 / by.size))); // our host allows 50 requests in one go
+  return [...by.values()].map(l => [...new Set([.5, .2, .8].slice(0, each).map(p => l[Math.floor(p * (l.length - 1))]))]);
 }
 
 /** Their code for a service charge, which is listed among the taxes. */
@@ -36,7 +37,7 @@ export function lowest(answer: unknown, rooms: readonly string[], n: number): Pr
   const list = (Array.isArray(answer) ? answer : []).flatMap(x => (x as { roomRates?: Rate[] })?.roomRates ?? []);
   for (const room of rooms) {
     const l = list.filter(r => r.roomTypeCode === room).flatMap(r => r.rates ?? []).flatMap(({ total: t, cancelPolicies: c }) => t?.currencyCode === 'USD' && Number(t.amountBeforeTax) > 0 ? [((unit: number) => ({ flex: !!c?.some(x => x.deadline), nightly: round(Number(t.amountBeforeTax) / unit / n), service: round((t.taxes?.tax ?? []).reduce((a, x) => a + (x.type === SERVICE ? (Number(x.amount) || 0) * (x.effectiveDate && x.expireDate ? nights(x.effectiveDate, x.expireDate) + 1 : n) : 0), 0) / unit / n), full: round(Math.max(Number(t.amountAfterTax) || 0, Number(t.amountBeforeTax)) / unit / n) }))(10 ** (t.decimals ?? 2))] : []);
-    if (l.length) { const [{ flex: _, ...low }] = l.sort((a, b) => a.nightly - b.nightly), f = l.find(x => x.flex); return { ...low, ...(f && { flex: f.nightly, flexService: f.service }) }; }
+    if (l.length) { const [{ flex: _, ...low }] = l.sort((a, b) => a.nightly - b.nightly), f = l.find(x => x.flex); return { room, ...low, ...(f && { flex: f.nightly, flexService: f.service }) }; }
   }
   return null;
 }
@@ -50,15 +51,16 @@ async function ask(path: string, init: RequestInit = {}) {
 async function look(S: Settings, o: NonNullable<ReturnType<typeof officialRooms>>): Promise<Found[]> {
   const { accessToken } = await ask('tokens?dolliversion=v2', { method: 'POST', body: '{}' }) as { accessToken?: string };
   if (!accessToken) throw new Error('The building’s prices did not open');
-  const out: Found[] = [], todo = toAsk(S, today());
+  const out: Found[] = [], todo = toAsk(S, today()); let failed: Error | undefined;
   const one = async () => {
     for (let l = todo.shift(); l; l = todo.shift()) for (const d of l) {
       const q = new URLSearchParams({ dolliversion: 'v2', start: d.checkin, end: d.checkout, adult: '2', child: '0', hotelCode: o.hotel, primaryLangId: 'en', exactMatchOnly: 'false' });
-      const price = lowest(await ask(`hotel/room-stays?${q}`, { headers: { authorization: `Bearer ${accessToken}` } }), o.rooms, nights(d.checkin, d.checkout));
-      if (price) { out.push({ ...d, ...price }); break; }
+      const answer = await ask(`hotel/room-stays?${q}`, { headers: { authorization: `Bearer ${accessToken}` } }).catch((e: Error) => { failed = e; }), price = lowest(answer, o.rooms, nights(d.checkin, d.checkout)); // one date that fails does not lose the rest
+      if (price) out.push({ ...d, ...price });
     }
   };
   await Promise.all([one(), one()]);
+  if (!out.length && failed) throw failed;
   return out;
 }
 

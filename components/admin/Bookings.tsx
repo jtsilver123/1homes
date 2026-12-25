@@ -2,10 +2,11 @@ import { useState } from 'react';
 import { add, nights, today } from '@/lib/pricing';
 import { errorText, fmt, people, usd } from '@/lib/format';
 import { advisorFee, channelFee, kept, ourFee } from '@/lib/money';
+import { paysOwner } from '@/lib/found';
 import { store } from '@/lib/store';
 import type { Booking, Channel, Status } from '@/lib/types';
 import { Reviews } from './Reviews';
-import { Badge, Empty, More, Row, Sure, active, clashesOf, dates, hasFee, keeps, requestsOf, sourceOf, sum, type ViewProps } from './shared';
+import { Badge, Empty, More, Row, Sure, active, clashesOf, dates, hasFee, keeps, requestsOf, reveal, sourceOf, sum, type ViewProps } from './shared';
 
 export function Bookings(p: ViewProps) {
   const { bookings, channels, home, mine, edit } = p, t = today(), e90 = add(t, 90);
@@ -46,13 +47,19 @@ const answer = async (b: Booking, status: 'confirmed' | 'declined', { act, say, 
 /** Someone else already has these nights. Nights we kept for this very guest are not in their way. */
 const gone = (b: Booking, bookings: Booking[]) => bookings.find(x => x.id !== b.id && (active(x) || (x.status === 'conflict' && x.channel)) && !(x.held && x.invite && x.invite === b.invite) && meet(x, b));
 /** Approve and Decline, on the list and inside the stay itself. */
-export function Reply({ b, done, ...p }: { b: Booking; done?(): void } & Pick<ViewProps, 'act' | 'say' | 'edit' | 'bookings'>) {
-  const first = b.name.split(' ')[0] || 'the guest';
-  return <><Sure label="Decline" look="ghost" say={`Decline ${b.name}`} ask={`Decline and email ${first}?`} yes="Yes, decline" no="Not yet" go={() => answer(b, 'declined', p, done)} />{!gone(b, p.bookings) && <Sure label="Approve" look="" say={`Approve ${b.name}`} ask={`Approve and email ${first}?`} yes="Yes, approve" no="Not yet" go={() => answer(b, 'confirmed', p, done)} />}</>;
+export function Reply({ b, done, ...p }: { b: Booking; done?(): void } & Pick<ViewProps, 'act' | 'say' | 'edit' | 'bookings' | 'settings' | 'main' | 'go'>) {
+  const first = b.name.split(' ')[0] || 'the guest', [stop, setStop] = useState(false);
+  // A yes with nowhere to pay leaves the guest stuck, so check once before it goes.
+  const yes = async () => {
+    if (paysOwner(b, p.settings.payOnline) && Number(b.total) > Number(b.paid) && !await store.guide(b.home).then(g => g.pay.trim(), () => 'unknown')) return setStop(true);
+    return answer(b, 'confirmed', p, done);
+  };
+  if (stop) return <div className="ask whole" role="alert"><p>{first} would not see how to pay {usd(Number(b.total))}. {p.main ? 'Add your Zelle or Venmo first. It takes about 2 minutes.' : 'The main owner adds that, under Bookings, then Payments.'}</p><div className="acts">{p.main && <button type="button" onClick={() => { done?.(); p.go('Payouts'); reveal('pay-words'); }}>Add how to pay</button>}<button type="button" className="ghost" onClick={() => answer(b, 'confirmed', p, done)}>Say yes anyway</button><button type="button" className="link" onClick={() => setStop(false)}>Not yet</button></div></div>;
+  return <><Sure label="Decline" look="ghost" say={`Decline ${b.name}`} ask={`Decline and email ${first}?`} yes="Yes, decline" no="Not yet" go={() => answer(b, 'declined', p, done)} />{!gone(b, p.bookings) && <Sure label="Approve" look="" say={`Approve ${b.name}`} ask={`Approve and email ${first}?`} yes="Yes, approve" no="Not yet" go={yes} />}</>;
 }
 
 /** Requests and double bookings: whatever is waiting on a decision. Nothing at all when there are none. */
-export function Asks({ bookings, channels, home, mine, edit, act, say }: ViewProps) {
+export function Asks({ bookings, channels, home, mine, edit, act, say, settings, main, go }: ViewProps) {
   const requests = requestsOf(bookings), clashes = clashesOf(bookings), first = (b: Booking) => b.name.split(' ')[0] || 'the guest';
   const others = (b: Booking) => requests.filter(x => x !== b && meet(x, b));
   const settle = (b: Booking, status: Status) => act(() => store.update(b.id, { status }, b.status), status === 'confirmed' ? 'Kept. This stay is confirmed.' : 'Done. This stay is off your calendar.', () => store.update(b.id, { status: b.status }));
@@ -63,7 +70,7 @@ export function Asks({ bookings, channels, home, mine, edit, act, say }: ViewPro
     </div>)}</>}
     {requests.length > 0 && <><h2>Waiting for your reply</h2>{requests.map(b => <div className="rq" key={b.id}>
       <div><h3>{b.name}, {dates(b)}</h3>{people(b.guests)}, {usd(b.total)}{b.no_refund && ', non-refundable'}{kept(b) !== Number(b.total) && `. ${mine ? 'You keep' : 'Owner keeps'} ${usd(kept(b))}`}{b.message && <><br /><span className="small">“{b.message}”</span></>}{b.advisor?.name && <><br /><span className="small">Through {b.advisor.name}, {b.advisor.agency}{advisorFee(b) > 0 && `. Commission ${usd(advisorFee(b))}`}</span></>}{gone(b, bookings) ? <><br /><b className="small err">These dates are now taken, so it can only be declined.</b></> : others(b).length > 0 && <><br /><b className="small">Overlaps with {others(b).map(x => `${first(x)}’s request`).join(' and ')}. You can approve only one.</b></>}</div>
-      <div><button className="ghost" onClick={() => edit(b)}>{b.message ? 'Reply' : 'Open'}</button><Reply {...{ b, act, say, edit, bookings }} /></div>
+      <div><button className="ghost" onClick={() => edit(b)}>{b.message ? 'Reply' : 'Open'}</button><Reply {...{ b, act, say, edit, bookings, settings, main, go }} /></div>
     </div>)}</>}
   </>;
 }

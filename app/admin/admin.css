@@ -27,7 +27,7 @@
 .tabs{display:flex;overflow-x:auto;scrollbar-width:none;border-bottom:1px solid var(--line);padding:0 max(3vw,16px);background:#fff;position:sticky;top:0;z-index:5}
 .tabs::-webkit-scrollbar{display:none}
 .tabs button{flex:none;background:none;border:0;color:var(--mute);padding:10px 16px;min-height:44px;margin:7px 0}
-.tabs button:hover{background:color-mix(in srgb,var(--soft) 55%,#fff);color:var(--ink)}
+.tabs button:hover{background:none;color:var(--ink)}
 .tabs button[aria-current=true]{color:var(--ink);background:var(--soft)}
 .tabs button:focus-visible{outline-offset:-3px}
 .count{margin-left:8px;min-width:22px;padding:3px 7px;border-radius:11px;background:var(--clay);color:#fff;font-size:14px;line-height:16px}
@@ -474,6 +474,7 @@ html:has(.savebar.on){scroll-padding-bottom:96px}
 .below{display:grid;gap:16px}.below>*{margin:0}
 .below .steps{display:flex;align-items:center;gap:14px;flex-wrap:wrap;font-size:21px}.below .steps b{min-width:2.2em;text-align:center;font-weight:500}.below .steps button{width:48px;min-height:48px;padding:0;font-size:22px}
 .below table{width:100%;border-collapse:collapse}.below :is(th,td){text-align:right;font-weight:400;padding:12px 0 12px 14px;border-top:1px solid var(--line);vertical-align:baseline;white-space:nowrap}.below :is(th,td):first-child{text-align:left;padding-left:0;white-space:normal}.below thead th{border-top:0;font-size:15px;color:var(--mute);padding-block:0 8px}.below td b{font-weight:500}.below s{color:var(--mute)}
+.below .conf{display:block}.below .conf.High{color:var(--sea)}.below .conf.Low{color:var(--clay)}.rq .ask.whole{display:block;flex:1 1 100%;margin:0}.rq div:has(> .ask.whole) > :not(.ask){display:none}.rq .ask .acts{flex-wrap:wrap}.below .from>.small{display:block;margin-top:6px}
 .below .from+.from{border-top:1px solid var(--line);padding-top:14px}.below .from .acts{gap:20px}
 /* Settings: a short list of pages. */
 .sets{display:grid;padding:0!important}.sets button{display:grid;grid-template-columns:1fr auto;gap:2px 16px;text-align:left;background:none;color:var(--ink);border:0;border-radius:0;padding:18px 22px;min-height:64px;align-items:center}.sets button+button{border-top:1px solid var(--line)}.sets button:hover{background:var(--tint)}.sets b{font-weight:500}.sets span{grid-column:1;color:var(--mute);font-size:16px}.sets i{grid-area:1/2/3/3;font-style:normal;color:var(--mute)}

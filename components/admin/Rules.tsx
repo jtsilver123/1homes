@@ -6,7 +6,7 @@ import { More, saveData, type ViewProps } from './shared';
 
 /** Who may book, and on what terms. Set once. The form starts again whenever saved rules change. */
 export function Rules(p: ViewProps) {
-  const { cancellation, taxRate, maxGuests, maxAdvanceDays, contactEmail, advisorPct, sample, instantBook, payOnline } = p.settings, key = JSON.stringify([cancellation, taxRate, maxGuests, maxAdvanceDays, contactEmail, advisorPct, sample, instantBook, payOnline]);
+  const { cancellation, taxRate, maxGuests, maxAdvanceDays, contactEmail, advisorPct, sample, instantBook, payOnline, notice, payDays } = p.settings, key = JSON.stringify([cancellation, taxRate, maxGuests, maxAdvanceDays, contactEmail, advisorPct, sample, instantBook, payOnline, notice, payDays]);
   return <><Form key={key} {...p} /><Terms home={p.home} act={p.act} /></>;
 }
 
@@ -21,11 +21,11 @@ function Form({ me, home, settings: S, act, go, mine }: ViewProps) {
     if (S.sample && real && !sure.current) { setAsk(`Guests will see ${usd(S.baseRate)} a night most of the year, ${S.cleaningFee ? `plus ${usd(S.cleaningFee)} for cleaning` : 'cleaning included'}. Is that right?`); return; }
     setAsk('');
     act(() => saveData(home.id, now => ({
-      ...now, taxRate: +(num('taxRate') / 100).toFixed(6), maxGuests: num('maxGuests'), maxAdvanceDays: num('maxAdvanceDays'), cancellation: text('cancellation'), contactEmail: text('contactEmail').trim(), sample: !real, advisorPct: num('advisorPct'),
+      ...now, taxRate: +(num('taxRate') / 100).toFixed(6), maxGuests: num('maxGuests'), maxAdvanceDays: num('maxAdvanceDays'), cancellation: text('cancellation'), contactEmail: text('contactEmail').trim(), sample: !real, advisorPct: num('advisorPct'), notice: num('notice'), payDays: num('payDays'),
       ...me.team && { instantBook: text('pays') === 'instant', payOnline: text('pays') !== 'direct' },
     })), !real ? 'Saved. Guests cannot book until you switch on “Let guests book”.' : S.sample ? 'Booking is on. Guests can ask for dates now.' : 'Saved');
   };
-  const num = (name: string, label: string, value: number, step = 1, min = 0) => <label>{label}<input name={name} type="number" min={min} step={step} defaultValue={value} required /></label>;
+  const num = (name: string, label: string, value: number, step = 1, min = 0, most?: number) => <label>{label}<input name={name} type="number" min={min} step={step} defaultValue={value} required {...most && { max: most }} /></label>;
   const pays = <fieldset><legend>Who can pay, and how</legend>{([
     ['direct', S.ours ? 'Straight to you: Zelle, Venmo or bank transfer' : 'No card payment yet', 'You say yes to each stay, and mark it as paid when the money arrives'],
     ['card', 'By card, once you say yes', 'Needs Stripe. Each stay is marked as paid by itself'],
@@ -40,8 +40,10 @@ function Form({ me, home, settings: S, act, go, mine }: ViewProps) {
       <label className="sw tick"><input type="checkbox" name="real" defaultChecked={!S.sample} /><span>My prices are right. Let guests book<span className="hint">It starts when you press Save</span></span></label>
       {need && <p className="err" id="need-rule" role="alert">{need}</p>}
     </div>
-    <More title="Tax, number of guests and more" hint={`${+(S.taxRate * 100).toFixed(2)}% tax, up to ${S.maxGuests} guests`}><div className="stack">
+    <More title="Tax, guests, notice and days to pay" hint={`${+(S.taxRate * 100).toFixed(2)}% tax, up to ${S.maxGuests} guests${S.notice ? `, ${S.notice} ${S.notice === 1 ? 'day' : 'days'} of notice` : ''}${S.payDays ? `, ${S.payDays} ${S.payDays === 1 ? 'day' : 'days'} to pay` : ''}`}><div className="stack">
       <div className="f">{num('taxRate', 'Tax, %', +(S.taxRate * 100).toFixed(4), 0.01)}{num('maxGuests', 'Most guests', S.maxGuests, 1, 1)}{num('maxAdvanceDays', 'How many days ahead guests can book', S.maxAdvanceDays)}</div>
+      <div className="f">{num('notice', 'Days of notice before a guest arrives (0 for none)', S.notice ?? 0, 1, 0, 60)}{num('payDays', 'Days to pay after you say yes (0 for no date)', S.payDays ?? 0, 1, 0, 60)}</div>
+      <p className="small">If a payment is late, we tell you. We never cancel a stay by ourselves.</p>
       {num('advisorPct', 'Travel advisor commission, % of the nights (0 for none)', S.advisorPct ?? 0, 0.5)}
     </div></More>
     {me.team ? <More title={S.payOnline || S.instantBook ? 'Card payment' : 'Take cards later'} hint={S.instantBook ? 'On. Guests pay when they book' : S.payOnline ? 'On. Guests pay once you say yes' : S.ours ? 'For now, guests pay you directly' : 'Off'}>{pays}</More>

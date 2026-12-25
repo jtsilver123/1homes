@@ -80,7 +80,7 @@ function HostPhoto({ home, src, act, say }: { src?: string } & Pick<ViewProps, '
 type Change = (l: Shot[]) => Shot[];
 function Photos({ home, photos, act, say }: { photos: Shot[] } & Pick<ViewProps, 'home' | 'act' | 'say'>) {
   // Shows a change at once, while it is still being saved.
-  const [early, setEarly] = useState<Shot[]>(), waiting = useRef(0), shown = early ?? photos, [busy, setBusy] = useState(''), list = useRef<HTMLOListElement>(null);
+  const [early, setEarly] = useState<Shot[]>(), waiting = useRef(0), shown = early ?? photos, [busy, setBusy] = useState(''), [all, setAll] = useState(false), list = useRef<HTMLOListElement>(null);
   const change = async (f: Change, done?: string, undo?: Change) => {
     const write = (g: Change) => () => saveData(home.id, s => ({ ...s, home: { ...s.home, photos: g(s.home?.photos ?? []) } }));
     waiting.current++; setEarly(l => f(l ?? photos));
@@ -88,12 +88,13 @@ function Photos({ home, photos, act, say }: { photos: Shot[] } & Pick<ViewProps,
     if (!--waiting.current) setEarly(undefined);
     return good;
   };
+  const cover = (x: Shot, i: number) => { change(l => [x, ...l.filter(y => y.id !== x.id)], 'Now the first photo guests see', l => { const r = l.filter(y => y.id !== x.id); return [...r.slice(0, i), x, ...r.slice(i)]; }); list.current?.scrollIntoView({ block: 'start' }); };
   const edit = (id: string, p: Partial<Shot>, done: string) => change(l => l.map(x => x.id === id ? { ...x, ...p } : x), done);
   const add = async (files: File[]) => {
     let good = 0, problem = '';
     for (const [i, file] of files.entries()) {
       setBusy(files.length > 1 ? `Adding ${i + 1} of ${files.length}…` : 'Adding…');
-      try { const src = await store.uploadPhoto(home.id, file); if (await change(l => [...l, { id: crypto.randomUUID(), name: '', text: '', src }])) good++; else problem = 'It could not be saved.'; } catch (e) { problem = errorText(e); }
+      try { const src = await store.uploadPhoto(home.id, file); if (await change(l => [...l, { id: crypto.randomUUID(), name: '', text: '', src }])) { good++; setAll(true); } else problem = 'It could not be saved.'; } catch (e) { problem = errorText(e); }
     }
     setBusy('');
     say(problem ? `${good ? `${good} added. ` : ''}${files.length - good} could not be added. ${problem}` : good > 1 ? `${good} photos added` : 'Photo added', !!problem);
@@ -117,15 +118,17 @@ function Photos({ home, photos, act, say }: { photos: Shot[] } & Pick<ViewProps,
   const pick = (label: string, go: (l: File[]) => void, many = false, say?: string, kind = 'ghost') => <label className={`btn file ${kind} ${busy ? 'off' : ''}`}>{label}<input type="file" accept="image/*" multiple={many} aria-label={say} disabled={!!busy} onChange={e => { const l = [...e.target.files ?? []]; e.target.value = ''; if (l.length) go(l); }} /></label>;
   return <>
     <div className="mh"><h2>Photos</h2><span className="small" role="status">{busy}</span>{pick('Add photos', add, true, undefined, '')}</div>
-    <p className="lead">Guests see the first photo first. Tap a photo’s name to change it.</p>
-    {shown.length ? <ol className="shots" ref={list}>{shown.map((x, i) => { const n = x.name || `photo ${i + 1}`; return <li className="card" key={x.id} data-id={x.id}>
+    <p className="lead">Guests see the first photo first. Tap a photo’s name to change it or make it the cover.</p>
+    {shown.length ? <ol className="shots" ref={list}>{shown.slice(0, all ? undefined : 4).map((x, i) => { const n = x.name || `photo ${i + 1}`; return <li className="card" key={x.id} data-id={x.id}>
       <div className="cover"><img src={x.src} alt={x.name || `Photo ${i + 1}, not named yet`} loading="lazy" />{i === 0 && <span className="pill live">Cover</span>}</div>
       <details className="fold"><summary>{x.name || 'Name it, move it or replace it'}</summary><div className="stack">
       <label>Name<span className="hint">For a place you share with others, start with “Shared”, such as “Shared pool”</span><input maxLength={60} placeholder="Terrace" defaultValue={x.name} onBlur={e => { const v = e.target.value.trim(); if (v !== x.name) edit(x.id, { name: v }, 'Name saved'); }} /></label>
       <label>Description<textarea rows={2} maxLength={240} defaultValue={x.text} onBlur={e => { const v = e.target.value.trim(); if (v !== x.text) edit(x.id, { text: v }, 'Description saved'); }} /></label>
+      {i > 0 && <button type="button" className="ghost" onClick={() => cover(x, i)}>Make this the cover</button>}
       <div className="tools">
         <button type="button" className="ghost sq" data-move="up" disabled={!i} aria-label={`Move ${n} earlier`} onClick={() => move(x.id, -1, 'up')}>←</button><button type="button" className="ghost sq" data-move="down" disabled={i === shown.length - 1} aria-label={`Move ${n} later`} onClick={() => move(x.id, 1, 'down')}>→</button>
         {pick('Replace', l => replace(x.id, l[0]), false, `Replace ${n}`)}<button type="button" className="link" aria-label={`Remove ${n}`} onClick={() => remove(x, i)}>Remove</button>
       </div></div></details></li>; })}</ol> : <Empty>No photos yet. Choose several at once; you can put them in order after.</Empty>}
+    {shown.length > 4 && !all && <button type="button" className="ghost" onClick={() => setAll(true)}>See all {shown.length} photos</button>}
   </>;
 }

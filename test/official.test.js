@@ -8,7 +8,7 @@ import { SAMPLE } from '../lib/site.ts';
 import { handler, lowest, toAsk } from '../lib/server/official.ts';
 
 const S = { baseRate: 1000, cleaningFee: 0, minNights: 3, seasons: [{ name: 'High', from: '01-05', to: '04-30', rate: 2000, minNights: 4 }] }, now = '2027-01-10';
-const row = (o, i) => ({ id: String(i), home: 'h', checkout: '2027-06-20', ...o });
+const globalS = S, row = (o, i) => ({ id: String(i), home: 'h', checkout: '2027-06-20', ...o });
 
 test('the building’s rate sits beside the owner’s rate for the same season', () => {
   const l = beside(S, [row({ checkin: '2027-06-10', nightly: 1200, seen_on: '2027-01-02' }, 1), row({ checkin: '2027-02-10', nightly: 4000, seen_on: '2027-01-09' }, 2), row({ checkin: '2027-03-10', nightly: 9000, seen_on: '2027-01-01' }, 3)], now);
@@ -27,8 +27,18 @@ test('like is compared with like: their price a guest can cancel, with the lower
   const [x] = beside(S, [row({ checkin: '2027-06-10', nightly: 1000, service: 150, full_price: 1350, flex: 1100, flex_service: 165, seen_on: now }, 1)], now);
   assert.deepEqual([x.theirs, x.prepaid, x.full, x.target], [1265, 1150, null, 1200]);
 });
+test('the middle of what was read stands for a season, with how far to trust it and why', () => {
+  const T = { ...S, home: { property: 'one', bedrooms: 3 } }, r = (checkin, nightly, room = 'H3OVBC', o = {}) => row({ checkin, nightly, room, auto: true, seen_on: now, ...o }, checkin + nightly), one = l => beside(T, l, now)[0];
+  const x = one([r('2027-06-10', 1300), r('2027-07-10', 1200), r('2027-08-10', 1250)]); assert.deepEqual([x.theirs, x.least, x.most, x.dates, x.sure, x.ids.length], [1250, 1200, 1300, 3, 'High', 3]);
+  assert.equal(one([r('2027-06-10', 1300), r('2027-07-10', 1200, 'H3OVB')]).sure, 'Medium'); assert.match(one([r('2027-06-10', 1300), r('2027-07-10', 1200, 'H3OVB')]).why, /not free/);
+  assert.equal(one([r('2027-06-10', 1300)]).sure, 'Medium'); assert.equal(one([r('2027-06-10', 1300, 'H3OVB')]).sure, 'Low'); assert.equal(one([r('2027-06-10', 1000), r('2027-07-10', 2000)]).sure, 'Medium');
+  assert.equal(one([r('2027-06-10', 1300, null, { auto: false })]).sure, 'Low');
+  // A look from before is not mixed in, and nothing moves by itself on a price we are not sure of.
+  assert.equal(one([r('2027-06-10', 1300), r('2027-07-10', 900, 'H3OVBC', { seen_on: '2027-01-02' })]).theirs, 1300);
+  assert.deepEqual(follow(T, [r('2027-06-10', 1100, 'H3OVB')], now, { under: 5, keep: true, floor: 900 }).moved, []);
+});
 test('prices follow the building only when asked, from this week’s look, by a fifth at most and never below the floor', () => {
-  const rows = [row({ checkin: '2027-06-10', nightly: 1100, seen_on: now, auto: true }, 1), row({ checkin: '2027-02-10', nightly: 9000, seen_on: now, auto: true }, 2)], r = { under: 5, keep: true, floor: 900 };
+  const S = { ...globalS, home: { property: 'one', bedrooms: 3 } }, rows = [row({ checkin: '2027-06-10', nightly: 1100, seen_on: now, auto: true, room: 'H3OVBC' }, 1), row({ checkin: '2027-02-10', nightly: 9000, seen_on: now, auto: true, room: 'H3OVBC' }, 2)], r = { under: 5, keep: true, floor: 900 };
   assert.deepEqual(follow(S, rows, now, r).moved, [{ season: 'High', was: 2000, now: 2400 }, { season: null, was: 1000, now: 1045 }]);
   assert.deepEqual([follow(S, rows, now, r).base, follow(S, rows, now, r).seasons], [1045, { High: 2400 }]);
   assert.deepEqual(follow(S, rows, now, { ...r, keep: false }).moved, []); assert.deepEqual(follow(S, rows.map(x => ({ ...x, seen_on: '2027-01-01' })), now, r).moved, []); assert.deepEqual(follow(S, rows.map(x => ({ ...x, auto: false })), now, r).moved, []);
@@ -65,11 +75,11 @@ test('the weekly look asks about whole stays inside each of the owner’s season
 test('the lowest price for the closest room is used, a night, before tax, in dollars', () => {
   const rate = (roomTypeCode, amountBeforeTax, currencyCode = 'USD') => ({ roomTypeCode, rates: [{ total: { amountBeforeTax, currencyCode, decimals: 2 } }] });
   const answer = [{ roomRates: [rate('B', 400000), rate('A', 800000), rate('A', 675524), rate('A', 100, 'MXN'), rate('C', 100)] }];
-  assert.deepEqual(lowest(answer, ['A', 'B'], 4), { nightly: 1688.81, service: 0, full: 1688.81 }); assert.equal(lowest(answer, ['X', 'B'], 4).nightly, 1000);
+  assert.deepEqual(lowest(answer, ['A', 'B'], 4), { room: 'A', nightly: 1688.81, service: 0, full: 1688.81 }); assert.equal(lowest(answer, ['X', 'B'], 4).nightly, 1000); assert.equal(lowest(answer, ['X', 'B'], 4).room, 'B');
   answer[0].roomRates[2].rates[0].total = { ...answer[0].roomRates[2].rates[0].total, amountAfterTax: 912632, taxes: { tax: [{ type: '19', amount: 27021 }, { type: '14', amount: 25332 }] } }; // as the building sends it
-  assert.deepEqual(lowest(answer, ['A'], 4), { nightly: 1688.81, service: 253.32, full: 2281.58 }); 
+  assert.deepEqual(lowest(answer, ['A'], 4), { room: 'A', nightly: 1688.81, service: 253.32, full: 2281.58 }); 
   const flex = { ...rate('A', 700000).rates[0], cancelPolicies: [{ deadline: { offsetTimeUnit: 'Day' } }] }; // one a guest can still cancel costs more
-  assert.deepEqual(lowest([{ roomRates: [...answer[0].roomRates, { roomTypeCode: 'A', rates: [flex] }] }], ['A'], 4), { nightly: 1688.81, service: 253.32, full: 2281.58, flex: 1750, flexService: 0 });
+  assert.deepEqual(lowest([{ roomRates: [...answer[0].roomRates, { roomTypeCode: 'A', rates: [flex] }] }], ['A'], 4), { room: 'A', nightly: 1688.81, service: 253.32, full: 2281.58, flex: 1750, flexService: 0 });
   const night = (from, to, amount) => ({ type: '14', amount, effectiveDate: from, expireDate: to }); // two prices in one stay: three nights at one, one at the other
   answer[0].roomRates[2].rates[0].total.taxes.tax = [night('2027-07-06', '2027-07-08', 25000), night('2027-07-09', '2027-07-09', 29000), { type: '19', amount: 1, effectiveDate: '2027-07-06', expireDate: '2027-07-09' }];
   assert.equal(lowest(answer, ['A'], 4).service, 260);
@@ -97,7 +107,7 @@ test('the look answers only the schedule or the home’s own people, and never t
   try {
     const go = (h, body) => handler(new Request('https://x.co/api/official', { method: 'POST', headers: h, body: JSON.stringify(body ?? {}) }));
     assert.equal((await go({ authorization: 'Bearer bo' }, { home: id(9) })).status, 403); assert.equal((await go({ 'x-sync-key': 'no' })).status, 403);
-    assert.equal((await (await go({ 'x-sync-key': 'k' })).json()).found, 9); assert.ok(hits.some(u => u.includes('rpc/save_official')));
+    assert.ok((await (await go({ 'x-sync-key': 'k' })).json()).found > 18); assert.ok(hits.some(u => u.includes('rpc/save_official')));
     last = [{ created_at: new Date().toISOString() }]; hits.length = 0;
     assert.equal((await (await go({ authorization: 'Bearer ana' }, { home: id(9) })).json()).recent, true); assert.ok(!hits.some(u => u.includes('dolli')));
   } finally { globalThis.fetch = was; }

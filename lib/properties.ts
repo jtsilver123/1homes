@@ -16,7 +16,7 @@ interface Entry {
   /** Its page. `/` for the first, then one word such as `/hacienda` that no other page uses. */
   path: string;
   /** Where the property sells homes itself: its number in its booking system, and the rooms like ours by number of bedrooms, closest first. Used for the official rate. */
-  official?: { hotel: string; /** Its own booking page, which opens on given dates. */ book: string; rooms: Record<number, readonly string[]>; /** What its booking page calls them. */ called: string };
+  official?: { hotel: string; /** Its own booking page, which opens on given dates. */ book: string; rooms: Record<number, readonly string[]>; /** What its booking page calls each. */ called: Record<string, string> };
   /** Shown in the footer. Always says we are not part of the property. */
   note: string;
   /** `plain` has straight rows and clean shapes; `arches` has arches and tiles. A new shape is a block under `[data-shape]` in app/guest.css. */
@@ -36,7 +36,7 @@ export const PROPERTIES = [
       { id: 'spa', name: 'Spa', text: 'At Hacienda Beach Club & Residences.', src: '/shared/spa.webp' },
       { id: 'gym', name: 'Gym', text: 'At Hacienda Beach Club & Residences.', src: '/shared/gym.webp' },
     ],
-    official: { hotel: '7918', book: 'https://www.1hotels.com/book/7918', rooms: { 3: ['H3OVBC', 'H3OVB'] }, called: 'Three Bedroom Ocean View Home' },
+    official: { hotel: '7918', book: 'https://www.1hotels.com/book/7918', rooms: { 3: ['H3OVBC', 'H3OVB'] }, called: { H3OVBC: 'Three Bedroom Ocean View Home - Baja Collection', H3OVB: 'Three Bedroom Ocean View Home' } },
     note: 'Not operated by or affiliated with 1 Hotels.',
     guest: {},
     owner: { ground: '#f3f1ea', ink: '#20251d', sea: '#47583a', clay: '#8c5230', soft: '#e4e4d6', sand: '#ece3d3', line: '#cdcdbc', mute: '#575c4e', bar: '#26301f' },
@@ -60,13 +60,13 @@ export type PropertyId = Property['id'];
 /** A property's colours as the style of the element around a page. */
 export const colours = (c: object = {}) => Object.fromEntries(Object.entries(c).map(([k, v]) => [`--${k}`, v]));
 /** Where to look up what the building asks for a home of this size, if we can. */
-export function officialRooms(h: Pick<Partial<Home>, 'property' | 'bedrooms'>): { hotel: string; rooms: readonly string[]; called: string } | undefined {
+export function officialRooms(h: Pick<Partial<Home>, 'property' | 'bedrooms'>): { hotel: string; rooms: readonly string[]; called: Record<string, string> } | undefined {
   const o = (propertyOf(h.property) as Entry | undefined)?.official, rooms = o?.rooms[h.bedrooms ?? 0];
   return o && rooms ? { hotel: o.hotel, rooms, called: o.called } : undefined;
 }
 /** The property's own booking page for a home like this on these dates, so an owner can see the price for themselves. */
-export function officialPage(h: Pick<Partial<Home>, 'property' | 'bedrooms'>, checkin: string, checkout: string): string | undefined {
-  const o = (propertyOf(h.property) as Entry | undefined)?.official, room = officialRooms(h)?.rooms[0];
+export function officialPage(h: Pick<Partial<Home>, 'property' | 'bedrooms'>, checkin: string, checkout: string, code?: string | null): string | undefined {
+  const o = (propertyOf(h.property) as Entry | undefined)?.official, room = code || officialRooms(h)?.rooms[0];
   return o && room ? `${o.book}?${new URLSearchParams({ adults: '2', children: '0', startDate: checkin, endDate: checkout, roomTypeCode: room, exactMatchOnly: 'false', language: 'en', sort: 'low' })}` : undefined;
 }
 export const propertyOf = (id?: string | null) => PROPERTIES.find(p => p.id === id);

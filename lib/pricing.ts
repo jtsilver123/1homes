@@ -25,6 +25,7 @@ export function quote(S: Settings, checkin: string, checkout: string, guests: nu
   const n = nights(checkin, checkout);
   if (n < 1) return { error: 'Choose a day to leave that is after you arrive.' };
   if (checkin < now) return { error: 'That day has passed. Choose a later day to arrive.' };
+  if (!deal && checkin < add(now, S.notice ?? 0)) return { error: `We need ${S.notice === 1 ? '1 day' : `${S.notice} days`} of notice. Please choose a later day to arrive.` };
   if (nights(now, checkout) > S.maxAdvanceDays) return { error: 'Those dates are too far ahead to book yet. Please choose earlier dates.' };
   if (!(guests >= 1 && guests <= S.maxGuests)) return { error: `This home has room for up to ${S.maxGuests} guests.` };
   const groups: RateGroup[] = [];

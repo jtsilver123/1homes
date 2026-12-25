@@ -23,6 +23,14 @@ test('page and database agree on every price', async () => {
   }
   await db.exec(`update homes set data = data || '{"taxRate":0}'`);
 });
+test('days of notice hold for everyone but a guest whose dates the owner chose, the same on the page and in the database', async () => {
+  await db.exec(`update homes set data = data || '{"notice":3}'`);
+  const S = { ...SAMPLE, notice: 3 }, sql = async (i, set) => { try { return +(await db.query('select quote($1,$2,$3,4,null,$4) q', [home, D(i), D(i + 9), set])).rows[0].q; } catch (e) { return e.message; } };
+  for (const i of [0, 1, 2, 3, 4]) for (const set of [false, true]) { const js = P.quote(S, D(i), D(i + 9), 4, undefined, set ? {} : undefined); assert.equal(await sql(i, set), js.error ?? js.total, `${i} ${set}`); }
+  assert.match(await sql(2, false), /3 days of notice/); await db.exec(`update homes set data = data || '{"notice":1}'`); assert.equal(await sql(0, false), P.quote({ ...SAMPLE, notice: 1 }, D(0), D(9), 4).error);
+  await assert.rejects(db.exec(`update homes set data = data || '{"payDays":-1}'`), /whole number of days/);
+  await db.exec(`update homes set data = data - 'notice'`);
+});
 test('the non-refundable rate comes off the nights, the same on the page and in the database', async () => {
   const was = (await db.query('select data from homes')).rows[0].data;
   await db.exec(`update homes set data = data || '{"noRefund":10,"taxRate":0.195}'`);

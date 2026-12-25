@@ -124,7 +124,7 @@ export async function clashes() {
 /** A calendar that has been unreadable for hours, so new bookings there are not reaching us. */
 export async function calendarDown(c: Pick<Channel, 'id' | 'home' | 'name'>, error: string, table = 'channels') {
   await quietly('Calendar', async () => {
-    await owners(c.home, `${c.name} ${table === 'links' ? 'need a look' : 'calendar needs a look'}`, `${table === 'links' ? `The direct connection to ${c.name} is not working` : `We have not been able to read the ${c.name} calendar for over 3 hours`}, so two guests could book the same nights.\n\nReason: ${error}\n\nSign in, choose Home, then Settings, then Airbnb, Vrbo and other sites${table === 'links' ? '' : ', and check the link'}:`);
+    await owners(c.home, `${c.name} ${table === 'links' ? 'need a look' : 'calendar needs a look'}`, `${table === 'links' ? `The direct connection to ${c.name} is not working` : `We have not been able to read the ${c.name} calendar for over 3 hours`}, so two guests could book the same nights.\n\nReason: ${error}\n\nSign in, choose Listing, then Settings, then Airbnb, Vrbo and other sites${table === 'links' ? '' : ', and check the link'}:`);
     await done(table, c.id);
   });
 }
@@ -169,6 +169,16 @@ export async function automatic(m: { booking: string; kind: AutoMail['kind']; bo
   const { settings, home } = await site(found.home), b = marked(found, settings), s = await db<GuestStay | null>('rpc/guest_stay', 'POST', { p_key: b.guest_key });
   const left = m.kind === 'arrival' && s?.locked ? 'One thing first: how to get in appears on your page once everything there is done. Please open it and finish what it asks.' : '';
   await mailer.send({ to: b.email, subject: autoSubject(m.kind, home.name), text: auto(m.kind, b, home.name, m.body, stayUrl(b.guest_key), home.arrival, left), ...back(b, settings) });
+}
+
+/** `wait` and `still`: a request nobody has answered. `late`: the day to pay by has passed. Owners only; a guest hears nothing by itself. */
+export type Nudge = 'wait' | 'still' | 'late';
+export async function nudge(id: string, kind: Nudge) {
+  const found = await booking(id);
+  if (!found || found.status !== (kind === 'late' ? 'confirmed' : 'request')) return;
+  const { settings } = await site(found.home), b = marked(found, settings), first = (b.hidden ? noContacts(b.name) : b.name).split(' ')[0] || 'A guest', left = usd(Number(b.total) - Number(b.paid));
+  if (kind === 'late') return owners(b.home, `${first} has not paid yet`, `${first} was asked to pay ${left} by ${fmt(b.pay_by!, { month: 'long', day: 'numeric' })}, for ${dates(b)}. It is not marked as arrived.\n\nIf the money is in your bank or app, press “It has arrived” on Today. If not, open the stay and write to them. We do not cancel anything by ourselves, so the dates stay held until you decide.`);
+  await owners(b.home, `${first} is ${kind === 'still' ? 'still ' : ''}waiting for your answer`, `${first} asked for ${dates(b)}, ${people(b.guests)}, ${usd(Number(b.total))}. ${kind === 'still' ? 'This is our last reminder. ' : ''}The dates are not held until you say yes.\n\nApprove or decline:`);
 }
 
 /** A guest wrote from their stay page: to the owners, or to us alone when someone asked them to pay another way. */

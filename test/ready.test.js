@@ -30,13 +30,33 @@ function serve(t, w, stripe = () => ({})) {
     const body = o.body ? JSON.parse(o.body) : {}, k = Object.keys(body);
     if (name === 'is_admin') return Response.json(o.headers.authorization === 'Bearer us');
     try {
-      if (u.pathname.includes('/rpc/')) { const r = await w.S(`select * from ${name}(${k.map((x, i) => `${x} => $${i + 1}`)})`, k.map(x => body[x])); return Response.json(['take_mails', 'cards_done'].includes(name) ? r : name === 'owner_emails' || name === 'team_emails' ? r.map(x => Object.values(x)[0]).flat() : Object.values(r[0] ?? {})[0] ?? null); }
+      if (u.pathname.includes('/rpc/')) { const r = await w.S(`select * from ${name}(${k.map((x, i) => `${x} => $${i + 1}`)})`, k.map(x => body[x])); return Response.json(['take_mails', 'take_nudges', 'cards_done'].includes(name) ? r : name === 'owner_emails' || name === 'team_emails' ? r.map(x => Object.values(x)[0]).flat() : Object.values(r[0] ?? {})[0] ?? null); }
       const [col, v] = [...u.searchParams].find(([, v]) => v.startsWith('eq.')); return Response.json(await w.S(`select * from ${name} where ${col} = $1`, [v.slice(3)]));
     } catch (e) { return Response.json({ code: 'P0001', message: e.message }, { status: 400 }); }
   });
   return { mail, charged };
 }
 const post = (body, who = 'us') => new Request('https://site/x', { method: 'POST', headers: { authorization: `Bearer ${who}`, 'x-sync-key': 'k' }, body: JSON.stringify(body) });
+
+test('owners are reminded of a request nobody answered and a payment that is late, once each', async t => {
+  t.mock.method(console, 'error', () => {});
+  const w = await world({ payOnline: false, ours: true, payDays: 7 }), { mail } = serve(t, w), run = () => daily(post({})).then(r => r.json());
+  const ask = async (a, email) => (await w.S(`select request_stay($1, $2, $3, 2, 'Sam Guest', $4) r`, [w.home, D(a), D(a + 9), email]))[0].r, one = await ask(40, 'one@x.com'), two = await ask(60, 'two@x.com'), near = await ask(4, 'near@x.com');
+  assert.equal((await run()).nudges, 0); // too soon
+  const age = (h, id) => w.db.query(`update bookings set created_at = now() - make_interval(hours => $1) where id = $2`, [h, id]);
+  await age(20, one.id); assert.equal((await run()).nudges, 1); assert.equal((await run()).nudges, 0);
+  await age(70, one.id); assert.equal((await run()).nudges, 1); assert.equal((await run()).nudges, 0);
+  assert.match(mail[0].subject, /Sam is waiting/); assert.match(mail[1].text, /last reminder/);
+  // The day to pay by is set by the yes, never after the day before arrival, and nobody moves it.
+  for (const x of [two, near]) await w.as('authenticated', ana, `update bookings set status = 'confirmed' where id = $1`, [x.id]);
+  assert.equal((await w.page(two.key)).pay_by, D(7)); assert.equal((await w.page(near.key)).pay_by, D(3));
+  await w.db.query('update bookings set pay_by = $1 where id = $2', [D(-1), two.id]); assert.equal((await w.page(two.key)).pay_by, D(7));
+  await w.db.exec('alter table bookings disable trigger set_pay_by'); await w.db.query('update bookings set pay_by = $1 where id = $2', [D(-1), two.id]); await w.db.exec('alter table bookings enable trigger set_pay_by');
+  serve.down = true; assert.equal((await run()).nudges, 0); serve.down = false; // one that failed goes on the next try
+  assert.equal((await run()).nudges, 1); assert.equal((await run()).nudges, 0); assert.match(mail.at(-1).text, /do not cancel anything/); assert.ok(mail.every(m => String(m.to).includes('ana@x.com')));
+  await w.db.query('update bookings set paid = total where id = $1', [near.id]); assert.equal((await w.page(near.key)).pay_by, null);
+  await assert.rejects(w.as('authenticated', ana, 'select * from nudged'), /permission/); await assert.rejects(w.as('authenticated', ana, 'select * from take_nudges()'), /permission/);
+});
 
 test('emails go by themselves only once turned on, once each, and only to guests who booked here', async t => {
   t.mock.method(console, 'error', () => {});
@@ -45,7 +65,8 @@ test('emails go by themselves only once turned on, once each, and only to guests
   const put = (who, home, kind, live) => w.as('authenticated', who, 'insert into mails (home, kind, body, live) values ($1, $2, $3, $4) on conflict (home, kind) do update set live = excluded.live', [home, kind, `My ${kind} words`, live]);
   await put(ana, w.home, 'arrival', false); assert.equal((await run()).sent, 0);
   await assert.rejects(put(bo, w.home, 'leaving', true), /row-level security/);
-  await put(ana, w.home, 'arrival', true); await put(ana, w.home, 'leaving', true);
+  await put(ana, w.home, 'arrival', true); assert.equal((await run()).sent, 0); // it says their page has the address, so it waits until it does
+  await w.as('authenticated', ana, `insert into guides (home, address, entry) values ($1, 'Sample address', 'Code 4321')`, [w.home]); await put(ana, w.home, 'leaving', true);
   serve.down = true; assert.equal((await run()).sent, 0); serve.down = false; // a failure is tried again
   assert.equal((await run()).sent, 2); assert.equal((await run()).sent, 0);
   assert.deepEqual(mail.map(m => m.to).sort(), ['g@x.com', 'l@x.com']); assert.match(mail.find(m => m.to === 'g@x.com').text, /My arrival words[\s\S]*https:\/\/site\/stay\//);
@@ -56,7 +77,7 @@ test('emails go by themselves only once turned on, once each, and only to guests
 
 test('the email that goes by itself says what is still to do, and never a door code', async t => {
   const w = await world(), a = await w.ask(100, 110), { mail } = serve(t, w); await w.move(a.id, 5, 9);
-  await w.as('authenticated', ana, `insert into guides (home, entry) values ($1, 'Code 4321')`, [w.home]); await w.as('authenticated', ana, `insert into mails values ($1, 'arrival', 'Hello', true)`, [w.home]);
+  await w.as('authenticated', ana, `insert into guides (home, address, entry) values ($1, 'Sample address', 'Code 4321')`, [w.home]); await w.as('authenticated', ana, `insert into mails values ($1, 'arrival', 'Hello', true)`, [w.home]);
   await daily(post({})); assert.match(mail[0].text, /One thing first/); assert.doesNotMatch(mail[0].text, /4321/);
   assert.match(auto('arrival', { name: 'X', checkin: D(1), checkout: D(3), advisor: { name: 'Ana Reyes' } }, 'H', 'B', 'P'), /Hi Ana[\s\S]*Your client’s stay/);
 });

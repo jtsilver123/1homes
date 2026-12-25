@@ -12,7 +12,7 @@ export default {
     const text = await r.text();
     if (!r.ok) throw new Error(`Calendar sync answered ${r.status}: ${text}`);
     console.log('Calendar sync', text);
-    // From 9am in Cabo, four tries an hour: emails owners turned on, and cards no longer needed.
+    // From 9am in Cabo, four tries an hour: emails owners turned on, reminders to owners, and cards no longer needed.
     if (new Date(event.scheduledTime).getUTCHours() === 16) console.log('Daily', await (await run('daily')).text());
     // The same hour: what the building asks, for a home not looked at this week.
     if (new Date(event.scheduledTime).getUTCHours() === 16) console.log('Official rate', await (await run('official')).text());

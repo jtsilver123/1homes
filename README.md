@@ -17,7 +17,7 @@ npm run dev
 
 ## Where things are
 
-- `app/`, `components/`: the pages. `lib/site.ts` holds the site's name, the first home's starting details and the demo settings; owners change their home's details under Home in the admin.
+- `app/`, `components/`: the pages. `lib/site.ts` holds the site's name, the first home's starting details and the demo settings; owners change their home's details under Listing, Your page, in the admin.
 - `lib/phase.ts`: the switch between phase 1 (your own home alone) and phase 2 (other owners can join)
 - `phase2/`: everything only phase 2 uses, with its own steps in `phase2/README.md`
 - `lib/pricing.ts`: the price a guest sees. It must match `quote()` in `supabase/migrations/0012_direct.sql`.
@@ -73,7 +73,7 @@ Do these in order. Guests can ask for dates after step 7. Card payment, AI help 
 | AI help, later | An Anthropic API key |
 
 0. **Answers first.** Have these before real guests can book:
-   - **Name and domain.** Chosen: Cabo Private Stays, at `caboprivatestays.com`, registered at Cloudflare. The site's name is `BRAND` in `lib/site.ts`; the home's own name is under Home in the admin.
+   - **Name and domain.** Chosen: Cabo Private Stays, at `caboprivatestays.com`, registered at Cloudflare. The site's name is `BRAND` in `lib/site.ts`; the home's own name is under Listing, Your page, in the admin.
    - **The building.** May you rent your home yourself, and what must each guest do on arrival?
    - **A Mexican tax adviser.** What do you owe on your own home, including the 4% lodging tax? The questions are in `docs/money-and-tax.md`. Being paid by Zelle or Venmo does not change what is due.
    - **A lawyer.** Have them read the rental agreement and the site's `/terms` and `/privacy` pages before you open. Those two are a plain first version, linked in the footer and by the request button, with their words in `lib/legal.ts`.
@@ -82,16 +82,16 @@ Do these in order. Guests can ask for dates after step 7. Card payment, AI help 
 3. **Settings.** Copy `.env.example` to `.env.production.local` and fill it in with real values. Use a long random value for `SYNC_KEY`. Leave the Stripe lines empty for now. Two lines need care:
    - `NEXT_PUBLIC_TURNSTILE_SITE_KEY` and `TURNSTILE_SECRET_KEY` start as Cloudflare's test keys, which let anyone through. Put your own two in. Test keys start with `1x`, `2x` or `3x`, and the real site refuses every request while the secret is one of them.
    - `SITE_URL` must be your site's exact address, such as `https://caboprivatestays.com`. The spam check is refused on any other address, `www` included.
-4. **Photos.** Turn on R2 in the dashboard, then create a bucket named `cabo-direct-photos` in the dashboard. Create a second one named `cabo-direct-proofs` for the photos your cleaner sends you, and never give that one a public address. After you deploy, add your photos under Home in the admin.
+4. **Photos.** Turn on R2 in the dashboard, then create a bucket named `cabo-direct-photos` in the dashboard. Create a second one named `cabo-direct-proofs` for the photos your cleaner sends you, and never give that one a public address. After you deploy, add your photos under Listing, Your page, in the admin.
 5. **Deploy.** Sign in with `npx cf auth login`, then run `npm run deploy`. Add your domain to the Worker. The calendar sync then runs every 15 minutes. Once booking is on, send one test request on the real site to see that the spam check passes.
 6. **Email and first sign-in.** Set up Email below now, or nobody hears about requests. Then sign in at `/admin` and give yourself full access in Supabase's SQL editor:
    `insert into admins select id from auth.users where email = 'you@example.com';`
 
-   Then open Home, then Settings, then People, and add your own email first, so you are the home's main owner. Only the main owner can say how guests pay.
-7. **Prices and booking rules.** Refresh `/admin`, then open Money, then Prices, and enter real prices. Then open Home, then Settings, then Booking rules: write your own cancellation terms, add a contact email (it shows on the site), check your tax, switch on “My prices are right. Let guests book”, and press Save. Until then prices say “Sample rates.” and the database refuses requests. It also refuses to open booking on empty or sample terms, and closes it if your terms are later erased.
+   Then open Listing, then Settings, then People, and add your own email first, so you are the home's main owner. Only the main owner can say how guests pay.
+7. **Prices and booking rules.** Refresh `/admin`, then open Listing, then Prices, and enter real prices. Then open Listing, then Settings, then Booking rules: write your own cancellation terms, add a contact email (it shows on the site), check your tax, switch on “My prices are right. Let guests book”, and press Save. Until then prices say “Sample rates.” and the database refuses requests. It also refuses to open booking on empty or sample terms, and closes it if your terms are later erased.
 
    The rental agreement is further down the same page. It stays off until you fill in its [brackets] and turn it on.
-8. **How guests pay you (phase 1A).** Leave card payment, under Booking rules, on Straight to you. Open Money, then Payments, and fill in Zelle, Venmo or your bank. Then open Home, then For your guests, and write how to get in, the WiFi and whom to call. For each guest:
+8. **How guests pay you (phase 1A).** Leave card payment, under Booking rules, on Straight to you. Open Bookings, then Payments, and fill in Zelle, Venmo or your bank. Then open Listing, then For your guests, and write how to get in, the WiFi and whom to call. For each guest:
    1. They ask for dates. Press Approve on Today, and they get an email.
    2. Their private page asks them to sign the agreement, if you turned it on, then shows how to pay you. They press “I have sent it”.
    3. You look in your bank or app. When the money is there, press It has arrived on Today. They get an email, and how to get in opens near arrival.
@@ -102,7 +102,7 @@ Do these in order. Guests can ask for dates after step 7. Card payment, AI help 
 
 In Stripe, add a webhook to `/api/stripe-webhook` for `checkout.session.completed` and copy its signing secret. Fill in `STRIPE_SECRET_KEY` and `STRIPE_WEBHOOK_SECRET`, turn on their two lines in `cloudflare.config.ts`, and deploy. Test with Stripe test keys, then open Booking rules, then Take cards later, and choose By card, once you say yes, or By card, straight away. Your Zelle and Venmo details then disappear from the pages of guests who find the home here.
 
-Card payments go straight to your own Stripe account, so there is no bank to connect here. Only guests who find the home on the site pay by card. Guests you send pay you directly, in the way you write under Money, Payments, and you mark those stays as paid.
+Card payments go straight to your own Stripe account, so there is no bank to connect here. Only guests who find the home on the site pay by card. Guests you send pay you directly, in the way you write under Bookings, Payments, and you mark those stays as paid.
 
 When a paid stay is cancelled, refund it in Stripe, then press I have refunded them under Payments. The reminder stays until you do.
 
@@ -134,7 +134,7 @@ Calendar links are free. A direct connection through Beds24 also sends prices, m
 1. Before paying, ask Beds24 support in writing: may we use one account for homes with different owners, does its Vrbo connection work for homes in Mexico, and can each owner's Vrbo be in the same account?
 2. Open an account in our own name. Add the home as a property with one room, in US dollars.
 3. Under Marketplace, API, make an invite code that can read and write bookings and inventory, and read personal and financial booking details. Trade it for a refresh token within a day: `curl -H "code: <code>" https://api.beds24.com/v2/authentication/setup`. Put the `refreshToken` in `BEDS24_TOKEN`, turn on its line in `cloudflare.config.ts`, and deploy.
-4. In the admin, open Home, then Settings, then Who can see your home (called Setup once other owners can join), then Direct connection, and follow its steps.
+4. In the admin, open Listing, then Settings, then Who can see your home (called Setup once other owners can join), then Direct connection, and follow its steps.
 5. Check one night of each kind on the real listing: free, taken here, and a season price.
 
 ### Get found

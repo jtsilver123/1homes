@@ -57,7 +57,7 @@ export function Booking() {
 
   const soon = S.sample && !store.demo; // the database refuses requests until the prices are real
   const least = (d: string) => Math.max(S.minNights, season(S, d)?.minNights ?? 0);
-  const ready = !failed && !!month, now = today(), last = add(now, S.maxAdvanceDays);
+  const ready = !failed && !!month, now = today(), last = add(now, S.maxAdvanceDays), first = add(now, S.notice ?? 0), from0 = kept && kept.in >= now && kept.in < first ? kept.in : first; // dates an owner chose for this guest need no notice
   const theirs = !!kept && a === kept.in && b === kept.out; // exactly the dates the owner chose for them
   const q = a && b ? quote(S, a, b, guests, now, theirs ? { rate: kept!.rate } : undefined) : null, flex = q && q.error === undefined ? q : null;
   // The owner may offer a lower price to a guest who gives up their refund. Never on a rate the owner set for them.
@@ -93,7 +93,7 @@ export function Booking() {
   const field = (k: keyof typeof EMPTY) => ({ value: who[k], onChange: (e: { target: { value: string } }) => setWho({ ...who, [k]: e.target.value }) });
 
   // What this month asks for: the shortest stay, and the price a night.
-  const days = month ? Array.from({ length: nights(month, addMonths(month, 1)) }, (_, i) => add(month, i)).filter(d => d >= now) : [], ends = (l: number[]) => [Math.min(...l), Math.max(...l)], mins = days.length ? ends(days.map(least)) : [1, 1], costs = days.length ? ends(days.map(d => season(S, d)?.rate ?? S.baseRate)) : null;
+  const days = month ? Array.from({ length: nights(month, addMonths(month, 1)) }, (_, i) => add(month, i)).filter(d => d >= from0) : [], ends = (l: number[]) => [Math.min(...l), Math.max(...l)], mins = days.length ? ends(days.map(least)) : [1, 1], costs = days.length ? ends(days.map(d => season(S, d)?.rate ?? S.baseRate)) : null;
   const message = failed ? 'The calendar did not load. Please refresh the page.' : !ready ? 'Loading the calendar…'
     : hint.text ? hint.text : !a ? `Choose the day you arrive. ${mins[1] > 1 ? mins[0] === mins[1] ? `Stays this month are ${mins[0]} nights or more.` : `Stays are ${mins[0]} nights or more, and ${mins[1]} on some dates.` : ''}${days.some(d => blocks.some(x => d >= x.start && d < x.end)) ? ' Crossed-out nights are taken.' : ''}` : q && !good ? `${q.error} ${from ? `Leave on ${fmt(from)} or later.` : 'Choose another day to arrive.'}` : !b ? end ? `${fmt(a)} to ${fmt(end)}, ${count(nights(a, end))}` : stop && room < least(a) ? `Only ${count(room)} ${room === 1 ? 'is' : 'are'} free from ${fmt(a)}, and stays then are ${least(a)} nights or more. Please choose another day to arrive.` : `Arriving ${dated(a)}. Now choose the day you leave${least(a) > 1 ? `, at least ${least(a)} nights later` : ''}.`
     : `${dated(a, { weekday: 'short', month: 'short', day: 'numeric' })} to ${dated(b, { weekday: 'short', month: 'short', day: 'numeric' })}, ${count(nights(a, b))}${good ? `, ${usd(good.total)}` : ''}`;
@@ -111,7 +111,7 @@ export function Booking() {
         {month && Array.from({ length: new Date(month).getUTCDay() }, (_, i) => <span key={'x' + i} />)}
         {month && Array.from({ length: nights(month, addMonths(month, 1)) }, (_, i) => {
           const d = add(month, i), taken = blocks.some(x => d >= x.start && d < x.end);
-          const off = !ready || d < now || d > last || (taken && !canLeave(d) && d !== b);
+          const off = !ready || d < from0 || d > last || (taken && !canLeave(d) && d !== b);
           return <button key={d} disabled={off} onClick={() => pick(d)} onPointerEnter={() => setOver(d)} onFocus={() => setOver(d)} aria-pressed={d === a || d === b} className={`${d === a || d === b ? 'g-end' : ''} ${a && end && end > a && d >= a && d <= end ? d === a ? 'from' : d === end ? b ? 'to' : 'to tip' : 'mid' : ''} ${taken && d !== b ? 'taken' : ''}`}
             aria-label={`${fmt(d, { weekday: 'long', month: 'long', day: 'numeric' })}${taken && d !== b ? ', taken' : ''}`}>{i + 1}</button>;
         })}
