@@ -40,7 +40,7 @@ test('approving a request takes the dates, once', async () => {
   await assert.rejects(as('authenticated', owner, `update bookings set status='confirmed' where id=$1`, [b.id]), /no_double_booking/);
   await assert.rejects(ask(D(108), D(114), 'three@x.com'), /just taken/);
   await ask(D(110), D(118), 'four@x.com');
-  const [{ s }] = await as('anon', null, 'select get_site($1) s', ['medano-residence']);
+  const [{ s }] = await as('anon', null, 'select get_site($1) s', ['cabo-private-stays']);
   assert.deepEqual(s.blocks, [{ start: D(100), end: D(110) }]);
 });
 test('bad requests and floods are refused', async () => {

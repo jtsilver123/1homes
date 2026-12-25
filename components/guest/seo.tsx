@@ -25,7 +25,7 @@ export function meta(title: string, about: string, path: string, image = '/share
 /** `path`: the one address search engines should keep for this home. */
 export function homeMeta(s: SiteData, path: string) {
   const h = homeOf(s.settings), about = h.tagline || h.intro;
-  return meta(`${h.name}${h.bedrooms ? `: ${h.bedrooms}-bedroom home` : ''}${h.name.includes(h.area) ? '' : `, ${h.area}`}`, `${clip(about, 120)} Book direct with the owners.`.trim(), path, h.photos[0]?.src);
+  return meta(`${h.name}${h.bedrooms ? `: ${h.bedrooms}-bedroom home` : ''}${h.name.includes(h.area) ? '' : `, ${h.area}`}`, `${clip(about, 120)} Book direct with the owners.`.trim(), path, path === '/' && h.name === BRAND ? '/brand/preview.jpg' : h.photos[0]?.src);
 }
 
 /** The same facts the page shows, in the form search engines read. */
@@ -48,7 +48,7 @@ export function HomeLd({ site: s, path }: { site: SiteData; path: string }) {
 const Ld = ({ data }: { data: object }) => <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(data).replace(/</g, '\\u003c') }} />;
 
 /** Who we are, on the front page only. */
-export const SiteLd = () => <Ld data={{ '@context': 'https://schema.org', '@type': 'WebSite', name: BRAND, url: full('/') }} />;
+export const SiteLd = () => <Ld data={{ '@context': 'https://schema.org', '@type': 'WebSite', name: BRAND, url: full('/'), publisher: { '@type': 'Organization', name: BRAND, url: full('/'), logo: full('/brand/icon-512.png') } }} />;
 
 export const guideMeta = (slug: string) => { const g = guideOf(slug); return g ? meta(g.title, g.about, `/cabo/${slug}`, g.photo?.src) : {}; };
 export function GuideLd({ guide: g }: { guide: Guide }) {

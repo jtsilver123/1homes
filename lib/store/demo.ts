@@ -49,7 +49,7 @@ const kept = (id: string) => (load().kept ??= {})[id] ??= structuredClone(NONE);
 function seed(): Data {
   const S = { ...structuredClone(SAMPLE), payOnline: OPEN, advisorPct: 10, deposit: 2000, agreement: { live: true, text: SIGNED }, ...!OPEN && { ours: true } }, day = (n: number) => add(today(), n);
   const home = (id: string, slug: string, data: HomeRow['data'], payouts_on: boolean, status: HomeRow['status'] = 'live'): HomeRow => ({ id, slug, status, data, direct_pct: OPEN ? 10 : 0, stripe_account: null, payouts_on, created_at: id });
-  const homes = [home('h1', 'medano-residence', S, true), home('h2', 'sample-hacienda', { ...S, baseRate: 4200, cleaningFee: 600, minNights: 4, maxGuests: 10, seasons: [], home: { property: 'hacienda',
+  const homes = [home('h1', 'cabo-private-stays', S, true), home('h2', 'sample-hacienda', { ...S, baseRate: 4200, cleaningFee: 600, minNights: 4, maxGuests: 10, seasons: [], home: { property: 'hacienda',
     name: 'Sample Hacienda', area: 'Cabo San Lucas', headline: 'A sample home, to show the Hacienda side', tagline: 'Not a real place. It is here so you can see how a Hacienda home will feel.',
     intro: 'Every detail here is made up. The first real Hacienda home brings its own photos and words.', bedrooms: 5, bedCount: 5, bathrooms: 5.5, beds: 'Five king bedrooms.', arrival: 'Check in from 4 pm, check out by 11 am.', photos: [],
   } }, false)];
@@ -285,7 +285,7 @@ export const demoStore: Store = {
   async costs(home) { return structuredClone(load().costs.filter(c => c.home === home).sort((a, b) => a.paid_on < b.paid_on ? 1 : -1)); },
   async official(home) { return structuredClone((load().official ?? []).filter(o => o.home === home)); },
   async addOfficial(o) { const d = load(); d.official = [{ ...o, id: uid(), seen_on: today() }, ...d.official ?? []]; save(); },
-  async checkOfficial(home) { const d = load(), y = Number(today().slice(0, 4)) + 1; d.official = [{ id: uid(), home, checkin: `${y}-05-10`, checkout: `${y}-05-14`, nightly: 1690, seen_on: today(), auto: true }, { id: uid(), home, checkin: `${y}-02-02`, checkout: `${y}-02-06`, nightly: 2600, seen_on: today(), auto: true }, ...(d.official ?? []).filter(o => !o.auto)]; save(); return 2; },
+  async checkOfficial(home) { const d = load(), y = Number(today().slice(0, 4)) + 1; d.official = [{ id: uid(), home, checkin: `${y}-05-10`, checkout: `${y}-05-14`, nightly: 1690, service: 250, full_price: 2280, seen_on: today(), auto: true }, { id: uid(), home, checkin: `${y}-02-02`, checkout: `${y}-02-06`, nightly: 1600, service: 240, full_price: 2160, seen_on: today(), auto: true }, ...(d.official ?? []).filter(o => !o.auto)]; save(); return 2; },
   async removeOfficial(id) { const d = load(); d.official = (d.official ?? []).filter(o => o.id !== id); save(); },
   async addCost(c) { load().costs.unshift({ ...c, id: uid() }); save(); },
   async removeCost(id) { const d = load(); d.costs = d.costs.filter(c => c.id !== id); save(); },

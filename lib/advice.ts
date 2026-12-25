@@ -52,14 +52,25 @@ export function rateAdvice(S: Settings, bookings: Stay[], hushed: string[], now:
   return out.filter(a => !hushed.includes(a.key)).sort((a, b) => a.at - b.at).slice(0, 3).map(({ at: _, ...a }) => a);
 }
 
-export interface Beside { id: string; name: string; /** Which season it is, or null for the standard rate. */ season: string | null; auto: boolean; theirs: number; yours: number; /** Below 0: the owner asks less. */ gap: number; seen: string; /** Seen over a month ago. */ old: boolean; from: string; to: string; /** A rate to try, or null when theirs is already close. */ idea: number | null }
-/** The building's own rate beside the owner's, one line for each of the owner's rates, newest first. The idea is a tenth below the building, moved at most 15% at a time. */
+export interface Beside {
+  id: string; name: string; /** Which season it is, or null for the standard rate. */ season: string | null; auto: boolean;
+  /** Their price a night, their service charge, and the two together. */ price: number; service: number; theirs: number; /** What their guest pays a night, tax included. */ full: number | null;
+  /** The owner's rate, their cleaning fee spread over the same nights, and the two together. */ rate: number; cleaning: number; yours: number;
+  /** Dollars a night the owner's guest saves. Below 0: the building is cheaper. */ saves: number;
+  seen: string; /** Seen over a month ago. */ old: boolean; from: string; to: string; /** A rate to try that is just below theirs, or null when it is already there. */ idea: number | null;
+}
+/** Staying just under the building: a guest saves about this share. */
+const UNDER = .05;
+/** What a guest pays for the same nights with the building and with the owner, both before tax and with every fee, one line for each of the owner's rates, newest first.
+    The idea is about 5% below the building. It lowers a rate as far as that takes, and raises one by at most 15% at a time. */
 export function beside(S: Settings, rows: Official[], now: string): Beside[] {
   const out = new Map<string, Beside>();
   for (const o of rows.toSorted((a, b) => b.seen_on.localeCompare(a.seen_on))) {
     const s = season(S, o.checkin), name = s?.name ?? 'Standard'; if (out.has(name) || nights(o.seen_on, now) > 180) continue;
-    const yours = s?.rate ?? S.baseRate, aim = near(Math.min(yours * 1.15, Math.max(yours * .85, o.nightly * .9)));
-    out.set(name, { id: o.id, name, season: s?.name ?? null, auto: !!o.auto, theirs: o.nightly, yours, gap: Math.round((yours / o.nightly - 1) * 100), seen: o.seen_on, old: nights(o.seen_on, now) > 30, from: o.checkin, to: o.checkout, idea: Math.abs(aim - yours) >= yours * .04 ? aim : null });
+    const rate = s?.rate ?? S.baseRate, price = Number(o.nightly), service = Number(o.service ?? 0), theirs = price + service, cleaning = (S.cleaningFee || 0) / nights(o.checkin, o.checkout), yours = rate + cleaning;
+    const best = Math.floor((theirs * (1 - UNDER) - cleaning) / 25) * 25, idea = best > rate ? near(Math.min(rate * 1.15, best)) : best;
+    out.set(name, { id: o.id, name, season: s?.name ?? null, auto: !!o.auto, price, service, theirs, full: o.full_price ? Number(o.full_price) : null, rate, cleaning, yours, saves: Math.round(theirs - yours), seen: o.seen_on, old: nights(o.seen_on, now) > 30, from: o.checkin, to: o.checkout,
+      idea: idea > 0 && idea !== rate && (yours > theirs * .98 || Math.abs(idea - rate) >= rate * .04) ? idea : null });
   }
   return [...out.values()].sort((a, b) => a.from.localeCompare(b.from));
 }

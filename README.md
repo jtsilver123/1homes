@@ -76,7 +76,7 @@ Do these in order. Guests can ask for dates after step 7. Card payment, AI help 
    - **Name and domain.** Chosen: Cabo Private Stays, at `caboprivatestays.com`, registered at Cloudflare. The site's name is `BRAND` in `lib/site.ts`; the home's own name is under Home in the admin.
    - **The building.** May you rent your home yourself, and what must each guest do on arrival?
    - **A Mexican tax adviser.** What do you owe on your own home, including the 4% lodging tax? The questions are in `docs/money-and-tax.md`. Being paid by Zelle or Venmo does not change what is due.
-   - **A lawyer.** Have them write a privacy notice for the site and read the rental agreement. The site asks guests for a name, email and phone. It has no privacy page yet: once you have the lawyer's words, the page must be added and linked in the footer before you open.
+   - **A lawyer.** Have them read the rental agreement, the site's `/terms` page and the privacy draft before you open. The terms are a plain first version, linked in the footer and by the request button, with their words in `lib/legal.ts`. The privacy page is not on the site yet.
 1. **Supabase.** Create a project, then run `npx supabase login`, `npx supabase link` and `npx supabase db push`. Under Authentication, set the Site URL to your site, add its `/admin` and `/jobs` addresses to the redirect URLs, keep email sign-in on, and turn on Google (it needs a client ID and secret from Google Cloud). Leave sign-ups on: your first sign-in creates your account, and an account that is not on a home sees nothing. Its built-in email is only meant for testing; see Email below.
 2. **Turnstile, the spam check.** Create a widget for your domain in the Cloudflare dashboard. It gives you two keys: a site key and a secret key.
 3. **Settings.** Copy `.env.example` to `.env.production.local` and fill it in with real values. Use a long random value for `SYNC_KEY`. Leave the Stripe lines empty for now. Two lines need care:
@@ -160,5 +160,4 @@ Owners can connect an assistant they already use, such as Claude, ChatGPT or Mus
 
 ## Not built yet
 
-- A privacy notice page. It waits for the lawyer's words.
 - Messages from Airbnb, Vrbo and Booking.com guests in the admin, and creating listings there.

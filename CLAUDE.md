@@ -49,7 +49,7 @@ This repo is public. Keep addresses, guest details, keys, real calendar links an
 - The database sets prices and blocks overlaps. `quote()` exists in both `supabase/migrations/0012_direct.sql` and `lib/pricing.ts`; change them together. `test/db.test.js` compares the two and must keep passing.
 - Guests request dates and an owner approves. Under Rates, "How guests pay" has three choices: straight to the owner, by card after the yes, or by card straight away. Only we can change it.
 - Rate suggestions and open-week notes (`lib/advice.ts`) come from the home's own calendar, say why, and never change a price by themselves.
-- The official rate (`lib/server/official.ts`, `beside` in `lib/advice.ts`, `0029_official.sql`, `0032_official_auto.sql`): once a week, and when an owner taps Look now, we read the building's lowest online price for a home of the same size from its booking page, and Rates shows it beside theirs with the date. The owner says 1 Hotels agreed to this (December 2026), because its public terms forbid it: keep that agreement in writing, and stop if they ask. Keep it slow and under its own name. Which rooms count is `official` in `lib/properties.ts`. An owner can also type a price in. It never changes a price by itself, and has its own table because guests can read settings. Keep `test/official.test.js` passing.
+- The official rate (`lib/server/official.ts`, `beside` in `lib/advice.ts`, `0029_official.sql`, `0032_official_auto.sql`, `0033_name_and_full_price.sql`): once a week, and when an owner taps Look now, we read the building's lowest online price for a home of the same size from its booking page, and Rates shows it beside theirs with the date. The owner says 1 Hotels agreed to this (December 2026), because its public terms forbid it: keep that agreement in writing, and stop if they ask. Keep it slow and under its own name. Which rooms count is `official` in `lib/properties.ts`. Compare what a guest pays, a night before tax: their price and 15% service charge against ours and our cleaning fee (`beside`). Rates says who is cheaper and suggests a price about 5% below theirs. Hacienda needs its own price source. An owner can also type a price in. It never changes a price by itself, and has its own table because guests can read settings. Keep `test/official.test.js` passing.
 - Coming back, passing it on and inviting past guests are for direct stays only. Airbnb's rules keep its guests' current and future bookings on Airbnb.
 - Once the owners approve, the guest's stay page has a card button if card payment is on, or says how to pay the owner directly. The amount always comes from the database.
 - A travel advisor's commission is a % of the nights, saved on the stay; the owner pays it themselves. We write to the advisor, not their client.
@@ -117,15 +117,17 @@ This repo is public. Keep addresses, guest details, keys, real calendar links an
 - Use only accounts the owners connect for this project, never a work account.
 - Never use another company's name as ours, or its photos or logos without permission. Permission covers this home's own photos and the shared places at the two properties (see above).
 
+- Our logo is the arch at Land's End with the sun in it (`components/guest/Logo.tsx`, files in `public/brand`). It is ours: keep it unlike 1 Hotels' and Hacienda's.
 - The name is Cabo Private Stays, at `caboprivatestays.com` without `www` (decided). Its Supabase and Cloudflare accounts are the owner's personal ones, made for this. Never a work account.
 
 ## Still open
 
-- Placeholders: the home name "Médano Residence", rates, channel fees, minimum stay, cancellation terms, tax. Owners set the name, photos, beds and amenities under Home in the admin.
+- Placeholders: rates, channel fees, minimum stay, cancellation terms, tax. The home has the site's name for now. Owners set the name, photos, beds and amenities under Home in the admin.
 - Confirmed by the owner: it is a private condo in a larger building with hotel-style amenities, so keep what is private and what is shared apart, and never call it a house. 3 bedrooms (two with a king, one with two queens), 4 beds, 3.5 bathrooms, up to 8 guests. They own the home and say they are allowed to use its photos from the 1 Homes listing. `public/home/` holds the 11 they picked: two king rooms, a room with two beds, a plunge pool. The listing also shows a second home with turquoise cushions and a firepit; it is not this one, so do not use it.
 - Closing nights: "We are staying" is saved as `Owner stay`, which is how the calendar link knows to say "You are here".
 - Not tested: real Supabase, Google and email sign-in, real Stripe payments, bank forms and payouts, live Airbnb, Vrbo and Booking.com calendars, real emails, AI help with a real key, the connector with a real assistant, keeping and charging a card for damage, and Beds24. Do not advertise the connector on `/owners` until that works.
-- Not built: a privacy notice page (it waits for a lawyer's words), booking sites' messages in the admin, and creating listings there.
+- `/terms` is a plain first version that a lawyer still has to read. Its words are in `lib/legal.ts` and say only what the code does, so change them with the code and update the date. They are written for phase 1; phase 2 needs new words. Keep `test/legal.test.js` passing.
+- Not built: a privacy page (drafted; the owners and their lawyer check it first, and it goes up only when the owners say so. Google sign-in stays in test mode until then), booking sites' messages in the admin, and creating listings there.
 - The rental agreement in `lib/agreement.ts` is a starting point with [parts] to fill in. A lawyer must read it, and 1 Homes may need its own form.
 
 ## Owners and money
@@ -144,4 +146,4 @@ This repo is public. Keep addresses, guest details, keys, real calendar links an
 ## Order of work
 
 Built: the site, admin, emails, calendar sync and card payment. Left, in order, with the steps in `README.md`:
-1. Answers from the building, a tax adviser and a lawyer (including a privacy notice). 2. Connect Supabase and test owner sign-in. 3. Turnstile, photo storage and deploy. 4. Resend, with real emails. 5. Real rates and terms. 6. How guests pay us (phase 1A), and one real stay from request to "It has arrived". 7. One real booking site calendar. 8. Phase 1B: Stripe in test mode, then for real.
+1. Answers from the building, a tax adviser and a lawyer (including the terms and the privacy draft). 2. Connect Supabase and test owner sign-in. 3. Turnstile, photo storage and deploy. 4. Resend, with real emails. 5. Real rates and terms. 6. How guests pay us (phase 1A), and one real stay from request to "It has arrived". 7. One real booking site calendar. 8. Phase 1B: Stripe in test mode, then for real.

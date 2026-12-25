@@ -14,7 +14,7 @@ dt { font-weight: 500; }
 .top .g-end { justify-content: end; }
 .top nav a, .top .own { text-decoration: none; padding: 10px 0; background: linear-gradient(currentColor, currentColor) 0 calc(100% - 8px) / 0 1px no-repeat; transition: background-size .4s; }
 .top nav a:hover, .top .own:hover { background-size: 100% 1px; }
-.top .mark { font-size: 21px; letter-spacing: .2em; margin-right: -.2em; text-transform: uppercase; text-decoration: none; white-space: nowrap; }
+.top .mark { display: inline-flex; align-items: center; gap: 12px; font-size: 21px; letter-spacing: .2em; margin-right: -.2em; text-transform: uppercase; text-decoration: none; white-space: nowrap; min-height: 44px; }
 .top .btn { background: #fff; color: var(--ink); border-color: #fff; min-height: 44px; white-space: nowrap; }
 .top .btn:hover { background: var(--linen); }
 .top.solid .btn { background: var(--ink); color: #fff; border-color: var(--ink); }
@@ -24,7 +24,6 @@ dt { font-weight: 500; }
   .top { height: 68px; margin-bottom: -68px; gap: 12px; }
   .top .mark { font-size: 15px; line-height: 1.25; letter-spacing: .1em; white-space: normal; text-wrap: balance; }
   .top .btn { padding: 10px 14px; }
-  .top .mark { min-height: 44px; display: inline-flex; align-items: center; }
 }
 
 .hero { position: relative; height: 100svh; min-height: 580px; max-height: 1100px; overflow: hidden; background: var(--wood); color: #fff; }
@@ -215,9 +214,12 @@ figcaption a { text-underline-offset: 3px; text-decoration-color: #9a9184; }
 .know dl, .rent dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); gap: 44px clamp(32px, 5vw, 72px); margin-top: 56px; }
 .know dt, .rent dt { border-top: 1px solid var(--ink); padding-top: 16px; }
 .know dd, .rent dd { margin-top: 6px; max-width: 34em; }
+.know dd a { padding-block: 10px; }
+@media (min-width: 701px) and (max-width: 1000px) { .yr li { padding-inline: 4px; font-size: 14px; text-align: center; } }
+@media (max-width: 389px) { .top .mark { gap: 8px; font-size: 13px; letter-spacing: .04em; } .top .mark .logo { width: 24px; height: 24px; } }
 
 .g-foot { background: var(--ink); color: #e9e3d8; padding: clamp(64px, 8vw, 120px) max(5vw, 20px) 48px; }
-.g-foot .mark { font-size: clamp(27px, 4.6vw, 64px); letter-spacing: .12em; text-transform: uppercase; line-height: 1.15; margin-bottom: 44px; }
+.g-foot .mark { display: flex; align-items: center; gap: .4em; font-size: clamp(27px, 4.6vw, 64px); letter-spacing: .12em; text-transform: uppercase; line-height: 1.15; margin-bottom: 44px; }
 .g-foot .row2, .g-foot nav { display: flex; flex-wrap: wrap; gap: 10px 32px; justify-content: space-between; }
 .g-foot nav a { padding: 8px 0; margin: -8px 0; text-underline-offset: 4px; }
 .g-foot p { max-width: 40em; }
@@ -407,7 +409,7 @@ figcaption a { text-underline-offset: 3px; text-decoration-color: #9a9184; }
 @media (prefers-reduced-motion: no-preference) { @supports (animation-timeline: view()) { .g-said li { animation: g-rise linear backwards; animation-timeline: view(); animation-range: entry 0% entry 40%; } } }
 
 /* Cabo guides */
-.g-title .where a { color: inherit; }
+.g-title .where a { color: inherit; padding-block: 11px; }
 .guide .answer { margin-top: clamp(20px, 2.4vw, 32px); max-width: 34em; font-size: clamp(19px, 1.7vw, 23px); line-height: 1.55; }
 .guide figure { margin: 0 max(3vw, 14px); }
 .guide .frame { aspect-ratio: 21 / 9; border-radius: calc(var(--r) + 10px); overflow: hidden; }
@@ -424,6 +426,7 @@ figcaption a { text-underline-offset: 3px; text-decoration-color: #9a9184; }
 .say .ask { margin-top: 26px; } .say .ask p { margin-top: 6px; }
 .say > footer { padding-top: 22px; border-top: 1px solid var(--line, #0002); }
 .say > footer :is(p, li) { font-size: 16px; line-height: 1.6; color: var(--mute); } .say > footer ul { margin: 6px 0 0; padding-left: 20px; } .say > footer a { color: inherit; }
+@media (max-width: 860px) { .say > footer li a { display: inline-block; padding-block: 10px; } }
 .months { width: 100%; margin-top: 22px; border-collapse: collapse; font-size: 17px; font-variant-numeric: tabular-nums; }
 .months :is(th, td) { padding: 12px 10px 12px 0; text-align: left; font-weight: 400; border-top: 1px solid var(--line, #0002); }
 .months thead th { border: 0; color: var(--mute); } .months tbody th { font-weight: 500; }
@@ -435,4 +438,4 @@ figcaption a { text-underline-offset: 3px; text-decoration-color: #9a9184; }
 .cabo + .guides { padding-top: 0; }
 @media (max-width: 600px) { .guide .frame { aspect-ratio: 4 / 3; } .months { font-size: 16px; } .months small { display: block; } }
 @media (prefers-reduced-motion: reduce) { .guides i { transition: none; } }
-.g-terms summary { cursor: pointer; font-weight: 600; min-height: 44px; display: flex; align-items: center; } .g-words { white-space: pre-wrap; max-height: 320px; overflow: auto; }
+.g-terms summary { cursor: pointer; font-weight: 600; min-height: 44px; display: flex; align-items: center; } .g-terms .g-words { white-space: pre-wrap; max-height: 320px; overflow: auto; }

@@ -8,6 +8,7 @@ import { BRAND } from '@/lib/site';
 import { SOFT } from '@/lib/soft';
 import { store } from '@/lib/store';
 import type { Shot, SiteData } from '@/lib/types';
+import { Logo } from './Logo';
 import { caboOf } from './pages';
 
 /** A soft preview behind a photo until it arrives. */
@@ -52,7 +53,7 @@ export function Header({ mark = BRAND, home = '/', clear, links = [], book, sign
   return <header className={`top ${clear && !down ? '' : 'solid'}`}>
     <nav aria-label="Main">{links.map(([href, name]) => <Link key={href} href={href} aria-current={here === href ? 'page' : undefined}>{name}</Link>)}</nav>
     {!!links.length && <details className="g-menu" ref={menu} onKeyDown={e => { if (e.key === 'Escape' && menu.current?.open) { menu.current.open = false; menu.current.querySelector('summary')?.focus(); } }}><summary aria-label="Menu"><i /><i /></summary><nav aria-label="Menu" onClick={() => { menu.current!.open = false; }}>{links.map(([href, name]) => <Link key={href} href={href} aria-current={here === href ? 'page' : undefined}>{name}</Link>)}{OPEN && <Link href={signin ? '/admin' : '/owners'}>{signin ? 'Sign in' : 'For owners'}</Link>}</nav></details>}
-    <Link className="mark" href={home}>{mark}</Link>
+    <Link className="mark" href={home}>{mark === BRAND && <Logo />}<span>{mark}</span></Link>
     <div className="g-end">{OPEN && links.length > 0 && <Link className="own" href={signin ? '/admin' : '/owners'}>{signin ? 'Sign in' : 'For owners'}</Link>}{book && <Link className="btn" href={book}>Book your stay</Link>}</div>
   </header>;
 }
@@ -60,9 +61,9 @@ export function Header({ mark = BRAND, home = '/', clear, links = [], book, sign
 export const Demo = () => store.demo ? <div className="g-demo">Preview: rates and terms are samples, and requests are saved only in this browser. <Link href="/admin">Open the owner side</Link></div> : null;
 
 export function Footer({ mark = BRAND, place, note, email, cabo = '/cabo' }: { cabo?: string; mark?: string; place?: string; note?: string; email?: string }) {
-  return <footer className="g-foot"><div className="in"><div className="mark">{mark}</div><div className="row2">
+  return <footer className="g-foot"><div className="in"><div className="mark">{mark === BRAND && <Logo />}<span>{mark}</span></div><div className="row2">
     <p>{place ? `${place}. Rented to you by the people who own it.` : 'Each home is rented to you by the people who own it.'}{note && ` ${note}`}</p>
-    <nav aria-label="Footer">{email && <a href={`mailto:${email}`}>{email}</a>}<Link href={cabo}>Cabo guides</Link>{OPEN && <Link href="/owners">For owners</Link>}<Link href="/advisors">For travel advisors</Link><Link href="/admin">Owner sign-in</Link></nav>
+    <nav aria-label="Footer">{email && <a href={`mailto:${email}`}>{email}</a>}<Link href={cabo}>Cabo guides</Link>{OPEN && <Link href="/owners">For owners</Link>}<Link href="/advisors">For travel advisors</Link><Link href="/terms">Terms</Link><Link href="/admin">Owner sign-in</Link></nav>
   </div></div></footer>;
 }
 

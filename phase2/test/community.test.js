@@ -45,7 +45,7 @@ test('members never receive hidden facts, hidden profiles, private dates, report
   let c = await w.ben('community'), text = await seen();
   const card = c.people.find(p => p.name === 'Ana and Alex');
   assert.equal(card.place, 'Lisbon'); assert.equal(card.contact, ''); assert.equal(card.languages, '');
-  assert.deepEqual(card.homes, ['Médano Residence']); // only a home they own, whatever they sent
+  assert.deepEqual(card.homes, ['Cabo Private Stays']); // only a home they own, whatever they sent
   assert.deepEqual(c.visits.map(v => v.arrive), [D(2)]);
   assert.doesNotMatch(text, /secret-phone|Portuguese|@x\.com/); assert.ok(!text.includes(D(100)));
   assert.equal((await w.ana('community')).visits.length, 2);
@@ -185,7 +185,7 @@ test('Monitor is refused to owners, and shows Superadmins every room without a p
   const ben = all.find(x => x.name === 'Ben').profile, feed = (room = null, who = null, words = '', events = false, before = null) => w.us('community_feed', room, who, words, events, before).then(l => l.map(x => x.text.split('\n')[0]));
   assert.deepEqual(await feed(rooms[1].id), ['Note 100% 1']); assert.deepEqual(await feed(null, ben), ['Note 100% 3', 'Note 100% 1']); assert.deepEqual(await feed(null, null, ' SAIL '), ['Morning sail']);
   assert.deepEqual(await feed(null, null, '100% 2'), ['Note 100% 2']); assert.deepEqual(await feed(null, null, '%%'), []); assert.deepEqual(await feed(null, null, '', true), ['Morning sail']); assert.deepEqual(await feed(null, null, '', false, all[3].at), ['Note 100% 0']);
-  const m = (await w.us('community_monitor')).members; assert.deepEqual(m.map(x => [x.name, x.state, x.posts, x.homes]), [['Ana and Alex', 'public', 3, ['Médano Residence']], ['Ben', 'public', 2, ['Second']]]); assert.ok(m[0].joined && m[0].last);
+  const m = (await w.us('community_monitor')).members; assert.deepEqual(m.map(x => [x.name, x.state, x.posts, x.homes]), [['Ana and Alex', 'public', 3, ['Cabo Private Stays']], ['Ben', 'public', 2, ['Second']]]); assert.ok(m[0].joined && m[0].last);
 });
 
 test('Monitor never shows unshared dates or private facts', async () => {
@@ -193,7 +193,7 @@ test('Monitor never shows unshared dates or private facts', async () => {
   const { profile } = await w.ana('community'), look = async () => { const m = await w.us('community_monitor'); return [m, JSON.stringify([m, await w.us('community'), await w.us('community_feed')])]; };
   let [, text] = await look(); assert.doesNotMatch(text, /secret-phone|Portuguese|"803"|visits?":\s*[1-9]/); for (const d of [D(100), D(50)]) assert.ok(!text.includes(d));
   await w.ana('save_profile', { ...profile, open: false }); let m; [m, text] = await look();
-  assert.deepEqual(m.members.find(x => x.name === 'Ana and Alex'), { id: profile.id, name: 'Ana and Alex', homes: ['Médano Residence'], state: 'private', joined: null, last: null, posts: null });
+  assert.deepEqual(m.members.find(x => x.name === 'Ana and Alex'), { id: profile.id, name: 'Ana and Alex', homes: ['Cabo Private Stays'], state: 'private', joined: null, last: null, posts: null });
   assert.doesNotMatch(text, /secret-phone|Portuguese|Lisbon/); for (const d of [D(100), D(50)]) assert.ok(!text.includes(d));
   await w.us('hold_profile', profile.id, true); [m, text] = await look(); // pausing a private profile does not open it
   assert.deepEqual([m.members[0].state, m.members[0].joined], ['paused', null]); assert.doesNotMatch(text, /secret-phone|Portuguese|Lisbon/);

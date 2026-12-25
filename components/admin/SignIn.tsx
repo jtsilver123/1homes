@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { useEffect, useState, type FormEvent } from 'react';
 import { errorText } from '@/lib/format';
 import { BRAND } from '@/lib/site';
+import { Logo } from '@/components/guest/Logo';
 import { store } from '@/lib/store';
 
 /** A sign-in that failed comes back as text in the address. Reads it, clears it, and says it plainly. */
@@ -17,7 +18,7 @@ export function signInProblem(): string {
 }
 
 export function SignIn({ problem, done }: { problem: string; /** The preview signs in at once. */ done(): void }) {
-  return <main className="in1"><p className="small brand">{BRAND}</p>
+  return <main className="in1"><p className="small brand"><Logo />{BRAND}</p>
     <SignInForm problem={problem} title="Sign in to run your home" hint="No password needed. Use the email your home is listed under." google={async () => { await store.signInWithGoogle(); if (store.demo) done(); }} send={async e => { await store.emailLink(e); if (store.demo) done(); }} />
     {OPEN && <p className="small">Own a home here but not a member yet? <Link href="/join">Apply to join</Link></p>}
     <Link href="/">Back to the site</Link></main>;
@@ -53,7 +54,7 @@ export function SignInForm({ problem, title, hint, google, send }: { problem: st
 }
 
 export function NoHome({ email, out }: { email: string; out(): void }) {
-  return <main className="in1"><p className="small brand">{BRAND}</p><h2>No home here yet</h2>
+  return <main className="in1"><p className="small brand"><Logo />{BRAND}</p><h2>No home here yet</h2>
     <p>You are signed in as <b>{email}</b>, and this email isn’t on a home yet. {OPEN ? 'If you own one, apply to join or see where your application is. If your home is listed under another email, sign out and use that one.' : 'Sign out and use the email your home is listed under.'}</p>
     <div className="acts">{OPEN && <Link className="btn" href="/join">Go to your application</Link>}<button className={OPEN ? 'ghost' : ''} onClick={out}>Sign out</button></div><Link href="/">Back to the site</Link></main>;
 }

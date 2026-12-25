@@ -117,7 +117,7 @@ interface Local extends LocalInput { id: string; from: string; by?: string; used
 interface Person extends Card { open?: boolean; findable?: boolean }
 interface Trip { id: string; profile: string; arrive: string; leave: string; to: Audience }
 interface Data { me: Profile | null; home: { property: string; unit: string }; people: Person[]; held: string[]; friends: string[]; waiting: string[]; asked: string[]; blocked: string[]; log: Monitor['log']; visits: Trip[]; rooms: Omit<Room, 'last'>[]; posts: Post[]; events: Plan[]; reports: Report[]; locals: Local[] }
-const KEY = 'community-demo-4', ME = 'me', HOMES = [{ id: 'h1', name: 'Médano Residence', own: true }];
+const KEY = 'community-demo-4', ME = 'me', HOMES = [{ id: 'h1', name: 'Cabo Private Stays', own: true }];
 const uid = () => crypto.randomUUID?.() ?? 'x' + Math.random().toString(36).slice(2) + Date.now();
 let mem: Data | undefined;
 

@@ -224,7 +224,7 @@ dialog form{padding:24px;display:grid;gap:14px}
 #msg>.bad{background:var(--red)}
 #msg button{background:none;color:#fff;border:0;padding:0 12px;min-height:44px;font-weight:500;flex:none}
 #msg button:hover{text-decoration:underline;text-underline-offset:4px}
-#msg button:last-child{font-size:22px;font-weight:400}
+#msg button:last-child{font-size:22px;font-weight:400;min-width:44px}
 #msg :focus-visible{outline-color:#fff;outline-offset:-3px}
 .skel{display:grid;gap:14px;padding-top:32px}
 .skel i{height:92px;background:#fff;border:1px solid var(--line)}
@@ -336,7 +336,7 @@ dialog form{padding:18px}
 .ab .pick select{border-radius:999px;padding:0 16px}
 #admin .link,#admin .ab a,#admin .ab .q{border-radius:6px}
 dialog{border-radius:calc(var(--r) + 6px)}
-#msg>div{border-radius:999px;padding-block:6px}
+#msg>div{border-radius:28px;padding-block:6px}
 .tick input{transition:background-size .3s cubic-bezier(.3,1.5,.5,1),background-color .2s,border-color .2s,transform .3s var(--ease)}
 .tick input:active{transform:scale(.86)}
 .skel i{border-radius:var(--r)}
@@ -463,3 +463,11 @@ body:has(dialog[open]) #msg{bottom:auto;top:12px}
 .more .stack+.small,.more .ghost+.small{margin-top:14px}
 @media(min-width:900px){.nextup>.acts{flex:none;max-width:62%}}
 .nextup:has(.sure){flex-wrap:wrap}.nextup:has(.sure)>.acts{flex:1 1 100%;max-width:none}
+/* Phones: long emails wrap, short links are easy to tap, and buttons keep clear of the box above. */
+#msg>div{overflow-wrap:anywhere}
+#admin p>a:not(.btn),dialog dd>a,.in1>a{padding-block:10px}
+#admin p .link{min-width:44px}
+.line>b:last-child{margin-left:auto}
+.more>div>:is(p,label)+:is(p,label,.acts){margin-top:14px}
+@media(max-width:700px){.todo.by .job>.small{margin-left:0}}
+html:has(.savebar.on){scroll-padding-bottom:96px}

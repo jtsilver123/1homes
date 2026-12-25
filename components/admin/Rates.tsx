@@ -2,7 +2,10 @@ import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { fmt, usd } from '@/lib/format';
 import { ownTerms } from '@/lib/site';
 import type { Season } from '@/lib/types';
-import { RateHelp } from './Advice';
+import { beside } from '@/lib/advice';
+import { propertyOf } from '@/lib/properties';
+import { today } from '@/lib/pricing';
+import { gapText, RateHelp, useOfficial, type OfficialRows } from './Advice';
 import { Terms } from './Terms';
 import { More, saveData, type ViewProps } from './shared';
 
@@ -19,15 +22,19 @@ function Day({ label, value, set }: { label: string; value: string; set(v: strin
 
 /** The form starts again whenever saved rates change, so it always shows what guests see. */
 export function Rates(p: ViewProps) {
-  const { home: _, agreement: __, deposit: ___, ...rates } = p.settings, key = JSON.stringify(rates), [dirty, setDirty] = useState('');
-  return <><Form key={key} {...p} dirty={dirty === key} touch={() => setDirty(key)} />{p.home.status === 'live' && <RateHelp {...p} dirty={dirty === key} />}<Terms home={p.home} act={p.act} /></>;
+  const { home: _, agreement: __, deposit: ___, ...rates } = p.settings, key = JSON.stringify(rates), [dirty, setDirty] = useState(''), official = useOfficial(p);
+  return <><Form key={key} {...p} dirty={dirty === key} touch={() => setDirty(key)} official={official} />{p.home.status === 'live' && <RateHelp {...p} dirty={dirty === key} official={official} />}<Terms home={p.home} act={p.act} /></>;
 }
 
-function Form({ me, home, settings: S, act, dirty, touch }: ViewProps & { dirty: boolean; touch(): void }) {
+function Form({ me, home, settings: S, act, dirty, touch, mine, official }: ViewProps & { dirty: boolean; touch(): void; official: OfficialRows }) {
+  // Beside each price as it is typed: is a guest better off here or with the building?
+  const [base, setBase] = useState(S.baseRate), [clean, setClean] = useState(S.cleaningFee), place = propertyOf(S.home?.property)?.name ?? 'the building';
   const [out, setOut] = useState<{ i: number; x: { id: number; s: Season } }>(), [ask, setAsk] = useState(''), [need, setNeed] = useState(false), sure = useRef('');
   const nextId = useRef(S.seasons.length), form = useRef<HTMLFormElement>(null);
   const [seasons, setSeasons] = useState<{ id: number; s: Season; fresh?: boolean }[]>(() => S.seasons.map((s, id) => ({ id, s })));
   const put = (id: number, s: Partial<Season>) => setSeasons(l => l.map(x => x.id === id ? { ...x, s: { ...x.s, ...s } } : x));
+  const now = today(), side = beside({ ...S, baseRate: base, cleaningFee: clean, seasons: seasons.map(x => ({ ...x.s, name: String(x.id) })) }, official.rows ?? [], now).filter(x => !x.old);
+  const gap = (id?: number) => { const x = side.find(y => y.season === (id === undefined ? null : String(id))); return x && x.rate > 0 ? <span className={`small gap ${x.saves > 0 ? 'under' : 'over'}`}>{gapText(x, place, mine)}</span> : null; };
   const up = (i: number) => setSeasons(l => l.map((x, n) => n === i - 1 ? l[i] : n === i ? l[i - 1] : x));
   const save = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -51,14 +58,14 @@ function Form({ me, home, settings: S, act, dirty, touch }: ViewProps & { dirty:
   // A closed season with something missing is opened, so the browser can point at it.
   return <form ref={form} onSubmit={save} onChange={() => { touch(); setAsk(''); setNeed(false); }} onInvalidCapture={e => { const d = (e.target as HTMLElement).closest('details'); if (d) d.open = true; }}>
     <h2>Rates</h2>
-    <div className="card"><div className="f">
-      {num('baseRate', 'Usual price a night, $', S.baseRate, 1, 1)}{num('cleaningFee', 'Cleaning, $', S.cleaningFee)}
+    <div className="card"><div className="f level">
+      <label>Usual price a night, $<input name="baseRate" type="number" min={1} step={1} defaultValue={S.baseRate} required onChange={e => setBase(+e.target.value)} />{gap()}</label><label>Cleaning, $<input name="cleaningFee" type="number" min={0} step={1} defaultValue={S.cleaningFee} required onChange={e => setClean(+e.target.value)} /></label>
       {num('minNights', 'Minimum nights', S.minNights, 1, 1)}
     </div></div>
     <h2>Seasons</h2>
     <div className="card">{!seasons.length && <p>Your usual rate applies all year. Add a season to charge a different rate for some weeks.</p>}
       {seasons.map(({ id, s, fresh }, i) => { const over = seasons.slice(0, i).filter(x => meet(x.s, s)).map(x => x.s.name || 'the one above'); return <details className="season" key={id} open={fresh}>
-        <summary><b>{s.name || 'New season'}</b><span>{said(s.from)} to {said(s.to)}</span><span>{usd(s.rate)} a night</span>{over.length > 0 && <span className="small">Overlaps {over.join(' and ')}, which comes first on shared days.</span>}</summary>
+        <summary><b>{s.name || 'New season'}</b><span>{said(s.from)} to {said(s.to)}</span><span>{usd(s.rate)} a night</span>{gap(id)}{over.length > 0 && <span className="small">Overlaps {over.join(' and ')}, which comes first on shared days.</span>}</summary>
         <div className="f"><label>Name<input required maxLength={40} pattern=".*\S.*" value={s.name} onChange={e => put(id, { name: e.target.value })} /></label><Day label="From" value={s.from} set={from => put(id, { from })} /><Day label="To" value={s.to} set={to => put(id, { to })} />
           <label>Night, $<input type="number" min="1" required value={s.rate || ''} onChange={e => put(id, { rate: +e.target.value })} /></label><label>Minimum nights<input type="number" min="1" required value={s.minNights || ''} onChange={e => put(id, { minNights: +e.target.value })} /></label></div>
         <div className="acts">{over.length > 0 && <button type="button" className="ghost" onClick={() => up(i)}>Move up</button>}<button type="button" className="link" onClick={() => { setOut({ i, x: { id, s } }); setSeasons(l => l.filter(x => x.id !== id)); touch(); }}>Remove this season</button></div>

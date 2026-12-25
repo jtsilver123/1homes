@@ -8,6 +8,7 @@
 * { box-sizing: border-box; min-width: 0; }
 html { scroll-padding-top: 84px; scroll-behavior: smooth; }
 body { margin: 0; background: var(--linen); color: var(--ink); font: 17px/1.65 'Jost Variable', Futura, 'Century Gothic', sans-serif; overflow-x: clip; }
+p, dd, a { overflow-wrap: break-word; }
 h1, h2, h3, p { margin: 0; }
 h1, h2 { font-weight: 400; text-transform: uppercase; letter-spacing: .09em; line-height: 1.14; text-wrap: balance; }
 h2 { font-size: clamp(28px, 3.6vw, 46px); }
@@ -39,3 +40,11 @@ label > * { margin-top: 4px; }
 .way { border: 1px solid var(--line); border-radius: 18px; padding: 14px 18px; } .way.on { border-color: var(--sea); } .way > .stack { margin-top: 14px; }
 .way .ck { display: flex; gap: 14px; align-items: center; margin: 0; cursor: pointer; } .way .ck input { accent-color: var(--sea); width: 22px; height: 22px; min-height: 0; flex: none; margin: 0; } .way .ck b, .way .ck .small { display: block; }
 .see { background: var(--linen); border-radius: 18px; padding: 16px 20px; } .see p { white-space: pre-line; overflow-wrap: anywhere; margin: 6px 0 0; }
+
+/* Our mark, in the colour of the words beside it. */
+.logo { width: 1.75em; height: 1.75em; flex: none; } .logo .sun { fill: var(--clay); }
+.top:not(.solid) .logo .sun, .g-foot .logo .sun { fill: #e3a37c; }
+.brand:has(.logo) { display: flex; align-items: center; gap: 10px; }
+.under { color: var(--sea); } .over { color: var(--clay); } p.under, p.over { font-weight: 500; }
+.gap { display: block; }
+.f.level { align-items: start; }

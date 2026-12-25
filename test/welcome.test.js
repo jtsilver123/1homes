@@ -28,7 +28,7 @@ test('a guest’s page shows the welcome guide only for a confirmed stay, from a
   assert.equal(await w.guest(id(99)), null); assert.equal(await w.guest(soon.id), null);
   await assert.rejects(w.as('anon', null, 'select * from guides'), /permission denied/);
   assert.equal((await w.as('authenticated', ben, 'select * from guides')).length, 0);
-  for (const f of ['get_sites()', `get_site('medano-residence')`]) assert.doesNotMatch(JSON.stringify(await w.as('anon', null, `select ${f} s`)), /secret-wifi|guest_key/);
+  for (const f of ['get_sites()', `get_site('cabo-private-stays')`]) assert.doesNotMatch(JSON.stringify(await w.as('anon', null, `select ${f} s`)), /secret-wifi|guest_key/);
   await w.as('anon', null, 'select guest_note($1, $2)', [soon.guest_key, { occasion: 'A birthday', status: 'cancelled' }]);
   assert.deepEqual((await w.db.query('select trip, status from bookings where id = $1', [soon.id])).rows[0], { trip: { arriving: '', occasion: 'A birthday', wishes: '' }, status: 'confirmed' });
   await assert.rejects(w.as('anon', null, `select guest_note($1, '{}')`, [asked.guest_key]), /no longer/); await assert.rejects(w.as('anon', null, `select guest_note($1, '{}')`, [gone.guest_key]), /no longer/);
@@ -46,7 +46,7 @@ test('an invitation opens for its reader, belongs to its home and is linked to w
   assert.equal((await w.db.query('select invite from bookings where id = $1', [b.id])).rows[0].invite, key);
   const friend = await make(ana, w.first, 'owner'), a = (await w.as('service_role', null, `select apply('Sam', 's@x.com', '', 'both', '') i`))[0].i;
   await w.as('service_role', null, 'select use_invite($1, null, $2)', [friend, a]);
-  assert.match((await w.as('authenticated', us, 'select invited_by from applications'))[0].invited_by, /^Ana, Médano/);
+  assert.match((await w.as('authenticated', us, 'select invited_by from applications'))[0].invited_by, /^Ana, Cabo Private Stays/);
   await w.as('authenticated', ana, 'delete from invites where key = $1', [key]); assert.equal(await open(key), null);
 });
 

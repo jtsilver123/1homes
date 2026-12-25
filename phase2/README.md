@@ -43,6 +43,10 @@ Phase 1 uses this folder in these places only. `test/phase.test.js` fails if ano
 
 These stay outside the folder because both phases use them: the database (`supabase/migrations/`, one numbered order that must never be split), `lib/properties.ts` (Hacienda's spa and gym are open to our own guests), `lib/found.ts` and `lib/rules.ts`.
 
+## Before other owners join
+
+Rewrite `/terms` (`lib/legal.ts`) and the privacy page with a lawyer. They say that “we” are the owners of the home and that guests pay us directly, which is true only for our own home.
+
 ## More homes and owners
 
 While there is one home, open Home, then Setup, then Add another home. Once there are two, choose All homes, then Add a home. Give its name, property (1 Homes or Hacienda) and web address. It starts as a draft that guests cannot see, with its own rates, channels, checklist and calendar links. Under Home, Who can sign in, add its owners; the first is the main owner. Under Money, Rates, change How guests pay to By card, once you say yes; a new home starts with no card payment. Make it live under Setup when it is ready. Guests see the toggle between the two properties once each has a live home. Owners sign in with Google or an emailed link, using that address. Only a Superadmin can change a home's web address, status, fees or online payment.

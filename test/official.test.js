@@ -7,16 +7,21 @@ import { officialRooms } from '../lib/properties.ts';
 import { SAMPLE } from '../lib/site.ts';
 import { handler, lowest, toAsk } from '../lib/server/official.ts';
 
-const S = { baseRate: 1000, minNights: 3, seasons: [{ name: 'High', from: '01-05', to: '04-30', rate: 2000, minNights: 4 }] }, now = '2027-01-10';
+const S = { baseRate: 1000, cleaningFee: 0, minNights: 3, seasons: [{ name: 'High', from: '01-05', to: '04-30', rate: 2000, minNights: 4 }] }, now = '2027-01-10';
 const row = (o, i) => ({ id: String(i), home: 'h', checkout: '2027-06-20', ...o });
 
 test('the building’s rate sits beside the owner’s rate for the same season', () => {
   const l = beside(S, [row({ checkin: '2027-06-10', nightly: 1200, seen_on: '2027-01-02' }, 1), row({ checkin: '2027-02-10', nightly: 4000, seen_on: '2027-01-09' }, 2), row({ checkin: '2027-03-10', nightly: 9000, seen_on: '2027-01-01' }, 3)], now);
-  assert.deepEqual(l.map(x => [x.name, x.theirs, x.yours, x.gap, x.idea]), [['High', 4000, 2000, -50, 2300], ['Standard', 1200, 1000, -17, 1075]]); // the newest for each, and never more than 15% at once
+  assert.deepEqual(l.map(x => [x.name, x.theirs, x.yours, x.saves, x.idea]), [['High', 4000, 2000, 2000, 2300], ['Standard', 1200, 1000, 200, 1125]]); // the newest for each, and a rise is never more than 15% at once
 });
 test('an old price says so, and one close to theirs suggests nothing', () => {
   const at = (nightly, seen_on) => beside(S, [row({ checkin: '2027-06-10', nightly, seen_on }, 1)], now)[0];
-  assert.equal(at(1110, now).idea, null); assert.equal(at(700, now).idea, 850); assert.equal(at(1200, '2026-12-01').old, true); assert.equal(at(1200, '2026-06-01'), undefined);
+  assert.equal(at(1060, now).idea, null); assert.equal(at(700, now).idea, 650); assert.equal(at(1200, '2026-12-01').old, true); assert.equal(at(1200, '2026-06-01'), undefined);
+});
+test('their service charge and our cleaning fee both count, and the idea always comes out cheaper', () => {
+  const T = { ...S, cleaningFee: 350 }, [x] = beside(T, [row({ checkin: '2027-06-10', checkout: '2027-06-14', nightly: 1000, service: 150, full_price: 1350, seen_on: now }, 1)], now);
+  assert.deepEqual([x.theirs, x.yours, x.saves, x.full], [1150, 1087.5, 63, 1350]);
+  for (const rate of [500, 900, 1000, 1200, 3000]) for (const nightly of [600, 1000, 1700]) { const [y] = beside({ ...T, baseRate: rate }, [row({ checkin: '2027-06-10', checkout: '2027-06-14', nightly, service: nightly * .15, seen_on: now }, 1)], now); if (y.idea) assert.ok(y.idea + 87.5 < y.theirs, `${rate} ${nightly}`); else assert.ok(y.saves > 0, `${rate} ${nightly}`); }
 });
 test('only a home’s own people see its official rates, never guests', async () => {
   const us = id(1), ana = id(2), bo = id(3), { db, as } = await database({ people: { us: [us, 'us@x.com'], ana: [ana, 'ana@x.com'], bo: [bo, 'bo@x.com'] }, team: [us] }), home = (await db.query('select id from homes')).rows[0].id;
@@ -35,11 +40,13 @@ test('the weekly look asks about whole stays inside each of the owner’s season
 test('the lowest price for the closest room is used, a night, before tax, in dollars', () => {
   const rate = (roomTypeCode, amountBeforeTax, currencyCode = 'USD') => ({ roomTypeCode, rates: [{ total: { amountBeforeTax, currencyCode, decimals: 2 } }] });
   const answer = [{ roomRates: [rate('B', 400000), rate('A', 800000), rate('A', 675524), rate('A', 100, 'MXN'), rate('C', 100)] }];
-  assert.equal(lowest(answer, ['A', 'B'], 4), 1688.81); assert.equal(lowest(answer, ['X', 'B'], 4), 1000); assert.equal(lowest(answer, ['X'], 4), null); assert.equal(lowest(null, ['A'], 4), null);
+  assert.deepEqual(lowest(answer, ['A', 'B'], 4), { nightly: 1688.81, service: 0, full: 1688.81 }); assert.equal(lowest(answer, ['X', 'B'], 4).nightly, 1000);
+  answer[0].roomRates[2].rates[0].total = { ...answer[0].roomRates[2].rates[0].total, amountAfterTax: 912632, taxes: { tax: [{ type: '19', amount: 27021 }, { type: '14', amount: 25332 }] } }; // as the building sends it
+  assert.deepEqual(lowest(answer, ['A'], 4), { nightly: 1688.81, service: 253.32, full: 2281.58 }); assert.equal(lowest(answer, ['X'], 4), null); assert.equal(lowest(null, ['A'], 4), null);
   assert.ok(officialRooms({ property: 'one', bedrooms: 3 })); assert.equal(officialRooms({ property: 'one', bedrooms: 9 }), undefined); assert.equal(officialRooms({ property: 'hacienda', bedrooms: 3 }), undefined);
 });
 test('only our server saves a price as looked up, and old ones are cleared', async () => {
-  const ana = id(2), { db, as } = await database({ people: { ana: [ana, 'ana@x.com'] } }), home = (await db.query('select id from homes')).rows[0].id, rows = JSON.stringify([{ checkin: '2027-06-08', checkout: '2027-06-12', nightly: 1688.81 }]);
+  const ana = id(2), { db, as } = await database({ people: { ana: [ana, 'ana@x.com'] } }), home = (await db.query('select id from homes')).rows[0].id, rows = JSON.stringify([{ checkin: '2027-06-08', checkout: '2027-06-12', nightly: 1688.81, service: 253.32, full: 2281.58 }]);
   await as('service_role', null, 'select add_owner($1, $2, true)', [home, 'ana@x.com']);
   await assert.rejects(as('authenticated', ana, 'select save_official($1, $2)', [home, rows]), /permission denied/);
   await assert.rejects(as('authenticated', ana, `insert into official_rates (home, checkin, checkout, nightly, auto) values ($1, '2027-02-01', '2027-02-08', 2900, true)`, [home]), /permission denied/);
