@@ -162,8 +162,6 @@ figcaption a { text-underline-offset: 3px; text-decoration-color: #9a9184; }
 .none { padding: 0 0 clamp(80px, 10vw, 150px); display: grid; gap: 14px; justify-items: start; }
 
 #book { padding-top: 0; }
-#book .g-lead { margin-top: 0; }
-.g-lead { font-size: 19px; margin-top: 18px; max-width: 34em; }
 .bk { display: grid; grid-template-columns: 1.25fr 1fr; gap: clamp(20px, 3vw, 40px); margin-top: 44px; align-items: start; }
 .g-cal { position: sticky; top: 96px; background: #fff; border-radius: calc(var(--r) + 6px); padding: clamp(14px, 2.4vw, 36px); }
 .g-cal header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; min-height: 46px; }
@@ -398,7 +396,13 @@ figcaption a { text-underline-offset: 3px; text-decoration-color: #9a9184; }
 
 /* What the calendar is asking for, above the days so it is always in view. */
 .g-say { min-height: 3em; margin: 0 0 8px; } .g-check { padding-top: 6px; } .g-check b { font-weight: 500; }
-.g-title:has(+ #book) { padding: clamp(104px, 9vw, 128px) max(5vw, 20px) 24px; }
+/* On Dates and prices the whole month is in view as the page opens, so the title stays small and the days sit close. */
+.g-title:has(+ #book) { padding: 92px max(5vw, 20px) 14px; }
+.g-title:has(+ #book) h1 { font-size: clamp(25px, 3vw, 40px); margin-top: 0; }
+.g-title:has(+ #book) .where { display: none; }
+#book .bk { margin-top: 0; } #book .g-kept { margin: 0 0 14px; }
+#book .g-cal { padding-block: clamp(12px, 1.6vw, 20px); } #book .g-cal header { margin-bottom: 4px; }
+#book .g-say { margin-bottom: 2px; line-height: 1.4; min-height: 2.8em; } #book .grid { row-gap: 0; min-height: 296px; } #book .grid small { padding: 2px 0; } #book .grid button { min-height: 44px; } #book .calfoot { margin-top: 4px; }
 .top:not(.solid) :focus-visible { outline-color: #fff; }
 
 /* What guests said. */
