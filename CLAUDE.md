@@ -137,10 +137,10 @@ This repo is public. Keep addresses, guest details, keys, real calendar links an
 
 ## Still open
 
-- Placeholders: rates, channel fees, minimum stay, cancellation terms, tax. The home has the site's name for now. Owners set the name, photos, beds and amenities under Set up in the admin.
+- Booking is open on the live site (December 2026): prices on request, only non-refundable stays, no cleaning fee, 0% tax. The rates are private suggestions, and channel fees are placeholders until a booking site is linked. The home has the site's name for now. Owners set the name, photos, beds and amenities under Set up in the admin.
 - Confirmed by the owner: it is a private condo in a larger building with hotel-style amenities, so keep what is private and what is shared apart, and never call it a house. 3 bedrooms (two with a king, one with two queens), 4 beds, 3.5 bathrooms, up to 8 guests. They own the home and say they are allowed to use its photos from the 1 Homes listing. `public/home/` holds the 11 they picked, in the largest size 1 Homes' own page shows (`-hd`; its `3BDR_*` files are the other home): two king rooms, a room with two beds, a plunge pool. The listing also shows a second home with turquoise cushions and a firepit; it is not this one, so do not use it.
 - Closing nights: "We are staying" is saved as `Owner stay`, which is how the calendar link knows to say "You are here".
-- Not tested: real Supabase, Google and email sign-in, real Stripe payments, bank forms and payouts, live Airbnb, Vrbo and Booking.com calendars, real emails, AI help with a real key, the connector with a real assistant, keeping and charging a card for damage, and Beds24. Do not advertise the connector on `/owners` until that works.
+- Working on the live site: the database, emailed sign-in links, emails, the spam check, and a guest's page with its messages. Not tested there: Google sign-in, a real stay from request to paid, photo uploads, real Stripe payments, bank forms and payouts, live Airbnb, Vrbo and Booking.com calendars, AI help with a real key, the connector with a real assistant, keeping and charging a card for damage, and Beds24. Do not advertise the connector on `/owners` until that works.
 - `/terms` and `/privacy` are a plain first version with best guesses, which the owners chose to publish (December 2026) and a lawyer still has to read. Their words are in `lib/legal.ts` and say only what the code does, so change them with the code and update the date. They are written for phase 1; phase 2 needs new words. Keep `test/legal.test.js` passing.
 - Not built: booking sites' messages in the admin, and creating listings there.
 - The rental agreement in `lib/agreement.ts` is a starting point with [parts] to fill in. A lawyer must read it, and 1 Homes may need its own form.
@@ -160,5 +160,5 @@ This repo is public. Keep addresses, guest details, keys, real calendar links an
 
 ## Order of work
 
-Built: the site, admin, emails, calendar sync and card payment. Left, in order, with the steps in `README.md`:
-1. Answers from the building, a tax adviser and a lawyer (including the terms and privacy pages). 2. Connect Supabase and test owner sign-in. 3. Turnstile, photo storage and deploy. 4. Resend, with real emails. 5. Real rates and terms. 6. How guests pay us (phase 1A), and one real stay from request to "It has arrived". 7. One real booking site calendar. 8. Phase 1B: Stripe in test mode, then for real.
+Live since December 2026 at `caboprivatestays.com`: the site, admin, database, emails, spam check and photo storage. Migrations up to 0044 are applied there, so never edit those; add a new one. Calendar sync and card payment are built, not in use. Left, in order, with the steps in `README.md`:
+1. Answers from the building, a tax adviser and a lawyer (including the terms and privacy pages). 2. The sign-in email design in Supabase, for both Magic link and Confirm signup, and a first sign-in with Google. 3. One real stay from request to "It has arrived". 4. One real booking site calendar, if we use one. 5. An Anthropic key, if we want AI help. 6. Phase 1B: Stripe in test mode, then for real.

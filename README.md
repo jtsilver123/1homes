@@ -2,6 +2,13 @@
 
 While one home is live, `/` is that home. Once two are, guests browse them at `/` and book each at `/homes/<name>`. Owners run theirs at `/admin`, where Superadmins see every home. A cleaner or local manager an owner adds sees only their jobs and dates at `/jobs`. Next.js on Cloudflare Workers (through vinext), with Supabase for the database and owner sign-in.
 
+## Where it stands (December 26, 2026)
+
+- **Live:** the site at `https://caboprivatestays.com`, in phase 1A. The database, spam check, photo storage, emails, emailed sign-in links and the 15-minute schedule are set up, and booking is open. Guests see no prices: they ask for dates, and the owners send the price with their yes.
+- **On, but nobody has used it yet:** sign-in with Google, and the connector for an owner's own assistant.
+- **Off:** card payment, AI help, booking site calendars, the paid direct connection, and phase 2.
+- **Still to do:** one real stay from request to "It has arrived", and the answers from the building, a tax adviser and a lawyer. The steps below stay here for changing something or setting the site up again.
+
 With no Supabase address set, the site runs as a **demo** and saves only in the visitor's browser. Do not share it with guests in that state: their requests would not reach you.
 
 ## Run it
@@ -20,25 +27,27 @@ npm run dev
 - `app/`, `components/`: the pages. `lib/site.ts` holds the site's name, the first home's starting details and the demo settings; owners change their home's details under Set up in the admin.
 - `lib/phase.ts`: the switch between phase 1 (your own home alone) and phase 2 (other owners can join)
 - `phase2/`: everything only phase 2 uses, with its own steps in `phase2/README.md`
-- `lib/pricing.ts`: the price a guest sees. It must match `quote()` in `supabase/migrations/0012_direct.sql`.
+- `lib/pricing.ts`: the price a guest sees. It must match `quote()` in `supabase/migrations/0038_on_time.sql`.
 - `lib/properties.ts`: each property's name, page, amenities, wording, shape and colours, all in one entry. To add a property, add an entry; the switch, its pages, the owner side and the forms follow
 - `lib/advice.ts`: rate suggestions, the building's official rate beside yours, matching rates on other sites, open weeks and who to thank
 - `components/guest/pages.ts`: the pages each home has
 - `lib/money.ts`: the platform's fee, our fee and what the owner keeps
 - `lib/store/`: every data call the pages make, with a demo version and a Supabase version.
+- `lib/talk.ts`: the conversation between a guest and the owners
+- `lib/messages.ts` and `lib/server/letterhead.ts`: the words of the emails, and the one design they all wear
 - `lib/server/`: code that holds secret keys, behind these addresses:
   - `/api/request` and `/api/checkout`: a guest's request or card payment, after the Turnstile check
   - `/api/pay`: card payment for a stay the owners approved
   - `/api/stripe-webhook`: Stripe reports a payment
   - `/api/sync`: reads channel calendars
   - `/api/notify`: emails a guest whose stay was approved or declined
-  - `/api/write`: emails a guest a reply the owner has read and approved
+  - `/api/write`: an owner's message to a guest, shown on the stay page and emailed
   - `/api/assist`: AI help for owners
   - `/api/draft`: writes a home's page from the owner's own words, for them to check and save
   - `/api/tidy`: once a day, deletes photos no home or profile has used for a week
   - `/api/daily`: once a day, sends the guest emails you turned on and forgets old cards
   - `/api/official`: once a week for each home, and on Look now, reads what the building asks for a home of the same size
-  - `/api/message` and `/api/review`: a guest writes to the owners, or reviews their stay
+  - `/api/message` and `/api/review`: a guest's message to the owners, shown in the admin and emailed, or their review
   - `/api/check`: photos of the home from an owner or the cleaner
   - `/api/card` and `/api/deposit`: keeping a card for damage, and charging it
   - `/api/mcp`: the connector for an owner's own AI assistant
@@ -88,11 +97,11 @@ Do these in order. Guests can ask for dates after step 7. Card payment, AI help 
    `insert into admins select id from auth.users where email = 'you@example.com';`
 
    Then open Set up, then Settings, then People, and add your own email first, so you are the home's main owner. Only the main owner can say how guests pay.
-7. **Prices and booking rules.** Refresh `/admin`, then open Dates & prices, then Prices, and enter real prices. Then open Set up, then Settings, then Booking rules: write your own cancellation terms, add a contact email (it shows on the site), check your tax, switch on “My prices are right. Let guests book”, and press Save. Until then prices say “Sample rates.” and the database refuses requests. It also refuses to open booking on empty or sample terms, and closes it if your terms are later erased.
+7. **Prices and booking rules.** Refresh `/admin`, then open Dates & prices, then Prices, and enter real prices. While “Show my prices to guests” is off, they are only the suggestion you see when you say yes. Then open Set up, then Settings, then Booking rules: write your own cancellation terms, add a contact email (it shows on the site), check your tax, switch on “My prices are right. Let guests book”, and press Save. Until then prices say “Sample rates.” and the database refuses requests. It also refuses to open booking on empty or sample terms, and closes it if your terms are later erased.
 
    The rental agreement is further down the same page. It stays off until you fill in its [brackets] and turn it on.
 8. **How guests pay you (phase 1A).** Leave card payment, under Booking rules, on Straight to you. Open Bookings, then Payments, and fill in Zelle, Venmo or your bank. Then open Set up, then For your guests, and write how to get in, the WiFi and whom to call. For each guest:
-   1. They ask for dates. Press Approve on Today, and they get an email.
+   1. They ask for dates. Press Approve on Today, with the price if yours are not shown, and they get an email. Questions go back and forth under Bookings, then Messages, and on their private page.
    2. Their private page asks them to sign the agreement, if you turned it on, then shows how to pay you. They press “I have sent it”.
    3. You look in your bank or app. When the money is there, press It has arrived on Today. They get an email, and how to get in opens near arrival.
 
@@ -116,6 +125,7 @@ Guests and owners both get email, sent through Resend.
 2. Create an API key. Fill in `RESEND_API_KEY` and `EMAIL_FROM` (such as `Cabo Private Stays <hello@caboprivatestays.com>`), and deploy. Their lines in `cloudflare.config.ts` are already on.
 3. In each home, add a contact email under Booking rules. Guests' replies go there, and guests are not emailed without it.
 4. Sign-in links: in Supabase, open Authentication, Email, SMTP Settings and enter host `smtp.resend.com`, port `465`, username `resend`, the API key as the password, and the same sender.
+5. Sign-in email design: in Supabase, open Authentication, Emails. In both Magic link and Confirm signup, set the subject to `Your sign-in link` and paste all of `supabase/templates/sign-in.html` as the body. Paste it again whenever that file changes; a deploy does not do it.
 
 Guests hear when a request arrives and when it is approved or declined. Owners hear about new requests, payments, double bookings and calendars that stop syncing, at the address they sign in with. A failed email never stops a booking. If an email to a guest fails when you answer them, the admin says so. A failed alert to you does not show, so look at Today now and then. Resend's free plan allows 3,000 emails a month and 100 a day.
 
@@ -125,7 +135,7 @@ Fill in `ANTHROPIC_API_KEY`, turn on its line in `cloudflare.config.ts`, and dep
 
 ### Channels
 
-Each channel card in the admin has its steps. In short: paste the channel's calendar link and press Save. Our link then appears; paste it into the channel. Turning a channel off makes that link show the next two years as taken. Calendar links carry dates only: no prices, guest names or messages. Channels refresh them on their own schedule, so a double booking is still possible in the gap; it appears on Today and at the top of Stays.
+Each channel card in the admin has its steps. In short: paste the channel's calendar link and press Save. Our link then appears; paste it into the channel. Turning a channel off makes that link show the next two years as taken. Calendar links carry dates only: no prices, guest names or messages. Channels refresh them on their own schedule, so a double booking is still possible in the gap; it appears on Today and at the top of Bookings.
 
 ### Direct connection (paid, optional)
 

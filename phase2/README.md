@@ -49,7 +49,7 @@ Rewrite `/terms` and `/privacy` (`lib/legal.ts`) with a lawyer. They say that â€
 
 ## More homes and owners
 
-While there is one home, open Set up, then Settings, then Who can see your home, then Add another home. Once there are two, choose All homes, then Add a home. Give its name, property (1 Homes or Hacienda) and web address. It starts as a draft that guests cannot see, with its own rates, channels, checklist and calendar links. Under Set up, Settings, People, add its owners; the first is the main owner. Under Calendar, Rates, change How guests pay to By card, once you say yes; a new home starts with no card payment. Make it live under Setup when it is ready. Guests see the toggle between the two properties once each has a live home. Owners sign in with Google or an emailed link, using that address. Only a Superadmin can change a home's web address, status, fees or online payment.
+While there is one home, open Set up, then Settings, then Who can see your home, then Add another home. Once there are two, choose All homes, then Add a home. Give its name, property (1 Homes or Hacienda) and web address. It starts as a draft that guests cannot see, with its own rates, channels, checklist and calendar links. Under Set up, Settings, People, add its owners; the first is the main owner. Under Set up, Settings, Booking rules, open Take cards later and choose By card, once you say yes; a new home starts with no card payment. Make it live under Set up, Settings, Who can see your home when it is ready. Guests see the toggle between the two properties once each has a live home. Owners sign in with Google or an emailed link, using that address. Only a Superadmin can change a home's web address, status, fees or online payment.
 
 ## Owners who apply
 
