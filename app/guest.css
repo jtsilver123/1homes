@@ -420,6 +420,7 @@ figcaption a { text-underline-offset: 3px; text-decoration-color: #9a9184; }
 
 .g-kept { display: inline-block; background: color-mix(in srgb, var(--sea) 14%, #fff); border-radius: 999px; padding: 10px 22px; margin-bottom: 22px; }
 .g-adv dl { margin-top: 48px; }
+.g-next { display: flex; flex-wrap: wrap; gap: 4px 32px; margin-top: 28px; } .g-next a { padding-block: 10px; }
 #start .onward { margin: 0; padding: 18px 22px; border-radius: var(--r); font-size: 19px; flex-wrap: nowrap; } #start .onward span { flex: 1; }
 @media (max-width: 700px) { .g-plan svg { min-width: 1500px; } }
 .g-m, .g-continue { display: none !important; }
