@@ -34,7 +34,7 @@ export const PRIVACY: Words = {
       ['When you ask for dates', 'Your name, email, dates, phone number, number of guests and price, and a message if you add one. We use these to answer you, plan your stay and stop unwanted requests.'],
       ['On your stay page', 'What you tell us about your trip, such as your flight or a birthday, and the messages you and we write to each other, with when they were seen and any reactions. We use these to get ready for you.'],
       ['When you pay', 'How much was paid, and whether you told us you sent it. If you pay us directly, your bank or payment app also shows us what it normally shows the person being paid.'],
-      ['If you sign a rental agreement', 'The name you typed, the words you agreed to and when you signed.'],
+      ['If you sign a rental agreement', 'The name you signed with, your booking as it was, the words you agreed to and when you signed.'],
       ['If you write a review', 'Your first name, your words and the month you stayed. Everyone who visits the site can read these.'],
       ['If we send you an invitation', 'Your name, our note to you, any dates and price in it, and when you first opened it.'],
       ['If you send a friend our link', 'The two names you type. Anyone with that link can see them.'],

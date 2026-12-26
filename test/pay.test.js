@@ -90,7 +90,7 @@ test('phase 1A: with no card payment, guests of our own home see how to pay us, 
   await w.db.query('update homes set direct_pct = 0'); await set({ payOnline: false, instantBook: false, agreement: { live: true, text: WORDS } });
   const { id: b, key } = await w.ask(100, 110, 'f@x.com'); assert.equal((await w.page(key)).pay, ''); // not before we say yes
   await w.db.query(`update bookings set status = 'confirmed'`); assert.equal((await w.page(key)).pay, ''); // nor before they sign
-  await w.S('select sign_stay($1, $2, $3)', [key, 'Fay Reed', WORDS]);
+  await w.S('select sign_stay($1, $2, $3)', [key, 'Fay Reed', (await w.page(key)).agreement.text]);
   let s = await w.page(key); assert.deepEqual([s.pay, s.payable, s.found, await row(b)], [HOW, false, false, true]);
   await w.S('select guest_write($1, $2)', [key, SENT]); s = await w.page(key); assert.deepEqual([s.said[0].body, s.paid, s.pay], [SENT, 0, HOW]); // their word marks nothing as paid
   await set({ payOnline: true }); s = await w.page(key); assert.deepEqual([s.pay, s.payable, await row(b)], ['', true, false]);

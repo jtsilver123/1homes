@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { database, id } from '../testing/db.js';
 import { add, today } from '../lib/pricing.ts';
-import { AGREEMENT, blanks } from '../lib/agreement.ts';
+import { AGREEMENT, blanks, filled } from '../lib/agreement.ts';
 import { auto } from '../lib/messages.ts';
 import { handler as daily } from '../lib/server/daily.ts';
 import { close, keep, cardKept } from '../lib/server/deposit.ts';
@@ -92,13 +92,14 @@ test('an unfinished agreement cannot be turned on', async () => {
 test('a guest signs before paying and before they see how to get in', async () => {
   const w = await world({ agreement: { text: TEXT, live: true } }), a = await w.ask(100, 110); await w.move(a.id, 3, 9);
   await w.as('authenticated', ana, `insert into guides (home, entry) values ($1, 'Code 4321')`, [w.home]);
-  let p = await w.page(a.key); assert.deepEqual([p.payable, p.locked, p.agreement.name, p.agreement.text], [false, true, '', TEXT]);
+  let p = await w.page(a.key); const b = (await w.db.query('select *, checkin::text, checkout::text, total::float, deposit::float from bookings where id = $1', [a.id])).rows[0], WORDS = filled(b, (await w.db.query('select data from homes where id = $1', [w.home])).rows[0].data);
+  assert.deepEqual([p.payable, p.locked, p.agreement.name, p.agreement.who, p.agreement.text], [false, true, '', 'Sam Guest', WORDS]); assert.match(WORDS, /^Your booking\nGuest: Sam Guest\nHome: .+\nDates: \w+ \d+, \d{4} to .+\nGuests: 2\nTotal price: \$[\d,.]+\n\nWe agree/); assert.doesNotMatch(WORDS, /g@x/);
   await w.db.query('update bookings set paid = total where id = $1', [a.id]); assert.equal((await w.page(a.key)).guide.entry, ''); await w.db.query('update bookings set paid = 0 where id = $1', [a.id]);
-  const sign = (n, t = TEXT) => w.as('anon', null, 'select sign_stay($1, $2, $3)', [a.key, n, t]);
-  await assert.rejects(sign('Sam'), /full name/); await assert.rejects(sign('Sam Guest', 'Other words'), /just changed/); await sign('Sam Guest'); await assert.rejects(sign('Sam Guest'), /already signed/);
+  const sign = (n, t = WORDS) => w.as('anon', null, 'select sign_stay($1, $2, $3)', [a.key, n, t]);
+  await assert.rejects(sign('Sam'), /full name/); await assert.rejects(sign('Sam Guest', 'Other words'), /just changed/); await assert.rejects(sign('Sam Guest', TEXT), /just changed/); await assert.rejects(w.as('anon', null, 'select to_sign(b) from bookings b'), /permission denied/); await sign('Sam Guest'); await assert.rejects(sign('Sam Guest'), /already signed/);
   p = await w.page(a.key); assert.deepEqual([p.payable, p.agreement.name], [true, 'Sam Guest']);
   // Later changes to the wording never touch what was signed, and nobody can edit it.
-  await w.as('authenticated', ana, `update homes set data = jsonb_set(data, '{agreement,text}', to_jsonb($2::text)) where id = $1`, [w.home, 'New words. '.repeat(30)]); assert.equal((await w.page(a.key)).agreement.text, TEXT);
+  await w.as('authenticated', ana, `update homes set data = jsonb_set(data, '{agreement,text}', to_jsonb($2::text)) where id = $1`, [w.home, 'New words. '.repeat(30)]); assert.equal((await w.page(a.key)).agreement.text, WORDS);
   await assert.rejects(w.as('authenticated', ana, `update signed set words = 'x'`), /permission denied/); await assert.rejects(w.as('authenticated', us, 'delete from signed'), /permission denied/); assert.equal((await w.as('authenticated', bo, 'select * from signed')).length, 0);
   await assert.rejects(w.as('anon', null, 'select stay_page($1)', [a.key]), /permission denied/);
 });

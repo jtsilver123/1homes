@@ -1,4 +1,5 @@
-import type { HomeRow, Settings } from './types.ts';
+import { fmt, usd } from './format.ts';
+import type { Booking, HomeRow, Settings } from './types.ts';
 
 /** Where an owner starts. Each [part] must be filled in before it can be switched on, and a lawyer should read it first. */
 export const AGREEMENT = `Rental agreement
@@ -33,5 +34,9 @@ The guest is responsible for the safety of their group, including children, on t
 /** The parts still to fill in. */
 export const blanks = (text: string) => text.match(/\[[^\]]*\]?/g) ?? [];
 export const agreed = (s: Settings) => s.agreement?.live ? s.agreement.text : '';
+const day = (d: string) => fmt(d, { month: 'long', day: 'numeric', year: 'numeric' });
+/** What a guest signs: their booking, filled in for them, then the owner's words. The same as `to_sign` in 0046_sign.sql. */
+export const filled = (b: Pick<Booking, 'name' | 'advisor' | 'checkin' | 'checkout' | 'guests' | 'total' | 'gift' | 'deposit'>, s: Settings) => ['Your booking', !b.advisor?.name && `Guest: ${b.name.trim()}`, `Home: ${s.home?.name ?? ''}`, `Dates: ${day(b.checkin)} to ${day(b.checkout)}`, `Guests: ${b.guests}`,
+  b.gift?.from ? 'Price: none, this stay is a gift' : `Total price: ${usd(b.total)}`, !!b.deposit && `Damage deposit: up to ${usd(b.deposit)}`].filter(Boolean).join('\n') + '\n\n' + agreed(s);
 /** Whether a guest's card can be kept, which needs card payment to be on. */
 export const keepsCards = (h: Pick<HomeRow, 'data'>) => !!h.data.payOnline && !h.data.sample;

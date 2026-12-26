@@ -102,7 +102,7 @@ export interface GuestStay {
   /** They can pay by card here, pass the home on, and come back the same week next year. */
   /** They took their own request back. */ withdrawn: boolean;
   /** Booked here and not paid in full, so how to get in is held back. */ locked: boolean;
-  /** To sign when `name` is empty, else as they signed it. */ agreement: { text: string; name: string; at: string | null } | null;
+  /** To sign when `name` is empty, else as they signed it. `who` is the name ready to sign with. */ agreement: { text: string; name: string; who?: string; at: string | null } | null;
   /** `owner`: the owners arrange it with them. `needed`: they still have to add a card. */ deposit: { amount: number; card: 'owner' | 'needed' | 'saved' | 'gone'; asked: number | null; why: string; taken: number | null; answer: string } | null;
   /** They can write to the owners from their page. */ write: boolean; /** Neither side sees the other's contact details yet. */ hidden?: boolean; /** What they wrote when they asked for the dates. */ asked?: { body: string; at: string } | null; /** They found the home here, and pay by card on their page. */ found: boolean; /** What both sides wrote, newest first. */ said: { id?: string; read?: boolean; reaction?: Mark | ''; body: string; at: string; team?: boolean; /** The owners wrote it. */ ours?: boolean }[];
   gift: Gift | null; payable: boolean; share: boolean; again: { in: string; out: string } | null;

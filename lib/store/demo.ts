@@ -7,7 +7,7 @@ import { ourFee } from '../money.ts';
 import { NO_REFUND, SAMPLE, asksPrice, hasTerms, homeOf, publicSettings } from '../site.ts';
 import type { Link, AutoMail, StayTerms, Application, Check, Cost, Official, Gift, Review, Guide, Helper, Letter, Invite, Booking, Channel, Credit, Done, HomeRow, Owner, Partner, Payout, SiteData, Status, Task } from '../types.ts';
 import type { RateRule } from '../advice.ts';
-import { agreed } from '../agreement.ts';
+import { agreed, filled } from '../agreement.ts';
 import { EMPTY_GUIDE, invited } from '../invite.ts';
 import { COUNTS, PIECES, type Draft } from '../draft.ts';
 import type { Connected } from '../assistants.ts';
@@ -152,7 +152,7 @@ export const demoStore: Store = {
     const sure = b.status === 'confirmed', direct = !b.channel, share = sure && direct && !b.advisor?.name && h.status === 'live' && now >= b.checkin, a = add(b.checkin, 364), z = add(b.checkout, 364);
     const hidden = hidesContact(b, h.data.payOnline, now), x = kept(b.id), unsigned = sure && !!b.needs_sign && !x.signed && b.checkout >= now, cards = sure && !!b.deposit && !b.sent && !x.deposit && !!h.data.payOnline && b.checkout >= now;
     const locked = sure && direct && (b.total > b.paid || unsigned || cards) && !!d.guides[h.id]?.entry;
-    const agreement = x.signed ? { text: x.signed.words, name: x.signed.name, at: x.signed.at } : unsigned ? { text: agreed(h.data), name: '', at: null } : null;
+    const agreement = x.signed ? { text: x.signed.words, name: x.signed.name, at: x.signed.at } : unsigned ? { text: filled(b, h.data), name: '', who: b.advisor?.name ? '' : b.name.trim(), at: null } : null;
     const deposit = b.deposit ? { amount: b.deposit, card: b.sent ? 'owner' as const : x.deposit?.dropped_at ? 'gone' as const : x.deposit ? 'saved' as const : cards ? 'needed' as const : 'owner' as const, asked: x.deposit?.asked ?? null, why: x.deposit?.why ?? '', taken: x.deposit?.taken ?? null, answer: x.deposit?.answer ?? '' } : null;
     const again = share && now >= b.checkout && !overlaps(a, z, open(h).blocks) && quote(h.data, a, z, b.guests ?? 1, now).error === undefined ? { in: a, out: z } : null;
     return structuredClone({ agreement, deposit, status: b.status, checkin: b.checkin, checkout: b.checkout, guests: b.guests, today: now, share, withdrawn: !!b.withdrawn, again: b.gift?.from ? null : again, gift: b.gift?.from ? b.gift as Gift : null, theirs: !!b.sent && direct, pay: !unsigned && sure && paysOwner(b, h.data.payOnline) && !b.gift?.from && b.total > b.paid ? d.guides[h.id]?.pay ?? '' : '', payable: !unsigned && sure && direct && !b.sent && !b.card_paid && b.total > b.paid && b.checkout >= now && !!h.data.payOnline, name: sure && direct && !b.advisor?.name ? b.name.split(' ')[0] : '', direct, total: direct && !b.gift?.from && !(asksPrice(h.data) && !b.paid && (['request', 'declined', 'expired'].includes(b.status) || b.withdrawn)) ? b.total : null, paid: direct ? b.paid : null,
@@ -162,7 +162,7 @@ export const demoStore: Store = {
     const d = load(), b = d.bookings.find(b => b.guest_key === key), h = d.homes.find(h => h.id === b?.home);
     if (!b?.needs_sign || kept(b.id).signed) throw new Error('There is nothing to sign here.');
     if (!/\S\s+\S/.test(name.trim())) throw new Error('Please type your full name.');
-    if (words !== agreed(h!.data)) throw new Error('The owners have just changed the agreement. Refresh the page and read it again.');
+    if (words !== filled(b, h!.data)) throw new Error('Your booking or the agreement has just changed. Refresh the page and read it again.');
     kept(b.id).signed = { name: name.trim(), words, at: new Date().toISOString() }; save();
   },
   async addCard(key) { const b = load().bookings.find(b => b.guest_key === key)!; kept(b.id).deposit = card(); save(); return undefined; },

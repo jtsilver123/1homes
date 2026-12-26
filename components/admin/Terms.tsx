@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { AGREEMENT, blanks } from '@/lib/agreement';
+import { Signature } from '../Signature';
 import { errorText, fmt, usd } from '@/lib/format';
 import { add, today } from '@/lib/pricing';
 import { store } from '@/lib/store';
@@ -16,7 +17,7 @@ export function Terms({ home, act }: Pick<ViewProps, 'home' | 'act'>) {
   return <div style={{ marginTop: 28 }}>
     <h2>Protect your home</h2>
     <More id="agreement" title="Rental agreement" hint={live ? 'On. Guests sign it on their page' : left.length ? `Off. ${left.length} ${left.length === 1 ? 'part' : 'parts'} to fill in` : 'Off. Ready to turn on'}>
-      <p>Guests who book direct read this and sign with their name, {home.data.instantBook ? 'after' : 'before'} they pay and before they see how to get in.</p>
+      <p>Guests who book direct read this and sign with their name, {home.data.instantBook ? 'after' : 'before'} they pay and before they see how to get in. Their name, dates, guests and price are filled in at the top for them.</p>
       {live ? <p>If you change the words, please have your lawyer read them again. Guests who already signed keep the words they signed.</p> : <ol className="steps">
         <li><b>Fill in the parts in [brackets].</b> {left.length ? <>{left.length} left. The next one is “{next.replace(/[[\]]/g, '').replace(/\.$/, '')}”. <button type="button" className="link" onClick={show}>Show me where</button></> : 'Done.'}</li>
         <li><b>Ask a lawyer to read it.</b> Choose one who knows Mexican rentals. This is a starting point, not legal advice. Ask your building too, in case it needs its own form.</li>
@@ -47,7 +48,7 @@ export function StayPromise({ b, team, ours, direct, say }: { b: Booking; /** Th
   const fields = (l: string, hint: string, max: number) => <><label>Amount, $<input type="number" min="0" max={max} step="1" value={amount} onChange={e => setAmount(e.target.value)} /></label><label>{l}<span className="hint">{hint}</span><textarea rows={3} maxLength={1000} value={why} onChange={e => setWhy(e.target.value)} /></label></>;
   return <div className="promise" onInput={e => e.stopPropagation()}>
     <dl className="facts">
-      {b.needs_sign && <div><dt>Agreement</dt><dd>{t.signed ? <>Signed by {t.signed.name}, {day(t.signed.at)}<details><summary>Read what they signed</summary><p className="small" style={{ whiteSpace: 'pre-wrap' }}>{t.signed.words}</p></details></> : b.checkout <= today() ? 'Not signed.' : 'Not signed yet. Their page asks them to, before it shows how to pay.'}</dd></div>}
+      {b.needs_sign && <div><dt>Agreement</dt><dd>{t.signed ? <><Signature name={t.signed.name} />Signed by {t.signed.name}, {day(t.signed.at)}<details><summary>Read what they signed</summary><p className="small" style={{ whiteSpace: 'pre-wrap' }}>{t.signed.words}</p></details></> : b.checkout <= today() ? 'Not signed.' : 'Not signed yet. Their page asks them to, before it shows how to pay.'}</dd></div>}
       {!!b.deposit && <div><dt>Damage deposit</dt><dd>Up to {usd(b.deposit)}. {direct ? 'Arrange this with them yourself. Nothing is collected here.' : !d ? 'No card yet.' : d.answered_at ? d.taken ? `${usd(d.taken)} was charged. ${d.answer}` : `Nothing was charged. ${d.answer}` : d.asked_at ? `${team && !ours ? 'The owner' : 'You'} asked for ${usd(d.asked!)} on ${day(d.asked_at)}. ${team ? '' : ours ? 'It is waiting for an answer.' : 'We are looking at it.'}` : d.dropped_at ? 'Finished. The card is no longer kept.' : `Their card is kept until ${fmt(add(b.checkout, 14))}.`}</dd></div>}
       {t.mailed.length > 0 && <div><dt>Emails sent</dt><dd>{t.mailed.map(m => `${m.kind === 'arrival' ? 'Before arrival' : 'Before leaving'}, ${day(m.at)}`).join('. ')}</dd></div>}
     </dl>
