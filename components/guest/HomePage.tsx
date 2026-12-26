@@ -1,6 +1,7 @@
 'use client';
 import Link from 'next/link';
 import { useEffect, type CSSProperties, type ReactNode } from 'react';
+import { agreed } from '@/lib/agreement';
 import { usd } from '@/lib/format';
 import { amenitiesOf, homesAt, isShared } from '@/lib/properties';
 import { PLANS } from '@/lib/plans';
@@ -23,8 +24,9 @@ export const Next = ({ to, name }: { to: string; name: string }) => <Link classN
 
 /** What happens from asking to arriving, and the last way to book on the front page. */
 function How({ S, name, to }: { S: Settings; name: string; to: string }) {
+  const now = !!(S.instantBook && S.payOnline), sign = (say: string): [string, string][] => agreed(S) ? [['You sign the rental agreement', `${say} You can read it first, where you choose your dates.`]] : [];
   const pay: [string, string] = ['You pay', S.payOnline ? 'By card, on your private page.' : we('Straight to the owners, such as by Zelle or Venmo. Your private page says how.')], steps: [string, string][] = [
-    ...(S.instantBook && S.payOnline ? [['You choose your dates', 'You see the price before you decide.'], pay] : [['You ask for your dates', asksPrice(S) ? 'Nothing is charged when you ask.' : 'You see the price first. Nothing is charged when you ask.'], asksPrice(S) ? [we('The owners send your price'), we('The owners reply by email. If your dates are free, they are held for you.')] : [we('The owners say yes'), we('The owners reply by email, and your dates are held for you.')], pay]) as [string, string][],
+    ...(now ? [['You choose your dates', 'You see the price before you decide.'], pay, ...sign('On your private page, by typing your name.')] : [['You ask for your dates', asksPrice(S) ? 'Nothing is charged when you ask.' : 'You see the price first. Nothing is charged when you ask.'], asksPrice(S) ? [we('The owners send your price'), we('The owners reply by email. If your dates are free, they are held for you.')] : [we('The owners say yes'), we('The owners reply by email, and your dates are held for you.')], ...sign('On your private page, by typing your name, before you pay.'), pay]) as [string, string][],
     ['You arrive', 'The address and how to get in are on your private page before you travel.']];
   return <section className="band know asking"><div className="in"><h2>How booking works</h2><ol>{steps.map(([t, d]) => <li key={t}><b>{t}</b><span>{d}</span></li>)}</ol>
     <p className="then"><Link className="btn" href={to}>{asksPrice(S) ? 'See dates' : 'See dates and prices'}</Link>{S.contactEmail && <a href={`mailto:${S.contactEmail}?subject=${encodeURIComponent(`A question about ${name}`)}`}>{we('Ask the owners a question')}</a>}</p></div></section>;
@@ -63,8 +65,8 @@ export function HomePage({ site, sites, page }: { site: SiteData; sites: SiteDat
         <ul>{place.said.list.map(q => <li key={q.by}><blockquote>“{q.words}”</blockquote><p className="by"><a href={q.url} target="_blank" rel="noopener nofollow">{q.by}, {q.when}</a></p></li>)}</ul>
         <p className="more"><a href={place.said.url} target="_blank" rel="noopener nofollow">Read the reviews on {place.said.site}</a></p></div></section>}
       <Next to={cabo} name="Cabo" /></>,
-    book: () => <><Title over={h.name}>Dates and booking</Title><Booking />
-      <section className="band know"><div className="in"><h2>Before you book</h2><dl><Rows rows={[['Check-in and check-out', h.arrival], ['House rules', h.rules]]} />{S.contactEmail && <div><dt>Questions</dt><dd><a href={`mailto:${S.contactEmail}?subject=${encodeURIComponent(`A question about ${h.name}`)}`}>{we('Write to the owners')}</a></dd></div>}</dl></div></section></>,
+    book: () => <><Title over={h.name}>Dates and booking</Title><Booking cabo={cabo} />
+      <section className="band know"><div className="in"><h2>Before you book</h2><dl><Rows rows={[['Check-in and check-out', h.arrival], ['House rules', h.rules]]} />{S.sample && S.contactEmail && <div><dt>Questions</dt><dd><a href={`mailto:${S.contactEmail}?subject=${encodeURIComponent(`A question about ${h.name}`)}`}>{we('Write to the owners')}</a></dd></div>}</dl></div></section></>,
   };
   return <SiteDataProvider site={site}>
     <Page place={place} sites={sites} mark={many ? undefined : h.name} clear={!page && !!cover?.src} links={linksFor(place, sites, site)} book={page === 'book' ? undefined : bookFor(place, sites, site)} foot={{ place: h.area, email: S.contactEmail }}>
@@ -82,7 +84,7 @@ export function HomePage({ site, sites, page }: { site: SiteData; sites: SiteDat
           <Door to={to('building')} name="Pools and building" text="What you can use" shot={view} />
           <Door to={cabo} name="Cabo" text="What to do, and when to come" shot={{ id: 'arch', name: 'The arch', text: '', src: '/cabo/arch.webp' }} />
         </section>
-        {h.hosts && <section className={`band hosts ${h.hostPhoto ? '' : 'alone'}`}><div className="in">{h.hostPhoto && <Photo shot={{ id: 'hosts', name: 'The owners', text: '', src: h.hostPhoto }} />}<div><h2>Meet your hosts</h2>{h.hosts.split(/\n+/).map(t => <p key={t}>{t}</p>)}</div></div></section>}
+        {h.hosts && <section id="hosts" className={`band hosts ${h.hostPhoto ? '' : 'alone'}`}><div className="in">{h.hostPhoto && <Photo shot={{ id: 'hosts', name: 'The owners', text: '', src: h.hostPhoto }} />}<div><h2>Meet your hosts</h2>{h.hosts.split(/\n+/).map(t => <p key={t}>{t}</p>)}</div></div></section>}
         {!!loved.length && <section className="band know loved"><div className="in"><h2>Places we love</h2><p>Our own favorites in Cabo.</p><dl><Rows rows={loved} /></dl></div></section>}
         <Reviews list={site.reviews} />
         {!S.sample && <How S={S} name={h.name} to={to('book')} />}</>}

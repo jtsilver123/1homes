@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { AGREEMENT, blanks } from '@/lib/agreement';
 import { errorText, fmt, usd } from '@/lib/format';
 import { add, today } from '@/lib/pricing';
@@ -8,18 +8,23 @@ import { More, Sure, day, saveData, type ViewProps } from './shared';
 
 /** The rental agreement and the damage deposit. Both apply to stays booked from then on. */
 export function Terms({ home, act }: Pick<ViewProps, 'home' | 'act'>) {
-  const was = home.data.agreement, live = !!was?.live, [text, setText] = useState(was?.text ?? AGREEMENT), [amount, setAmount] = useState(String(home.data.deposit ?? '')), left = blanks(text);
+  const was = home.data.agreement, live = !!was?.live, [text, setText] = useState(was?.text ?? AGREEMENT), [amount, setAmount] = useState(String(home.data.deposit ?? '')), left = blanks(text), next = left[0] ?? '', box = useRef<HTMLTextAreaElement>(null);
+  // Takes them to the next part and selects it, so typing replaces it.
+  const show = () => { const t = box.current, i = text.indexOf(next); if (!t) return; t.focus(); t.setSelectionRange(i, i + next.length); t.scrollTop = t.scrollHeight * i / text.length - t.clientHeight / 3; t.scrollIntoView({ block: 'center' }); };
   const put = (on: boolean, done: string) => act(() => saveData(home.id, s => ({ ...s, agreement: { text: text.trim(), live: on } })), done);
   const n = Math.round(+amount || 0);
   return <div style={{ marginTop: 28 }}>
     <h2>Protect your home</h2>
-    <More id="agreement" title="Rental agreement" hint={live ? 'On. Guests sign it on their page' : 'Off'}>
-      <p>Guests who book direct read this and sign with their name, before they pay and before they see how to get in.</p>
-      <p><b>This is a starting point, not legal advice.</b> Please have a lawyer who knows Mexican rentals read it before you turn it on, and ask your building if it needs its own form.</p>
-      <label>Your agreement<textarea rows={14} maxLength={30000} value={text} onChange={e => setText(e.target.value)} /></label>
-      {left.length > 0 && <p className="small" role="status">Still to fill in: {left.length} {left.length === 1 ? 'part' : 'parts'} in [brackets]. You can turn it on once they are done.</p>}
+    <More id="agreement" title="Rental agreement" hint={live ? 'On. Guests sign it on their page' : left.length ? `Off. ${left.length} ${left.length === 1 ? 'part' : 'parts'} to fill in` : 'Off. Ready to turn on'}>
+      <p>Guests who book direct read this and sign with their name, {home.data.instantBook ? 'after' : 'before'} they pay and before they see how to get in.</p>
+      {live ? <p>If you change the words, please have your lawyer read them again. Guests who already signed keep the words they signed.</p> : <ol className="steps">
+        <li><b>Fill in the parts in [brackets].</b> {left.length ? <>{left.length} left. The next one is “{next.replace(/[[\]]/g, '').replace(/\.$/, '')}”. <button type="button" className="link" onClick={show}>Show me where</button></> : 'Done.'}</li>
+        <li><b>Ask a lawyer to read it.</b> Choose one who knows Mexican rentals. This is a starting point, not legal advice. Ask your building too, in case it needs its own form.</li>
+        <li><b>Turn it on.</b> Guests can then read it before they ask for dates. Stays already booked do not change.</li></ol>}
+      <label>Your agreement<textarea ref={box} rows={14} maxLength={30000} value={text} onChange={e => setText(e.target.value)} /></label>
+      {left.length > 0 && <p className="small" role="status">{left.length} {left.length === 1 ? 'part' : 'parts'} in [brackets] still to fill in. {live ? 'You can save once they are done.' : 'Save as you go. The button to turn it on appears here once they are done.'}</p>}
       <div className="acts">{live ? <><button disabled={text.trim() === was!.text || left.length > 0} onClick={() => put(true, 'Saved. Guests sign this from now on.')}>Save</button><button className="ghost" onClick={() => put(false, 'Off. New guests are not asked to sign.')}>Turn it off</button></>
-        : <><Sure label="Turn it on" look="" ask={left.length ? 'Fill in the parts in [brackets] first.' : 'Has a lawyer read it?'} yes={left.length ? 'Go back' : 'Yes, turn it on'} no="Not yet" go={() => left.length ? undefined : put(true, 'On. Guests who book from now on sign it.')} /><button className="ghost" onClick={() => put(false, 'Saved. It is still off.')}>Save for later</button></>}</div>
+        : <>{!left.length && <Sure label="Turn it on" look="" ask="Has a lawyer read it?" yes="Yes, turn it on" no="Not yet" go={() => put(true, 'On. Guests who book from now on sign it.')} />}<button className={left.length ? '' : 'ghost'} onClick={() => put(false, 'Saved. It is still off.')}>Save for later</button></>}</div>
     </More>
     <More id="deposit" title="Damage deposit" hint={home.data.deposit ? `Up to ${usd(home.data.deposit)}` : 'Off'}>
       <p>{home.data.payOnline ? home.data.ours ? 'When a guest who found you here pays by card, their card is kept. Nothing is charged unless something is damaged. You say what happened, the guest hears why, and then you choose what to charge.' : 'When a guest who found you here pays, we keep their card. Nothing is charged unless something is damaged. You tell us, we look at it, and the guest hears why first.' : 'Your guests see the amount, and you arrange it with them yourself. Keeping a card here starts once card payment is on.'}</p>

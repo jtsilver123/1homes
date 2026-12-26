@@ -11,4 +11,10 @@ export const OWN_LINK = '?from=owner';
 export const ownLink = { note: (slug: string) => { try { if (new URLSearchParams(location.search).get('from') === 'owner') sessionStorage.setItem('own-link', slug); } catch {} }, from: (slug: string) => { try { return sessionStorage.getItem('own-link') === slug; } catch { return false; } } };
 /** A travel advisor booking for a client, remembered for this visit. */
 export const advising = { get: (): Advisor | undefined => { try { return JSON.parse(sessionStorage.getItem('advisor') ?? 'null') ?? undefined; } catch { return undefined; } }, set: (a?: Advisor) => { try { if (a) sessionStorage.setItem('advisor', JSON.stringify(a)); else sessionStorage.removeItem('advisor'); } catch {} } };
+/** The partner link someone followed. Kept for 30 days on this device, because a family takes time to decide, and only for that home. */
+type Sent = { key: string; slug: string; name: string; at: number };
+export const partnered = {
+  get: (slug: string): Sent | undefined => { try { const p = JSON.parse(localStorage.getItem('partner') ?? 'null') as Sent | null; return p?.slug === slug && p.at > Date.now() - 30 * 864e5 ? p : undefined; } catch { return undefined; } },
+  set: (p?: Omit<Sent, 'at'>) => { try { if (p) localStorage.setItem('partner', JSON.stringify({ ...p, at: Date.now() })); else localStorage.removeItem('partner'); } catch {} },
+};
 export const EMPTY_GUIDE: Guide = { address: '', entry: '', wifi: '', help: '', tips: '', pay: '' };

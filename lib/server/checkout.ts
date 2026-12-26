@@ -1,7 +1,7 @@
 import 'server-only';
 import { UUID, db, failed, reply, row } from './db.ts';
 import { cardKept } from './deposit.ts';
-import { requested, stayUrl, viaAdvisor, viaInvite, viaOwner } from './email.ts';
+import { requested, stayUrl, viaAdvisor, viaInvite, viaOwner, viaPartner } from './email.ts';
 import { people } from '../format.ts';
 import { stripe } from './stripe.ts';
 import { NO_REFUND, homeOf } from '../site.ts';
@@ -20,6 +20,7 @@ export async function handler(req: Request) {
     await viaInvite(b.invite, { p_booking: stay.id });
     await viaOwner(b.sent, stay.id);
     await viaAdvisor(b.advisor, stay.id);
+    await viaPartner(b.partner, stay.id);
     // Known only now that their link has been counted. An owner's own guest asks, and pays the owner once they say yes.
     if ((await row<Booking>('bookings', stay.id))?.sent) {
       // Ending the hold first puts back any dates the owner was keeping for this guest.

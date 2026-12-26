@@ -1,13 +1,13 @@
 'use client';
 import Link from 'next/link';
-import { NO_REFUND, asksPrice, sampleNote, termsOf } from '@/lib/site';
+import { NO_REFUND, asksPrice, homeOf, sampleNote, termsOf } from '@/lib/site';
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { agreed } from '@/lib/agreement';
 import { dated, errorText, fmt, people, usd } from '@/lib/format';
 import { add, addMonths, nights, overlaps, quote, season, today } from '@/lib/pricing';
 import { OPEN } from '@/lib/phase';
 import { we } from '@/lib/voice';
-import { advising, invited, ownLink } from '@/lib/invite';
+import { advising, invited, ownLink, partnered } from '@/lib/invite';
 import { store } from '@/lib/store';
 import type { Advisor, Settings } from '@/lib/types';
 import { Done } from './Done';
@@ -20,6 +20,8 @@ const EMPTY = { name: '', email: '', phone: '', message: '' };
 const ASK = ['You send your dates. Nothing is charged.', 'You get a private page where you can check your request.', OPEN ? 'The owners reply by email. If they say yes, your dates are held for you.' : 'We reply by email. If it is a yes, your dates are held for you.'], CARD = 'Then you pay by card on your private page.', DIRECT = OPEN ? 'Then you pay the owners directly. Your private page says how.' : 'Then you pay us directly, such as by Zelle or Venmo. Your private page says how. We do not take cards yet.', EITHER = we('Then you pay, by card or directly to the owners. Your private page says how.');
 const QUOTED = [...ASK.slice(0, 2), we('The owners reply by email with your price. If your dates are free, they are held for you.')];
 const PAY = ['You pay by card on the next page.', 'Your stay is confirmed as soon as your payment goes through.', 'You get a private page with everything for your stay.'];
+// With a live agreement, signing is a step of its own: before paying, or after it where cards are taken straight away.
+const SIGN = 'You read and sign the rental agreement on your private page.', SIGN_LAST = 'You read and sign the rental agreement there. How to get in shows only once it is signed.';
 const Line = ({ l, v, c = '' }: { l: string; v: string; c?: string }) => <div className={`ln ${c}`}><span>{l}</span><span>{v}</span></div>;
 
 /** The owner's own prices through the year, next season first. A tap opens that month above. */
@@ -30,15 +32,28 @@ function Year({ S, go }: { S: Settings; go(day: string): void }) {
     <li><div><span><b>All other dates</b></span><span><b>{usd(S.baseRate)}</b><small>{S.minNights} nights or more</small></span></div></li></ul></div>;
 }
 
-export function Booking() {
+/** Who they are dealing with and how to stay safe, beside the form. Say only what is built. */
+function Trust({ S, card, slug, cabo, subject }: { /** They pay by card as they book. */ card: boolean; S: Settings; slug: string; cabo: string; subject: string }) {
+  const h = homeOf(S), hosts = h.hosts?.trim().split(/\n+/)[0], write = S.contactEmail && <a href={`mailto:${S.contactEmail}?subject=${encodeURIComponent(subject)}`}>{we('Write to the owners')}</a>, check = <Link href={`${cabo}/renting-from-an-owner`}>what to check when you rent from an owner</Link>;
+  return <section className="g-trust" aria-labelledby="g-trust">
+    <div className="g-host">{hosts && h.hostPhoto && <img src={h.hostPhoto} alt="Your hosts" loading="lazy" decoding="async" />}<div><h3 id="g-trust">{we('You book with the owners')}</h3>{hosts ? <><p className="g-short">{hosts}</p><Link href={`/homes/${slug}#hosts`}>Meet your hosts</Link></> : <p>This home is rented to you by the people who own it.</p>}</div></div>
+    <ul>
+      <li><b>You have it in writing</b><span>{we('Your private page keeps the price, the terms and your messages with the owners')}{agreed(S) && ', and the agreement you sign'}.</span></li>
+      <li><b>{card ? 'Pay only on this site' : 'Pay only as that page says'}</b><span>{we('If anyone asks you to pay another way, please do not. Write to the owners first.')}</span></li>
+      <li><b>Ask before you send money</b><span>{write ? <>{write} with any question, or read {check}.</> : <>Read {check}.</>}</span></li>
+    </ul></section>;
+}
+
+export function Booking({ cabo }: { /** Where this side's guides are. */ cabo: string }) {
   const { id: home, slug, settings: S, blocks: all, failed, refresh } = useSiteData(), { name } = useHome(), DRAFT = 'draft-' + home;
   const [month, setMonth] = useState(''); // set in the browser, so a page built last week still opens on this month
   const [a, setA] = useState(''), [b, setB] = useState(''), [guests, setGuests] = useState(2), [who, setWho] = useState(EMPTY);
   const [error, setError] = useState(''), [busy, setBusy] = useState(false), [done, setDone] = useState<ReactNode>(null);
   const [over, setOver] = useState(''), [hint, setHint] = useState({ on: '', text: '' }), result = useRef<HTMLDivElement>(null), title = useRef<HTMLHeadingElement>(null), named = useRef<HTMLInputElement>(null), grid = useRef<HTMLDivElement>(null);
-  const [kept, setKept] = useState<ReturnType<typeof invited.kept>>(null), [advisor, setAdvisor] = useState<Advisor>(), [own, setOwn] = useState(false), [asked, setAsked] = useState(false), [firm, setFirm] = useState(false);
+  const [kept, setKept] = useState<ReturnType<typeof invited.kept>>(null), [advisor, setAdvisor] = useState<Advisor>(), [partner, setPartner] = useState<ReturnType<typeof partnered.get>>(), [own, setOwn] = useState(false), [asked, setAsked] = useState(false), [firm, setFirm] = useState(false);
   // An owner's own guest pays the owner, so they always ask first.
-  useEffect(() => { setOwn(ownLink.from(slug) || !!invited.kept(slug)); setAsked(!!invited.get()); setKept(invited.kept(slug)); setAdvisor(advising.get()); }, [slug]);
+  const share = (partner && advisor?.pct) ?? S.advisorPct ?? 0;
+  useEffect(() => { setOwn(ownLink.from(slug) || !!invited.kept(slug)); setAsked(!!invited.get()); setKept(invited.kept(slug)); setAdvisor(advising.get()); setPartner(partnered.get(slug)); }, [slug]);
   // Dates kept for this guest look taken to everyone else.
   const blocks = useMemo(() => kept?.until ? all.filter(x => x.start !== kept.in || x.end !== kept.out) : all, [all, kept]);
   const [token, setToken] = useState(''), [attempt, setAttempt] = useState(0), [slow, setSlow] = useState('');
@@ -95,7 +110,7 @@ export function Booking() {
   const submit = async (e: FormEvent) => {
     e.preventDefault(); setBusy(true); setError('');
     try {
-      const r = await store.request({ home, checkin: a, checkout: b, guests, ...who, ...(ownLink.from(slug) && { sent: true }), ...(advisor && { advisor }), ...(firm && final && { noRefund: true }) }, token);
+      const r = await store.request({ home, checkin: a, checkout: b, guests, ...who, ...(ownLink.from(slug) && { sent: true }), ...(advisor && { advisor: { name: advisor.name, agency: advisor.agency } }), ...(partner && { partner: partner.key }), ...(firm && final && { noRefund: true }) }, token);
       if (r.url) { location.href = r.url; return; }
       setDone(<><h3>{OPEN ? 'We sent your request to the owners' : 'Thank you. We have your request.'}</h3><p>{name}, {dated(a)} to {dated(b)}, {people(guests)}{r.total ? `, ${usd(r.total)}` : ''}. {store.demo ? <>In this preview it goes to the <Link href="/admin">owner side</Link> in this browser.</> : `${we('The owners will reply')} to ${who.email}.`}</p><p>Nothing has been charged. {we(priced ? 'If the owners say yes, your dates are held for you.' : 'If your dates are free, the owners send you the price and hold them for you.')}</p>{r.key && <><Link className="btn" href={`/stay/${r.key}`}>{advisor ? 'Open their stay page' : 'Open your stay page'}</Link><p className="small">{advisor ? 'Pass this page on to your client when you are ready. It shows the price, and not your commission.' : 'Everything for your stay will be there.'} Keep the link private, since anyone who has it can open the page.</p></>}</>);
       setA(''); setB(''); setWho(EMPTY);
@@ -110,7 +125,7 @@ export function Booking() {
     : hint.text ? hint.text : !a ? `Choose the day you arrive. ${S.notice && from0 === first && first.slice(0, 7) === month.slice(0, 7) ? `The first day you can arrive is ${fmt(first)}. ` : ''}${mins[1] > 1 ? mins[0] === mins[1] ? `Stays this month are ${mins[0]} nights or more.` : `Stays are ${mins[0]} nights or more, and ${mins[1]} on some dates.` : ''}${days.some(d => blocks.some(x => d >= x.start && d < x.end)) ? ' Crossed-out nights are taken.' : ''}` : q && !good ? `${q.error} ${from ? `Leave on ${fmt(from)} or later.` : 'Choose another day to arrive.'}` : !b ? end ? `${fmt(a)} to ${fmt(end)}, ${count(nights(a, end))}` : stop && room < least(a) ? `Only ${count(room)} ${room === 1 ? 'is' : 'are'} free from ${fmt(a)}, and stays then are ${least(a)} nights or more. Please choose another day to arrive.` : `Arriving ${dated(a)}. Now choose the day you leave${least(a) > 1 ? `, at least ${least(a)} nights later` : ''}.`
     : `${dated(a, { weekday: 'short', month: 'short', day: 'numeric' })} to ${dated(b, { weekday: 'short', month: 'short', day: 'numeric' })}, ${count(nights(a, b))}${good && priced ? `, ${usd(good.total)}` : ''}`;
 
-  const words = agreed(S), terms = (termsOf(S) || words || !!S.deposit) && <>{termsOf(S) && <div className="terms">{priced ? <><b>If your plans change</b><p>{firm && final || S.noRefundOnly ? we(NO_REFUND) : S.cancellation}</p></> : <><b>Asking is free</b><p>You owe nothing until you have your price and choose to pay. It comes with the cancellation terms, so you can read them first.</p></>}</div>}{!!S.deposit && <div className="terms"><b>Damage deposit, up to {usd(S.deposit)}</b><p>Not part of the price. {own || !S.payOnline ? we('The owners arrange it with you.') : 'We keep your card for it. Nothing is charged unless something is damaged.'}</p></div>}{words && <details className="terms g-terms"><summary>Rental agreement</summary><p>{S.instantBook && !own ? 'You sign this after you pay, so please read it first.' : we('You sign this once the owners say yes. You can read it now.')}</p><p className="g-words">{words}</p></details>}</>;
+  const words = agreed(S), sign = words ? [SIGN] : [], terms = (termsOf(S) || words || !!S.deposit) && <>{termsOf(S) && <div className="terms">{priced ? <><b>If your plans change</b><p>{firm && final || S.noRefundOnly ? we(NO_REFUND) : S.cancellation}</p></> : <><b>Asking is free</b><p>You owe nothing until you have your price and choose to pay. It comes with the cancellation terms, so you can read them first.</p></>}</div>}{!!S.deposit && <div className="terms"><b>Damage deposit, up to {usd(S.deposit)}</b><p>Not part of the price. {own || !S.payOnline ? we('The owners arrange it with you.') : 'We keep your card for it. Nothing is charged unless something is damaged.'}</p></div>}{words && <details className="terms g-terms"><summary>Read the rental agreement</summary><p>{S.instantBook && !own ? 'You sign this after you pay, so please read it first.' : we('You sign this once the owners say yes, before you pay. You can read it now.')}</p><p className="g-words">{words}</p></details>}</>;
   // aria-disabled, so keyboard focus stays on a button that has just reached its limit.
   const step = (off: boolean, go: () => void) => ({ 'aria-disabled': off, onClick: () => { if (!off) go(); } });
   return <section className="band" id="book"><div className="in"><h2 className="g-vh">Book your stay</h2>{kept && kept.in >= today() && (kept.until || kept.rate) && <p className="g-kept">{gone ? `${dated(kept.in)} to ${dated(kept.out)} has now been taken. Ask ${kept.from} about other dates.` : kept.until ? `${dated(kept.in)} to ${dated(kept.out)} is held for you until ${fmt(kept.until)}${kept.rate ? `, at ${usd(kept.rate)} a night` : ''}.` : `From ${kept.from}: ${dated(kept.in)} to ${dated(kept.out)} at ${usd(kept.rate!)} a night.`} {!theirs && !gone && <button type="button" className="g-link" onClick={() => { setA(kept.in); setB(kept.out); setMonth(kept.in.slice(0, 7) + '-01'); }}>Use these dates</button>}</p>}<div className="bk">
@@ -146,7 +161,8 @@ export function Booking() {
         </div>
         {good && !soon ? <button className="btn g-tell" onClick={() => named.current?.focus()}>Next: your details</button> : <>{!soon && ready && <button className="btn g-choose" onClick={choose}>{a ? 'Choose the day you leave' : 'Choose your dates'}</button>}{terms}</>}
         {soon && <div className="g-check"><p>You cannot book here yet. {OPEN ? 'The owners are still setting their prices.' : 'We are still setting our prices.'}</p>{S.contactEmail && <a className="btn" href={`mailto:${S.contactEmail}?subject=${encodeURIComponent(`${name}${good ? `, ${fmt(a)} to ${fmt(b)}` : ''}`)}`}>{we('Write to the owners')}</a>}</div>}{good && !soon && <form onSubmit={submit}>
-          {advisor && <p className="small">Booking for a client, as {advisor.name}, {advisor.agency}{S.advisorPct ? `. Your ${S.advisorPct}% on the nights${priced ? ` is about ${usd(good.room * S.advisorPct / 100)},` : ' is'} paid by the owners after the stay` : ''}. <button type="button" className="g-link" onClick={() => { advising.set(); setAdvisor(undefined); }}>I am booking for myself</button></p>}
+          {advisor && <p className="small">Booking for a client, as {advisor.name}, {advisor.agency}{share ? `. Your ${share}% on the nights${priced ? ` is about ${usd(good.room * share / 100)},` : ' is'} paid by the owners after the stay` : ''}. <button type="button" className="g-link" onClick={() => { advising.set(); setAdvisor(undefined); if (advisor.pct !== undefined) { partnered.set(); setPartner(undefined); } }}>I am booking for myself</button></p>}
+          {partner && !advisor && !asked && <p className="small">{we(`${partner.name} sent you here. If you stay, the owners pay them a commission.`)}</p>}
           <label>{advisor ? 'Your client’s name' : 'Name'}<input autoComplete={advisor ? 'off' : 'name'} maxLength={120} ref={named} required {...field('name')} /></label>
           <label>{advisor ? 'Your email' : 'Email'}<input type="email" autoComplete="email" maxLength={200} required {...field('email')} /></label>
           <label>{advisor ? 'Your phone' : 'Phone'}<input type="tel" autoComplete="tel" minLength={7} maxLength={40} required {...field('phone')} /></label>
@@ -156,12 +172,12 @@ export function Booking() {
           <p className="g-check">{dated(a)} to {dated(b)}, {people(guests)}{priced && <>, <b>{usd(good.total)}</b></>}{priced && (firm && final || S.noRefundOnly) && ', non-refundable'}</p>
           <button disabled={!ready || busy || (!store.demo && !token)}>{busy ? 'Sending…' : S.instantBook && !own ? 'Go to payment' : 'Request these dates'}</button>
           {!store.demo && !token && !busy && !error && <p className="small" role="status">{slow || 'Checking that you are a person…'}</p>}
-          {S.contactEmail && <p className="small">A question first? <a href={`mailto:${S.contactEmail}?subject=${encodeURIComponent(`${name}, ${fmt(a)} to ${fmt(b)}`)}`}>{we('Write to the owners')}</a></p>}
           <p className="small">By sending this you accept our <Link href="/terms">terms</Link>. Our <Link href="/privacy">privacy page</Link> says how we use your details.</p>
         </form>}
         <p className="err" role="alert">{error}</p>
-        <div className="next"><h3>What happens next</h3><ol>{(own ? [...(priced ? ASK : QUOTED), DIRECT] : asked && S.payOnline && !S.instantBook ? [...(priced ? ASK : QUOTED), EITHER] : S.instantBook ? PAY : [...(priced ? ASK : QUOTED), S.payOnline ? CARD : DIRECT]).map(x => <li key={x}>{x}{x === DIRECT && !!S.payDays && ` You have ${S.payDays === 1 ? '1 day' : `${S.payDays} days`} after our yes, or until the day before you arrive if that is sooner.`}</li>)}</ol></div>
+        <div className="next"><h3>What happens next</h3><ol>{(own ? [...(priced ? ASK : QUOTED), ...sign, DIRECT] : asked && S.payOnline && !S.instantBook ? [...(priced ? ASK : QUOTED), ...sign, EITHER] : S.instantBook ? [...PAY, ...(words ? [SIGN_LAST] : [])] : [...(priced ? ASK : QUOTED), ...sign, S.payOnline ? CARD : DIRECT]).map(x => <li key={x}>{x}{x === DIRECT && !!S.payDays && ` You have ${S.payDays === 1 ? '1 day' : `${S.payDays} days`} after our yes, or until the day before you arrive if that is sooner.`}</li>)}</ol></div>
       </>}
     </div>
+    {!soon && !done && <Trust S={S} card={S.instantBook && !own} slug={slug} cabo={cabo} subject={good ? `${name}, ${fmt(a)} to ${fmt(b)}` : `A question about ${name}`} />}
   </div>{!soon && priced && !!S.seasons.length && <Year S={S} go={d => { setMonth(d.slice(0, 7) + '-01'); title.current?.focus({ preventScroll: true }); title.current?.scrollIntoView({ block: 'center' }); }} />}</div></section>;
 }

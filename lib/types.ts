@@ -73,6 +73,8 @@ export interface Booking {
   /** Given by the owners, with nothing to pay. */
   gift?: Partial<Gift>;
   advisor?: Partial<Advisor>; advisor_fee?: number; advisor_paid?: string | null;
+  /** The partner link they came through, and its share when they asked. Only the database sets these. */
+  partner?: string | null; partner_pct?: number | null; partner_name?: string | null;
   /** They took the non-refundable rate. Fixed when they booked. */ no_refund?: boolean;
   /** The cancellation terms they booked on. */ terms?: string;
   /** The day to pay by, set by the database when an owner says yes. */ pay_by?: string | null;
@@ -82,7 +84,12 @@ export interface Booking {
 }
 export interface Gift { from: string; note: string }
 /** A travel advisor booking for a client. */
-export interface Advisor { name: string; agency: string }
+export interface Advisor { name: string; agency: string; /** Their own rate, when they came from their partner page. Only to show them. */ pct?: number }
+/** Someone who sends the owner guests. `key` is in the link they share, `page` in the one to their own page. */
+export interface PartnerInput { home: string; name: string; agency: string; pct: number }
+export interface Partner extends PartnerInput { key: string; page: string; opened: number; ended_at: string | null; created_at: string }
+/** Their own page. It never says who a guest is. */
+export interface PartnerPage { key: string; name: string; agency: string; pct: number; opened: number; today: string; on: boolean; slug: string | null; email: string | null; home: { name: string; photo?: string }; stays: { checkin: string; checkout: string; status: Status; pct: number; fee: number | null; paid: string | null }[] }
 /** What a guest tells the owners before they arrive. */
 export interface Trip { arriving: string; occasion: string; wishes: string }
 /** Private notes for guests with a confirmed stay, shown from a week before arrival. */
@@ -104,7 +111,7 @@ export interface InviteInput { kind: 'guest' | 'owner'; home: string; sender: st
 export interface Invite extends InviteInput { key: string; credit?: number | null; from_stay?: string | null; opened_at: string | null; used_at: string | null; created_at: string }
 /** An invitation as the person invited sees it. */
 export interface OpenInvite { kind: 'guest' | 'owner'; sender: string; name: string; note: string; checkin: string | null; checkout: string | null; rate?: number | null; slug: string; home: { name: string; photo?: string } | null; /** The last day these dates are kept for them. */ held: string | null }
-export type BookingInput = Omit<Booking, 'direct_price' | 'terms' | 'pay_by' | 'no_refund' | 'needs_sign' | 'deposit' | 'typed' | 'sent' | 'hidden' | 'claim' | 'claim_ok' | 'refunded_at' | 'guest_key' | 'trip' | 'invite' | 'id' | 'uid' | 'message' | 'our_pct' | 'card_paid' | 'created_at' | 'alerted_at'> & { refunded_at?: string | null };
+export type BookingInput = Omit<Booking, 'partner' | 'partner_pct' | 'partner_name' | 'direct_price' | 'terms' | 'pay_by' | 'no_refund' | 'needs_sign' | 'deposit' | 'typed' | 'sent' | 'hidden' | 'claim' | 'claim_ok' | 'refunded_at' | 'guest_key' | 'trip' | 'invite' | 'id' | 'uid' | 'message' | 'our_pct' | 'card_paid' | 'created_at' | 'alerted_at'> & { refunded_at?: string | null };
 
 export type HomeStatus = 'draft' | 'live' | 'paused';
 /** A home as the people who run it see it. Owners cannot change the slug, status, fees or Stripe fields. */
@@ -159,6 +166,6 @@ export interface StayTerms {
 /** A reply an owner sent a guest from here. */
 export interface Letter { id: string; booking?: string; body: string; sent_at: string; /** Answered, or marked as needing no answer. */ seen_at?: string | null; /** When the other side saw it. */ read_at?: string | null; reaction?: Mark | ''; /** The guest wrote it, from their page. */ from_guest?: boolean; /** For us, not the owner. */ to_team?: boolean }
 
-export interface StayRequest { home: string; checkin: string; checkout: string; guests: number; name: string; email: string; phone: string; message: string; invite?: string; /** They came through the owner's own link to this home. */ sent?: boolean; advisor?: Advisor; /** They chose the non-refundable rate. */ noRefund?: boolean }
+export interface StayRequest { home: string; checkin: string; checkout: string; guests: number; name: string; email: string; phone: string; message: string; invite?: string; /** They came through the owner's own link to this home. */ sent?: boolean; advisor?: Advisor; /** The partner link they came through. */ partner?: string; /** They chose the non-refundable rate. */ noRefund?: boolean }
 export interface StayResult { total?: number; url?: string; key?: string }
 export interface SyncResult { name: string; ok: boolean; error?: string }

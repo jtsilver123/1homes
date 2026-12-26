@@ -1,5 +1,5 @@
 // One data interface for the site and admin: Supabase when connected, this browser when not.
-import type { Link, AutoMail, StayTerms, Application, Board, Booking, BookingInput, Channel, Check, Cost, Official, Credit, ChannelInput, Done, GuestStay, Guide, Helper, HomePatch, HomeRow, Invite, InviteInput, Letter, Me, MyReview, OpenInvite, Owner, Payout, Review, SiteData, StayRequest, Status, StayResult, SyncResult, Task, Trip } from '../types.ts';
+import type { Link, AutoMail, StayTerms, Application, Board, Booking, BookingInput, Channel, Check, Cost, Official, Credit, ChannelInput, Done, GuestStay, Guide, Helper, HomePatch, HomeRow, Invite, InviteInput, Letter, Me, MyReview, OpenInvite, Owner, Partner, PartnerInput, PartnerPage, Payout, Review, SiteData, StayRequest, Status, StayResult, SyncResult, Task, Trip } from '../types.ts';
 import type { Mark } from '../talk.ts';
 import type { RateRule } from '../advice.ts';
 import type { Draft } from '../draft.ts';
@@ -41,6 +41,15 @@ export interface Store {
   /** Returns the key for its link. `hold`: keep its dates for them alone, for this many days. */
   invite(i: InviteInput, hold?: number): Promise<string>;
   withdraw(key: string): Promise<void>;
+  /** People who send this home guests, each with their own link and share. */
+  partners(home: string): Promise<Partner[]>;
+  addPartner(p: PartnerInput): Promise<Partner>;
+  /** A new share counts for stays asked for from now on. */
+  changePartner(key: string, p: Partial<Pick<Partner, 'pct' | 'ended_at'>>): Promise<void>;
+  /** Opened by someone the partner sent, and counted. null once it is off. */
+  openPartner(key: string): Promise<{ name: string; agency: string; slug: string } | null>;
+  /** The partner's own page. */
+  partnerPage(page: string): Promise<PartnerPage | null>;
   /** Suggestions already taken or put aside. */
   hushed(home: string): Promise<string[]>;
   hush(home: string, key: string, until: string): Promise<void>;

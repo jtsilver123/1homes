@@ -76,7 +76,7 @@ export function Stay({ id }: { id: string }) {
           <Row t="Guests">{s.guests}</Row>{!closed && !past && <Row t="Check-in and check-out">{h.arrival}</Row>}
           {gift && <Row t="From">{gift.from}, with nothing to pay</Row>}{(closed || s.status === 'conflict') && !!s.paid && <Row t="You paid">{usd(s.paid)}</Row>}{s.total !== null && !closed && <Row t="Price">{usd(s.total)}{sure && (due <= 0 ? ', paid in full' : s.paid ? `, ${usd(due)} still to pay` : ', not paid yet')}{s.no_refund && '. Non-refundable rate'}</Row>}
           {s.deposit && !closed && <Row t="Damage deposit">{s.deposit.card === 'owner' ? `${usd(s.deposit.amount)}. ${s.status === 'request' ? we('It is arranged once the owners say yes.') : we('The owners arrange this with you directly.')}` : s.deposit.card === 'gone' ? 'Finished. Your card is no longer kept.' : `Up to ${usd(s.deposit.amount)}. ${s.deposit.card === 'saved' ? 'Your card is kept until two weeks after you leave.' : 'Your card is kept for this.'} Nothing is charged unless something is damaged.`}</Row>}
-          {s.agreement?.name && <Row t="Rental agreement">Signed by {s.agreement.name} on {fmt(s.agreement.at!.slice(0, 10), { month: 'long', day: 'numeric', year: 'numeric' })}<details className="s-terms"><summary>Read it again</summary><p>{s.agreement.text}</p></details></Row>}
+          {s.agreement?.name && <Row t="Rental agreement">Signed by {s.agreement.name} on {signedOn(s.agreement.at!)}<details className="s-terms"><summary>Read it again</summary><p>{s.agreement.text}</p></details><SignedCopy s={s} home={h.name} /></Row>}
         </dl>{s.status === 'request' && !late && <Withdraw id={id} reload={load} />}{sure && !past && <Calendar s={s} name={h.name} />}</section>
         {sure && !past && <section><h2>When you arrive</h2>{s.guide && (s.locked || Object.values(s.guide).some(Boolean)) ? <dl className="guide">
           <Row t="Address">{s.guide.address && <>{s.guide.address}<br /><a href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(s.guide.address)}`} target="_blank" rel="noreferrer">Open the map</a></>}</Row>
@@ -88,6 +88,7 @@ export function Stay({ id }: { id: string }) {
         {(closed ? !!s.paid && s.email && !s.write : !past || (s.email && !s.write)) && <section><h2>Good to know</h2><dl>{!past && !closed && <><Row t="Beds">{h.beds}</Row><Row t="In the home">{h.inside}</Row><Row t="What you can use">{amenitiesOf(h)}</Row><Row t="House rules">{h.rules}</Row><Row t="If your plans change">{s.gift ? `Tell ${s.gift.from}. There is nothing to refund.` : s.status === 'request' ? <>You can cancel your request on this page at any time. {s.total === null ? 'You see the cancellation terms with your price, before you pay.' : s.cancellation && <>Once your stay is booked: {we(s.cancellation)}</>}</> : <>{we('To cancel, or for other dates or more guests, write to the owners.')} {s.no_refund && !s.paid && 'Once you have paid: '}{we(s.cancellation)}</>}</Row></>}
           <Row t="Questions">{s.write ? <a href="#write">{we('Write to the owners')}</a> : s.email ? <a href={`mailto:${s.email}?subject=${encodeURIComponent(`Our stay, ${fmt(s.checkin)}`)}`}>{we('Write to the owners')}</a> : null}</Row></dl>{s.slug && !past && !closed && <p><Link className="s-more" href={(p => p && p !== PROPERTIES[0] ? `${p.path}/cabo` : '/cabo')(propertyOf(h.property))}>What to do in Cabo</Link></p>}</section>}
       </div>
+      {s.agreement?.name && <article className="s-paper"><h1>{h.name}</h1><p>{long(s.checkin)} to {long(s.checkout)}</p><div>{s.agreement.text}</div><p>Signed by {s.agreement.name} on {signedOn(s.agreement.at!)}</p></article>}
       <p className="in small">This page is only for you and your group. Anyone with the link can open it.</p>
     </main>
     <Footer mark={h.name} place={h.area} note={(propertyOf(h.property) ?? PROPERTIES[0]).note} email={s.email} />
@@ -188,6 +189,17 @@ function Sign({ id, text, reload }: { id: string; text: string; reload(): Promis
     <form onSubmit={save}><label>Your full name<input name="full" required minLength={3} maxLength={120} autoComplete="name" /></label>
       <label className="s-tick"><input type="checkbox" required />I have read this agreement and I agree to it. Typing my name counts as my signature.</label>
       <button className="btn" disabled={busy}>{busy ? 'Signing…' : 'Sign'}</button><p className="err" role="alert">{error}</p></form></div></section>;
+}
+
+const signedOn = (at: string) => fmt(dayOf(at), { month: 'long', day: 'numeric', year: 'numeric' });
+/** What they signed, to keep. Printing shows only the paper at the end of the page (`.s-paper`). */
+function SignedCopy({ s, home }: { s: GuestStay; home: string }) {
+  const { text, name, at } = s.agreement!;
+  const save = () => {
+    const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([[home, `${long(s.checkin)} to ${long(s.checkout)}`, text.trim(), `Signed by ${name} on ${signedOn(at!)}`, ''].join('\n\n')], { type: 'text/plain;charset=utf-8' })); a.download = 'rental-agreement.txt'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  };
+  const print = () => { const c = document.documentElement.classList; c.add('s-printing'); addEventListener('afterprint', () => c.remove('s-printing'), { once: true }); window.print(); };
+  return <div className="s-keep"><button type="button" className="link" onClick={save}>Save a copy</button><button type="button" className="link" onClick={print}>Print it</button></div>;
 }
 
 /** For a guest who did not pay by card here: a card for the deposit, with nothing charged. */

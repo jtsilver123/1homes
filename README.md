@@ -156,6 +156,7 @@ Do this last, once the site is on its own domain with real prices.
 3. In Cloudflare, under Security, Settings, "AI Crawler and Agent access policies", keep Search and Agents on Allow.
 4. Ask for the front page and two guides to be indexed. New sites can take weeks to appear, and nobody can promise a position.
 5. Links from real places help most: the owners' own pages, travel advisors, local businesses.
+6. Give travel agents and wedding planners you know their own link: Bookings, then Invite a guest, then Partner link. You choose each one's commission. It counts who they send and what you owe them, and you pay them yourself.
 
 ### Owners' own assistants
 
@@ -164,6 +165,7 @@ Owners can connect an assistant they already use, such as Claude, ChatGPT or Mus
 1. In Supabase, under Authentication, open OAuth Server and turn it on. Set the authorization path to `/connect`, and allow dynamic client registration.
 2. Check that the Site URL is your site, and add `/connect**` on your site to the redirect URLs.
 3. In your assistant, add a custom connector with the address `https://<your site>/api/mcp`. It opens `/connect`, where you sign in and choose what it may do.
+   - **Composio:** add it as a custom MCP app at `dashboard.composio.dev`, with the same address. If it asks where to sign in, that is `https://<your Supabase project>/auth/v1/.well-known/oauth-authorization-server`. Our site also passes that answer on at `/.well-known/oauth-authorization-server`. Not tried with a real account yet.
 4. Test it on one home before telling owners: ask who is coming next, then ask it to close a night and check that it waits for your yes.
 
 `npx supabase db push` also sets the check that keeps an assistant's sign-in away from everything else. To see that it is on, call any table with an assistant's token: the answer must be "An assistant cannot open this." Check too that changing the account itself (`PUT /auth/v1/user`) with that token is refused, with a 403. Do both again after restoring the database from a backup.

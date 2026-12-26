@@ -1,5 +1,5 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
-import type { Link, AutoMail, StayTerms, Application, Board, Booking, Channel, Check, Cost, Official, Credit, Done, GuestStay, Guide, Helper, HomeRow, Invite, Letter, MyReview, OpenInvite, Owner, Payout, Review, SiteData, StayResult, SyncResult, Task } from '../types.ts';
+import type { Link, AutoMail, StayTerms, Application, Board, Booking, Channel, Check, Cost, Official, Credit, Done, GuestStay, Guide, Helper, HomeRow, Invite, Letter, MyReview, OpenInvite, Owner, Partner, PartnerPage, Payout, Review, SiteData, StayResult, SyncResult, Task } from '../types.ts';
 import type { RateRule } from '../advice.ts';
 import type { Draft } from '../draft.ts';
 import type { Connected, Made, Said } from '../assistants.ts';
@@ -86,6 +86,11 @@ export const remoteStore: Store = {
   },
   hushed: async home => (await run<{ key: string }[]>(c => c.from('hushed').select('key').eq('home', home).gte('until', today()))).map(x => x.key),
   hush: (home, k, until) => one(c => c.from('hushed').upsert({ home, key: k, until }).select('key')),
+  partners: home => run<Partner[]>(c => c.from('partners').select('*').eq('home', home).order('created_at', { ascending: false })),
+  addPartner: async p => (await run<Partner[]>(c => c.from('partners').insert(p).select('*')))[0],
+  changePartner: (k, p) => one(c => c.from('partners').update(p).eq('key', k).select('key')),
+  openPartner: k => open('open_partner', k),
+  partnerPage: k => UUID.test(k) ? ask<PartnerPage | null>('partner_page', { p_page: k }, true) : Promise.resolve(null),
   withdraw: k => one(c => c.from('invites').delete().eq('key', k).select('key')),
   guide: async home => (await run<Guide[]>(c => c.from('guides').select('address,entry,wifi,help,tips,pay').eq('home', home)))[0] ?? EMPTY_GUIDE,
   saveGuide: (home, g) => one(c => c.from('guides').upsert({ home, ...g }).select('home')),

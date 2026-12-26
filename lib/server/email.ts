@@ -1,6 +1,6 @@
 import 'server-only';
 import { sentAmount } from '../howtopay.ts';
-import { db, env, row, siteUrl } from './db.ts';
+import { UUID, db, env, row, siteUrl } from './db.ts';
 import { asksPrice, homeOf } from '../site.ts';
 import { arrived, auto, autoSubject, confirmation, confirmedSubject, cancelled, declined, partly, received } from '../messages.ts';
 import { fmt, people, usd } from '../format.ts';
@@ -48,6 +48,8 @@ export const viaInvite = (key: unknown, what: { p_booking?: string; p_applicatio
 export const viaOwner = (sent: unknown, id: string) => sent === true ? quietly('Owner link', () => db('rpc/sent_by_owner', 'POST', { p_booking: id })) : undefined;
 /** Notes the travel advisor who sent this stay, and fixes their commission. */
 export const viaAdvisor = (a: unknown, id: string) => { const x = a as Partial<Advisor> | undefined; return x?.name ? quietly('Travel advisor', () => db('rpc/by_advisor', 'POST', { p_booking: id, p_name: String(x.name), p_agency: String(x.agency ?? '') })) : undefined; };
+/** They came through a partner's link: that partner's share is fixed, and the guest counts as the owner's own. */
+export const viaPartner = (key: unknown, id: string) => UUID.test(String(key)) ? quietly('Partner link', () => db('rpc/via_partner', 'POST', { p_booking: id, p_key: key })) : undefined;
 const admin = () => `${siteUrl()}/admin`;
 
 /** Tells a home's owners and us, naming the home. */
@@ -66,7 +68,8 @@ export async function requested(id: string) {
     const found = await booking(id);
     if (!found) return;
     const { settings, home } = await site(found.home), b = marked(found, settings), plain = b.hidden ? noContacts : (t: string) => t;
-    await quietly('Owner', () => owners(b.home, `New request: ${dates(b)}`, `${plain(b.name)} would like ${dates(b)}, ${people(b.guests)}, ${asksPrice(settings) ? `by your rates ${usd(Number(b.total))}` : usd(Number(b.total))}${b.no_refund ? ', non-refundable' : ''}.${asksPrice(settings) ? ' They have not seen a price. You set it when you say yes.' : ''}${b.hidden ? `\nTheir email and phone appear in your admin once ${settings.payOnline ? 'they have paid' : 'you say yes'}. Until then you can write to them from their stay there.` : `\nEmail: ${b.email}${b.phone ? `\nPhone: ${b.phone}` : ''}`}${b.advisor?.name ? `\nBooked by a travel advisor: ${b.advisor.name}, ${b.advisor.agency}` : ''}${b.message ? `\n\n“${plain(b.message)}”` : ''}\n\nApprove or decline:`, b.hidden ? undefined : b.email, b.id, glance(b)));
+    const by = b.partner ? (await db<{ name: string }[]>(`partners?key=eq.${b.partner}&select=name`, 'GET').catch(() => []))[0]?.name : '';
+    await quietly('Owner', () => owners(b.home, `New request: ${dates(b)}`, `${plain(b.name)} would like ${dates(b)}, ${people(b.guests)}, ${asksPrice(settings) ? `by your rates ${usd(Number(b.total))}` : usd(Number(b.total))}${b.no_refund ? ', non-refundable' : ''}.${asksPrice(settings) ? ' They have not seen a price. You set it when you say yes.' : ''}${b.hidden ? `\nTheir email and phone appear in your admin once ${settings.payOnline ? 'they have paid' : 'you say yes'}. Until then you can write to them from their stay there.` : `\nEmail: ${b.email}${b.phone ? `\nPhone: ${b.phone}` : ''}`}${b.advisor?.name ? `\nBooked by a travel advisor: ${b.advisor.name}, ${b.advisor.agency}` : ''}${by ? `\nCame through ${by}, your partner. Their share is ${Number(b.partner_pct)}% of the nights.` : ''}${b.message ? `\n\n“${plain(b.message)}”` : ''}\n\nApprove or decline:`, b.hidden ? undefined : b.email, b.id, glance(b)));
     if (settings.contactEmail) await mailer.send({ to: b.email, subject: `We have your request for ${home.name}`, title: 'We have your request', facts: glance(b), ...cover(home), text: received(b, home.name, stayUrl(b.guest_key), asksPrice(settings)), ...back(b, settings) });
   });
 }

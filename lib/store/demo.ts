@@ -5,7 +5,7 @@ import { add, overlaps, quote, today, yearOf } from '../pricing.ts';
 import { fmt } from '../format.ts';
 import { ourFee } from '../money.ts';
 import { NO_REFUND, SAMPLE, asksPrice, hasTerms, homeOf, publicSettings } from '../site.ts';
-import type { Link, AutoMail, StayTerms, Application, Check, Cost, Official, Gift, Review, Guide, Helper, Letter, Invite, Booking, Channel, Credit, Done, HomeRow, Owner, Payout, SiteData, Status, Task } from '../types.ts';
+import type { Link, AutoMail, StayTerms, Application, Check, Cost, Official, Gift, Review, Guide, Helper, Letter, Invite, Booking, Channel, Credit, Done, HomeRow, Owner, Partner, Payout, SiteData, Status, Task } from '../types.ts';
 import type { RateRule } from '../advice.ts';
 import { agreed } from '../agreement.ts';
 import { EMPTY_GUIDE, invited } from '../invite.ts';
@@ -15,7 +15,7 @@ import type { Store } from './index.ts';
 
 /** Writing to guests and booking the cleaner start as the owner's jobs, as in the database. */
 const OWNERS = /^(send|book|thank)/i, HELPER = 'cleaner@example.com';
-interface Data { rules?: Record<string, RateRule>; official?: Official[]; agreed?: boolean; links?: Link[]; mails?: (AutoMail & { home: string })[]; kept?: Record<string, StayTerms>; checks: Check[]; reviews: Review[]; costs: Cost[]; helpers: Helper[]; letters: (Letter & { booking: string })[]; assistants?: Connected[]; homes: HomeRow[]; owners: Owner[]; payouts: Payout[]; applications: Application[]; guides: Record<string, Guide>; invites: Invite[]; channels: Channel[]; bookings: Booking[]; tasks: Task[]; done: Done[]; hushed: { home: string; key: string; until: string }[]; credits: Credit[]; terms: number | null }
+interface Data { rules?: Record<string, RateRule>; official?: Official[]; agreed?: boolean; links?: Link[]; mails?: (AutoMail & { home: string })[]; kept?: Record<string, StayTerms>; checks: Check[]; reviews: Review[]; costs: Cost[]; helpers: Helper[]; letters: (Letter & { booking: string })[]; assistants?: Connected[]; homes: HomeRow[]; owners: Owner[]; payouts: Payout[]; applications: Application[]; guides: Record<string, Guide>; invites: Invite[]; partners?: Partner[]; channels: Channel[]; bookings: Booking[]; tasks: Task[]; done: Done[]; hushed: { home: string; key: string; until: string }[]; credits: Credit[]; terms: number | null }
 const KEY = OPEN ? 'homes-demo-10' : 'homes-demo-12-ours';
 let mem: Data | undefined;
 
@@ -136,10 +136,12 @@ export const demoStore: Store = {
     const d = load(), h = d.homes.find(h => h.id === r.home)!, for_ = d.invites.find(i => i.key === invited.get() && i.home === h.id && i.checkin === r.checkin && i.checkout === r.checkout), q = quote(h.data, r.checkin, r.checkout, r.guests, today(), for_ && { rate: for_.rate }, r.noRefund);
     if (q.error !== undefined) throw new Error(q.error);
     if (d.bookings.some(b => b.home === h.id && taken(b.status) && !over(b) && !(b.held && b.invite === invited.get()) && r.checkin < b.checkout && r.checkout > b.checkin)) throw new Error('Those dates were just taken. Please choose others.');
-    const { sent: link, noRefund = false, ...r2 } = r, via = d.invites.find(i => i.key === invited.get() && i.home === h.id), sent = !!link || (!!via && (!via.from_stay || !!d.bookings.find(b => b.id === via.from_stay)?.sent)) || d.bookings.some(b => b.home === h.id && b.sent && !b.channel && b.status === 'confirmed' && b.checkout <= today() && !!b.email && b.email.toLowerCase() === r.email.toLowerCase());
+    const { sent: link, partner, noRefund = false, ...r2 } = r, via = d.invites.find(i => i.key === invited.get() && i.home === h.id), sent = !!link || (!!via && (!via.from_stay || !!d.bookings.find(b => b.id === via.from_stay)?.sent)) || d.bookings.some(b => b.home === h.id && b.sent && !b.channel && b.status === 'confirmed' && b.checkout <= today() && !!b.email && b.email.toLowerCase() === r.email.toLowerCase());
     const by = r.advisor && h.data.advisorPct ? { advisor: r.advisor, advisor_fee: Math.round((q.room) * h.data.advisorPct) / 100 } : { advisor: {} };
     d.bookings.push({ id: uid(), status: 'request', notes: '', paid: 0, card_paid: 0, channel: null, fee_pct: 0, sent, our_pct: sent ? 0 : h.direct_pct, total: q.total, created_at: new Date().toISOString(), guest_key: uid(), trip: {}, ...fixed(h, { channel: null, status: 'request' }), ...r2, ...by, no_refund: noRefund || !!h.data.noRefundOnly, invite: invited.get() });
-    own(d.bookings.at(-1)!, h);
+    const who = (d.partners ?? []).find(p => p.key === partner && p.home === h.id && !p.ended_at), last = d.bookings.at(-1)!;
+    if (who && !via) Object.assign(last, { partner: who.key, partner_pct: who.pct, partner_name: who.name, sent: true, our_pct: 0, advisor_fee: Math.round(q.room * who.pct) / 100 });
+    own(last, h);
     const i = d.invites.find(i => i.key === invited.get()); if (i) i.used_at = new Date().toISOString();
     save(); return { ...!asksPrice(h.data) && { total: q.total }, key: d.bookings.at(-1)!.guest_key };
   },
@@ -209,6 +211,16 @@ export const demoStore: Store = {
     if (hold) await this.insert({ home: i.home, status: 'hold', checkin: i.checkin!, checkout: i.checkout!, guests: null, name: `Held for ${i.name}`, email: '', phone: '', notes: '', total: 0, paid: 0, channel: null, fee_pct: 0, held: true, hold_until: new Date(Date.now() + hold * 864e5).toISOString() });
     if (hold) load().bookings.at(-1)!.invite = key;
     load().invites.push({ ...i, key, opened_at: null, used_at: null, created_at: new Date().toISOString() }); save(); return key;
+  },
+  async partners(home) { return structuredClone((load().partners ?? []).filter(p => p.home === home).reverse()); },
+  async addPartner(p) { const d = load(), n = { ...p, key: uid(), page: uid(), opened: 0, ended_at: null, created_at: new Date().toISOString() }; (d.partners ??= []).push(n); save(); return structuredClone(n); },
+  async changePartner(key, p) { Object.assign(load().partners!.find(x => x.key === key)!, p); save(); },
+  async openPartner(key) { const d = load(), p = (d.partners ?? []).find(p => p.key === key && !p.ended_at), h = d.homes.find(h => h.id === p?.home && h.status === 'live'); if (!p || !h) return null; p.opened++; save(); return { name: p.name, agency: p.agency, slug: h.slug }; },
+  async partnerPage(page) {
+    const d = load(), p = (d.partners ?? []).find(p => p.page === page), h = d.homes.find(h => h.id === p?.home); if (!p || !h) return null;
+    const { key, name, agency, pct, opened } = p, x = homeOf(h.data), live = h.status === 'live';
+    return structuredClone({ key, name, agency, pct, opened, today: today(), on: !p.ended_at && live, slug: live ? h.slug : null, email: h.data.contactEmail, home: { name: x.name, photo: x.photos[0]?.src },
+      stays: d.bookings.filter(b => b.partner === key && ['request', 'confirmed', 'declined', 'cancelled'].includes(b.status)).map(b => ({ checkin: b.checkin, checkout: b.checkout, status: b.status, pct: b.partner_pct ?? pct, fee: b.status === 'confirmed' ? Number(b.advisor_fee) : null, paid: b.status === 'confirmed' ? b.advisor_paid ?? null : null })) });
   },
   async withdraw(key) { const d = load(); for (const b of d.bookings) if (b.held && b.invite === key && b.status === 'hold') b.status = 'expired'; d.invites = d.invites.filter(i => i.key !== key); save(); },
   async guide(home) { return structuredClone(load().guides[home] ?? EMPTY_GUIDE); },
@@ -299,7 +311,7 @@ export const demoStore: Store = {
   async settleGuest(id, ours) { const d = load(), b = d.bookings.find(b => b.id === id)!; b.claim_ok = new Date().toISOString(); b.sent = !ours; b.our_pct = ours ? d.homes.find(h => h.id === b.home)!.direct_pct : 0; save(); },
   async agreed() { return load().agreed !== false; },
   async agree() { load().agreed = true; save(); },
-  async update(id, p, was) { const d = load(), i = d.bookings.findIndex(b => b.id === id); if (typeof was === 'string' ? d.bookings[i].status !== was : was && Number(d.bookings[i].paid) !== was.paid) throw new Error('This was already answered. Here is how it stands now.'); const n = { ...d.bookings[i], ...p }, days = d.homes.find(h => h.id === n.home)?.data.payDays; clash(n); if (d.bookings[i].status === 'request' && n.status === 'confirmed' && days && n.total > n.paid) { const a = add(today(), days), z = add(n.checkin, -1); n.pay_by = a < z ? a : z < today() ? today() : z; } d.bookings[i] = n; save(); },
+  async update(id, p, was) { const d = load(), i = d.bookings.findIndex(b => b.id === id); if (typeof was === 'string' ? d.bookings[i].status !== was : was && Number(d.bookings[i].paid) !== was.paid) throw new Error('This was already answered. Here is how it stands now.'); const old = d.bookings[i], n = { ...old, ...p }, days = d.homes.find(h => h.id === n.home)?.data.payDays; clash(n); if (n.partner_pct && Number(old.total) > 0 && n.total !== old.total && n.advisor_fee === old.advisor_fee && !n.advisor_paid) n.advisor_fee = Math.round(Number(old.advisor_fee) * n.total / old.total * 100) / 100; if (d.bookings[i].status === 'request' && n.status === 'confirmed' && days && n.total > n.paid) { const a = add(today(), days), z = add(n.checkin, -1); n.pay_by = a < z ? a : z < today() ? today() : z; } d.bookings[i] = n; save(); },
   async scheduleLink(home, fresh) { return `sample-${home}${fresh ? '-new' : ''}`; },
   async insert(b) { const n: Booking = { id: uid(), message: '', card_paid: 0, sent: true, typed: true, our_pct: 0, created_at: new Date().toISOString(), guest_key: uid(), trip: {}, ...fixed(load().homes.find(h => h.id === b.home), b), ...b }; if (b.checkout <= today()) Object.assign(n, { needs_sign: false, deposit: 0 }); clash(n); own(n, load().homes.find(h => h.id === b.home)!); load().bookings.push(n); save(); return n.id; },
   async channels(home) { return structuredClone(load().channels.filter(x => !home || x.home === home)); },

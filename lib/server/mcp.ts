@@ -139,6 +139,19 @@ export function about(req: Request) {
   if (!supabase().url) return json({ error: 'Not set up yet.' }, 404);
   return Response.json({ resource: base(req) + ADDRESS, resource_name: BRAND, authorization_servers: [`${supabase().url}/auth/v1`], bearer_methods_supported: ['header'] }, { headers: { 'access-control-allow-origin': '*' } });
 }
+/** Older assistants look for the sign-in details on our own address. These are Supabase's own words, unchanged: sign-in still happens there. */
+export async function signIn() {
+  const { url } = supabase();
+  if (!url) return json({ error: 'Not set up yet.' }, 404);
+  try {
+    const r = await fetch(`${url}/auth/v1/.well-known/oauth-authorization-server`, { cache: 'no-store', signal: AbortSignal.timeout(5000) }), said = await r.text();
+    if (!r.ok || !JSON.parse(said)?.issuer) throw new Error(`Supabase said ${r.status}`);
+    return new Response(said, { headers: { 'content-type': 'application/json', 'access-control-allow-origin': '*' } });
+  } catch (e) {
+    console.error('Sign-in details:', (e as Error).message);
+    return json({ error: 'Sign-in is not answering. Please try again.' }, 502, { 'access-control-allow-origin': '*' });
+  }
+}
 const challenge = (req: Request) => json({ error: 'Sign in first.' }, 401, { 'www-authenticate': `Bearer resource_metadata="${base(req)}/.well-known/oauth-protected-resource${ADDRESS}"` });
 
 /** Checks what was sent against the tool's own description. */
@@ -151,13 +164,19 @@ export function check(schema: { properties: Record<string, object>; required?: s
   }
 }
 
-export async function handler(req: Request): Promise<Response> {
+const bearer = (req: Request) => (req.headers.get('authorization') ?? '').replace(/^Bearer /i, '');
+/** Why a call stops at the door, if it does. */
+function stopped(req: Request) {
   if (!supabase().url) return json({ error: 'Not set up yet.' }, 503);
   // Assistants call from their own servers. A web page elsewhere has no business here.
   const origin = req.headers.get('origin');
   if (origin && origin !== base(req)) return json({ error: 'Not allowed from there.' }, 403);
-  const token = (req.headers.get('authorization') ?? '').replace(/^Bearer /i, '');
-  if (!token || !claims(token).client_id) return challenge(req); // the site's own sign-in is not for assistants
+  if (!claims(bearer(req))?.client_id) return challenge(req); // the site's own sign-in is not for assistants
+}
+
+export async function handler(req: Request): Promise<Response> {
+  const no = stopped(req), token = bearer(req);
+  if (no) return no;
   try {
     const mine = await rpc<Mine>(token, 'assistant_homes');
     const text = await req.text();
@@ -205,3 +224,5 @@ export async function handler(req: Request): Promise<Response> {
 }
 /** There is nothing to listen to, and no session to end. */
 export const closed = () => new Response(null, { status: 405, headers: { allow: 'POST' } });
+/** Some assistants knock with GET first, to learn how to sign in. */
+export const knock = (req: Request) => stopped(req) ?? closed();

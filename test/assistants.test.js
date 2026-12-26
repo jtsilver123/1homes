@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { database, id } from '../testing/db.js';
-import { handler, about, closed } from '../lib/server/mcp.ts';
+import { handler, about, closed, knock, signIn } from '../lib/server/mcp.ts';
 import { handler as assist } from '../lib/server/assist.ts';
 import { add, today } from '../lib/pricing.ts';
 
@@ -172,6 +172,32 @@ test('the connector asks for sign-in, and speaks both versions of the protocol',
   assert.ok((await (await w.post({ method: 'server/discover', ...now }, head('server/discover'))).json()).result.supportedVersions.includes(v));
   assert.equal((await w.post({ method: 'tools/list', ...now }, head('ping'))).status, 400);
   assert.equal((await w.post({ method: 'nothing', ...now }, head('nothing'))).status, 404);
+});
+
+test('opening the address without signing in asks for sign-in too, and opens nothing with one', async t => {
+  const w = await world(t), get = (token, headers = {}) => knock(new Request('https://site/api/mcp', { headers: { ...(token && { authorization: `Bearer ${token}` }), ...headers } }));
+  const same = r => [r.status, r.headers.get('www-authenticate')], asked = same(await w.post({ method: 'ping' }, { token: '' }));
+  assert.equal(asked[0], 401); assert.ok(asked[1]);
+  for (const token of ['', 'nonsense', 'x.bnVsbA.x', tokenOf(ana)]) assert.deepEqual(same(get(token)), asked);
+  const r = get(tokenOf(ana, APP)); assert.deepEqual([r.status, r.headers.get('allow'), await r.text()], [405, 'POST', '']);
+  for (const token of ['', tokenOf(ana, APP)]) assert.equal(get(token, { origin: 'https://evil.example' }).status, 403);
+  assert.equal(get('', { origin: 'https://site' }).status, 401);
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL; t.after(() => { process.env.NEXT_PUBLIC_SUPABASE_URL = url; });
+  process.env.NEXT_PUBLIC_SUPABASE_URL = ''; assert.equal(get('').status, 503);
+});
+
+test('older assistants find Supabase’s own sign-in details on our address, unchanged', async t => {
+  const said = '{ "issuer": "https://db/auth/v1",\n "token_endpoint": "https://db/auth/v1/oauth/token", "new_field": [1] }', asked = [];
+  let answer = () => new Response(said);
+  t.mock.method(console, 'error', () => {}); t.mock.method(globalThis, 'fetch', async url => { asked.push(url); return answer(); });
+  const r = await signIn();
+  assert.deepEqual([r.status, r.headers.get('content-type'), r.headers.get('access-control-allow-origin'), await r.text()], [200, 'application/json', '*', said]);
+  assert.deepEqual(asked, ['https://db/auth/v1/.well-known/oauth-authorization-server']);
+  for (const bad of [() => { throw new Error('secret inside'); }, () => new Response('secret inside', { status: 500 }), () => new Response('{"message":"secret inside"}', { status: 404 }), () => new Response('<p>secret inside'), () => new Response('null')]) {
+    answer = bad; const r = await signIn(); assert.equal(r.status, 502); assert.deepEqual(await r.json(), { error: 'Sign-in is not answering. Please try again.' });
+  }
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL; t.after(() => { process.env.NEXT_PUBLIC_SUPABASE_URL = url; });
+  asked.length = 0; process.env.NEXT_PUBLIC_SUPABASE_URL = ''; assert.equal((await signIn()).status, 404); assert.equal(asked.length, 0);
 });
 
 test('the helper in the admin only suggests, and the owner’s tap makes the change once', async t => {
