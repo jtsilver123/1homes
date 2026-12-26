@@ -30,7 +30,7 @@ async function sent(t, booking, run) {
 test('one design for every email: the plain words, a heading, one button, and the link in full', () => {
   const h = dress(`Hi Dana,\n\nYour dates are held.\nStill to pay: $500\n\nWhat to do next:\n${PAGE}\n\n1. Read it.\n2. Pay by “the day”.\n\nSee you soon.`, { title: 'It is a yes', facts: [['Arrive', 'Wed, Mar 1']] }), t = words(h);
   assert.match(t, /It is a yes Hi Dana, Your dates are held\. Arrive Wed, Mar 1 Still to pay \$500 What to do next: 1 Read it\. 2 Pay by “the day”\. Open your private page See you soon\./);
-  assert.equal(h.match(/<h1/g).length, 1); assert.equal(h.match(/Open your private page/g).length, 1); assert.ok(t.includes(`use this link: ${PAGE}`)); assert.ok(h.includes(`${SITE}/brand/email.png`));
+  assert.equal(h.match(/<h1/g).length, 1); assert.equal(h.match(/Open your private page/g).length, 1); assert.ok(t.includes(`use this link: ${PAGE}`)); assert.ok(h.includes(`${SITE}/brand/email-mark.png`)); assert.match(t, /Cabo Private Stays/); // the name is text, so dark mode can lighten it
   assert.doesNotMatch(h, /undefined|null|<script|<form/);
 });
 

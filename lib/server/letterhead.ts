@@ -19,6 +19,7 @@ const quote = (t: string) => `<div style="margin:0 0 22px;padding:16px 20px;bord
 
 const FACT = /^([A-Z][^:.!?]{1,28}): ([^:]{1,70})$/, STEP = /^(\d)\. (.+)$/;
 
+/** Mail apps darken colours but not pictures. So the name is text, and the mark is a badge with nothing behind it, which looks right either way. */
 export function letterhead(m: Dress, site: string): string {
   const out: string[] = [], links: string[] = [], own = (l: string) => l === site || l.startsWith(`${site}/`), title = m.title ?? m.subject;
   // What someone wrote sits between “ and ”, and may run over several paragraphs. Nothing inside it becomes a link or a button.
@@ -50,7 +51,7 @@ export function letterhead(m: Dress, site: string): string {
 <body style="margin:0;padding:0;background:${C.ground};${FONT}"><div style="display:none;max-height:0;overflow:hidden">${esc(first.replace(/\s+/g, ' ').slice(0, 140))}</div>
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" bgcolor="${C.ground}"><tr><td class="out" align="center" style="padding:26px 16px 40px;${FONT}">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:600px">
-<tr><td align="center" style="padding:0 0 16px"><a href="${esc(site)}"><img src="${esc(site)}/brand/email.png" width="300" height="53" alt="Cabo Private Stays" style="display:block;border:0;width:300px;max-width:100%;height:auto;font-size:18px;letter-spacing:2px;color:${C.ink}"></a></td></tr>
+<tr><td align="center" style="padding:0 0 18px"><a href="${esc(site)}" style="text-decoration:none;color:${C.ink}"><img src="${esc(site)}/brand/email-mark.png" width="52" height="52" alt="" style="display:block;border:0;width:52px;height:52px;margin:0 auto 10px"><span style="font-size:17px;line-height:1.3;letter-spacing:4px;text-transform:uppercase;color:${C.ink}">Cabo Private Stays</span></a></td></tr>
 <tr><td bgcolor="${C.card}" style="border-radius:22px;overflow:hidden">${m.photo ? `<!--[if !mso]><!--><img src="${esc(m.photo)}" width="600" alt="" style="display:block;border:0;width:100%;height:auto;border-radius:22px 22px 0 0"><!--<![endif]-->` : ''}
 <div class="in" style="padding:40px 44px 20px;text-align:left"><h1 style="margin:0 0 22px;font-size:25px;line-height:1.3;font-weight:400;letter-spacing:1.5px;text-transform:uppercase;color:${C.ink}">${esc(title)}</h1>
 ${body.join('\n')}</div></td></tr>
