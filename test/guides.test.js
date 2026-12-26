@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { GUIDES, MONTHLY } from '../lib/guides.ts';
+import { ASKED, GUIDES, MONTHLY, anchor } from '../lib/guides.ts';
 
 test('every Cabo guide can be found and read', () => {
   const once = k => assert.equal(new Set(GUIDES.map(g => g[k])).size, GUIDES.length, `two guides share a ${k}`);
@@ -14,6 +14,7 @@ test('every Cabo guide can be found and read', () => {
     assert.match(g.checked, /^20\d\d-\d\d-\d\d$/);
     assert.ok(g.next.length && g.next.every(n => n !== g.slug && GUIDES.some(o => o.slug === n)), `${g.slug}: a link leads nowhere`);
     if (g.photo) assert.ok(fs.existsSync('public' + g.photo.src), `${g.slug}: photo is missing`);
+    const spots = [...g.parts.map(p => p.h), ASKED].map(anchor); assert.ok(spots.every(Boolean) && new Set(spots).size === spots.length, `${g.slug}: two parts share an address`);
     for (const [, u] of g.sources) assert.match(u, /^https:\/\//);
   }
   assert.ok(GUIDES.every(g => GUIDES.some(o => o.next.includes(g.slug))), 'each guide is linked from another');

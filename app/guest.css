@@ -483,6 +483,26 @@ figcaption a { text-underline-offset: 3px; text-decoration-color: #9a9184; }
 .months :is(th, td) { padding: 12px 10px 12px 0; text-align: left; font-weight: 400; border-top: 1px solid var(--line, #0002); }
 .months thead th { border: 0; color: var(--mute); } .months tbody th { font-weight: 500; }
 .months small { font-size: 14px; color: var(--mute); white-space: nowrap; }
+/* What is on this page: a bar under the header on a phone, a list beside the words on a wide screen. */
+.g-read section { scroll-margin-top: 64px; } .g-read section:focus { outline: none; }
+.g-toc { position: sticky; top: 76px; z-index: 3; margin-top: 28px; background: var(--linen); border-block: 1px solid var(--line); } .g-toc > p { display: none; }
+.g-toc button { width: 100%; min-height: 56px; display: flex; align-items: center; gap: 14px; padding: 0 max(5vw, 20px); border: 0; border-radius: 0; background: none; color: var(--ink); font: inherit; font-size: 17px; font-weight: 500; text-align: left; cursor: pointer; }
+.g-toc button span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .g-toc button small { font-size: 14px; font-weight: 400; color: var(--mute); white-space: nowrap; }
+.g-toc button i { width: 9px; height: 9px; margin: -4px 4px 0; border: solid currentColor; border-width: 0 1.5px 1.5px 0; transform: rotate(45deg); transition: transform .3s var(--ease); } .g-toc[data-open] button i { transform: translateY(5px) rotate(225deg); }
+.g-toc::after { content: ''; position: absolute; left: 0; bottom: -1px; width: 100%; height: 2px; background: var(--sea); transform: scaleX(var(--read, 0)); transform-origin: left; }
+.g-toc ul { position: absolute; top: 100%; left: 0; right: 0; display: none; list-style: none; margin: 0; padding: 8px 0 14px; max-height: calc(100dvh - 160px); overflow-y: auto; overscroll-behavior: contain; background: var(--linen); border-bottom: 1px solid var(--line); box-shadow: 0 24px 40px -28px #0005; } .g-toc[data-open] ul { display: block; }
+.g-toc a { display: block; padding: 12px max(5vw, 20px); color: var(--mute); font-size: 17px; line-height: 1.4; text-decoration: none; transition: color .3s; } .g-toc a:hover, .g-toc a[aria-current] { color: var(--ink); } .g-toc a[aria-current] { font-weight: 500; }
+@media (max-width: 760px) { .g-toc { top: 68px; } }
+@media (min-width: 1100px) {
+  .g-read { display: grid; grid-template-columns: 250px minmax(0, 800px); justify-content: space-between; gap: 72px; max-width: 1240px; margin: auto; padding-top: clamp(48px, 6vw, 88px); } .g-read .say { margin: 0; padding: 0; } .g-read section { scroll-margin-top: 28px; }
+  .g-toc { top: 112px; align-self: start; margin: 0; border: 0; } .g-toc button, .g-toc::after { display: none; } .g-toc > p { display: block; margin-bottom: 14px; font-size: 15px; letter-spacing: .08em; }
+  .g-toc ul, .g-toc[data-open] ul { position: relative; display: block; padding: 0; max-height: calc(100vh - 200px); border: 0; border-left: 1px solid var(--line); box-shadow: none; }
+  .g-toc ul::before { content: ''; position: absolute; left: 0; top: 0; width: 3px; height: var(--h, 0); border-radius: 3px; background: var(--sea); transform: translateY(var(--y, 0)); transition: transform .45s var(--ease), height .45s var(--ease); }
+  .g-toc a { padding: 9px 0 9px 22px; font-size: 16px; }
+}
+@media (min-width: 1100px) and (max-width: 1370px) { .g-read { margin-inline: max(5vw, 20px); } }
+@media (prefers-reduced-motion: reduce) { .g-toc :is(a, button i, ul::before) { transition: none; } .g-toc ul::before { transition: none !important; } }
+@media print { .g-toc { display: none; } }
 .guides ul { list-style: none; margin: clamp(24px, 3vw, 40px) 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: 0 clamp(28px, 4vw, 64px); }
 .guides a { display: grid; grid-template-columns: 1fr auto; align-items: center; column-gap: 16px; padding: 20px 0; border-top: 1px solid var(--line, #0002); color: inherit; text-decoration: none; }
 .guides b { font-size: 21px; font-weight: 500; } .guides span { grid-column: 1; color: var(--mute); }

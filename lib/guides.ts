@@ -36,6 +36,10 @@ const seen = (i: number) => { const c = SIGHTS[i].photo!; return { src: c.src, w
 /** Average high and low in °F, and rain in inches, January to December (NORMALS). */
 export const MONTHLY: [number, number, number][] = [[80, 55, .2], [81, 55, .2], [83, 57, .1], [86, 60, 0], [90, 62, 0], [91, 65, 0], [94, 72, .3], [94, 75, 3.4], [93, 74, 4.3], [92, 70, 1], [87, 64, .7], [81, 57, .3]];
 
+/** The part of the address that opens a guide at one heading. */
+export const anchor = (h: string) => h.toLowerCase().replace(/’/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+/** The last part of every guide. */
+export const ASKED = 'Common questions';
 export const GUIDES: Guide[] = [
   {
     slug: 'where-to-stay', title: 'Where to stay in Cabo: each area, compared', name: 'Where to stay', say: 'Each area, and who it suits',

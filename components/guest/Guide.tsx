@@ -1,10 +1,11 @@
 'use client';
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
-import { GUIDES, MONTHLY, type Guide } from '@/lib/guides';
+import { ASKED, GUIDES, MONTHLY, anchor, type Guide } from '@/lib/guides';
 import { propertyOf, type Property, type PropertyId } from '@/lib/properties';
 import { store } from '@/lib/store';
 import type { SiteData } from '@/lib/types';
+import { Contents } from './Contents';
 import { Page, softly } from './Frame';
 import { Next } from './HomePage';
 import { bookFor, caboOf, linksFor } from './pages';
@@ -32,13 +33,13 @@ export function GuidePage({ guide: g, sites, at = 'one' }: { guide: Guide; sites
       <header className="g-title"><p className="where"><Link href={caboOf(place, list)}>Around Cabo</Link></p><h1>{g.h1}</h1><p className="answer">{g.answer}</p></header>
       {p && <figure><div className="frame"><img className="ph" src={p.src} width={p.w} height={p.h} alt={p.alt} fetchPriority="high" style={softly(p.src)} /></div>
         {p.credit && <figcaption>Photo: <a href={p.credit.page}>{p.credit.by}</a>, <a href={p.credit.licenceUrl} rel="license">{p.credit.licence}</a>, {p.credit.changes}</figcaption>}</figure>}
-      <div className="say">
-        {g.parts.map(s => <section key={s.h}><h2>{s.h}</h2>{s.p?.map(t => <p key={t}>{t}</p>)}{s.months && <Months />}
+      <div className="g-read"><Contents list={[...g.parts.map(s => s.h), ASKED]} /><div className="say">
+        {g.parts.map(s => <section key={s.h} id={anchor(s.h)} tabIndex={-1}><h2>{s.h}</h2>{s.p?.map(t => <p key={t}>{t}</p>)}{s.months && <Months />}
           {s.list && <dl>{s.list.map(([t, d]) => <div key={t}><dt>{t}</dt><dd>{d}</dd></div>)}</dl>}</section>)}
-        <section><h2>Common questions</h2>{g.ask.map(([q, a]) => <div className="ask" key={q}><h3>{q}</h3><p>{a}</p></div>)}</section>
+        <section id={anchor(ASKED)} tabIndex={-1}><h2>{ASKED}</h2>{g.ask.map(([q, a]) => <div className="ask" key={q}><h3>{q}</h3><p>{a}</p></div>)}</section>
         <footer><p>Checked <time dateTime={g.checked}>{new Date(g.checked + 'T12:00:00Z').toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric', timeZone: 'UTC' })}</time>. Conditions, prices and rules change, so check again before you travel.</p>
           {g.sources.length > 0 && <><p>Where this comes from:</p><ul>{g.sources.map(([n, u]) => <li key={u}><a href={u}>{n}</a></li>)}</ul></>}</footer>
-      </div>
+      </div></div>
     </article>
     <Guides place={place} sites={list} only={g.next} title="Read next" />
     {list.length > 0 && <Next to={bookFor(place, list)} name="Dates and booking" />}
