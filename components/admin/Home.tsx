@@ -24,7 +24,7 @@ export function listing(s: Settings) {
 }
 
 const NUMBERS = ['bedrooms', 'bedCount', 'bathrooms', 'sqft'] as const;
-const WORDS = ['name', 'area', 'headline', 'tagline', 'intro', 'beds', 'inside', 'building', 'amenities', 'placeTitle', 'placeText', 'nearby', 'gettingHere', 'arrival', 'rules', 'property', 'hosts', 'loved'] as const;
+const WORDS = ['name', 'area', 'headline', 'tagline', 'intro', 'beds', 'inside', 'building', 'amenities', 'placeTitle', 'placeText', 'nearby', 'gettingHere', 'arrival', 'rules', 'property', 'hosts', 'hostsTitle', 'loved'] as const;
 
 export function Home({ home, settings: S, act, say, go }: ViewProps) {
   const h = homeOf(S), text = listing(S), [dirty, setDirty] = useState(false), [busy, setBusy] = useState(false), [fresh, setFresh] = useState(0), start = useRef(!h.intro).current, stale = useRef(false);
@@ -55,7 +55,7 @@ export function Home({ home, settings: S, act, say, go }: ViewProps) {
       </Group>
       <Group title="First impression">{field('headline', 'Headline', 'The big line at the top of the page', 0, 120)}{field('tagline', 'One line under it', undefined, 0, 160)}{field('intro', 'Introduction', undefined, 4, 900)}</Group>
       <h3>When you have time</h3>
-      <Group fold title="Meet your hosts" note="Guests like to know who they are booking with. First names are enough. Leave it blank to hide it.">{field('hosts', 'About you and your family', undefined, 5, 900)}<HostPhoto {...{ home, act, say }} src={h.hostPhoto} /></Group>
+      <Group fold title="Meet your hosts" note="Guests like to know who they are booking with. First names are enough. Leave it blank to hide it.">{field('hostsTitle', 'Heading', 'Leave it blank for “Meet your hosts”', 0, 40)}{field('hosts', 'About you and your family', undefined, 5, 900)}<HostPhoto {...{ home, act, say }} src={h.hostPhoto} /></Group>
       <Group fold title="Places you love" note="Your own favorite restaurants, beaches and spots in Cabo. Guests see them on your home’s page.">{field('loved', 'One place on each line', 'The name, a colon, then why: “Sample Café: breakfast by the water”', 5, 900)}</Group>
       <Group fold title="Inside the home" note="Only for your guests. Nobody else uses these.">{field('beds', 'Beds in each room', undefined, 2)}{field('inside', 'What is in the home', 'Kitchen, laundry, WiFi, a private pool', 3, 600)}</Group>
       <Group fold title="Shared, in the building" note="Used by other residents and guests too. Leave blank for a stand-alone home.">{field('building', 'About the building', undefined, 2)}{field('amenities', 'Anything else guests can use there', 'The property’s pools, beach, spa and gym are added for you. List only what guests who book here may use.', 3, 600)}</Group>

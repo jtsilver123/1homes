@@ -15,6 +15,8 @@ export interface Home {
   arrival: string; rules: string; photos: Shot[];
   /** The people who own it, in their own words. First names only. Kept in the database, never in this public code. */
   hosts?: string; hostPhoto?: string;
+  /** The heading above their words. Empty means "Meet your hosts". */
+  hostsTitle?: string;
   /** Restaurants and places the owners love, one a line: "Name: why". */
   loved?: string;
   /** Its floor plan in lib/plans.ts, once we have drawn one. */

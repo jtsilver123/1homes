@@ -168,19 +168,19 @@ figcaption a { text-underline-offset: 3px; text-decoration-color: #9a9184; }
 .g-cal header button { min-width: 46px; padding: 8px; border-color: var(--line); }
 .grid { display: grid; grid-template-columns: repeat(7, 1fr); row-gap: 4px; text-align: center; min-height: 352px; align-content: start; }
 .grid small { color: var(--mute); font-size: 14px; padding: 6px 0; }
-/* The stay reads as one ribbon across the weeks, with a round stone at each end. */
-.grid button { background: none; border: 0; color: var(--ink); padding: 0; min-height: 48px; font-weight: 400; position: relative; isolation: isolate; border-radius: 999px; }
+/* The stay reads as one ribbon across the weeks, with a round stone at each end. Only a chosen day moves: anything that fades on its way out trails behind the pointer. */
+.grid button { background: none; border: 0; color: var(--ink); padding: 0; min-height: 48px; font-weight: 400; position: relative; isolation: isolate; border-radius: 999px; transition: none; } .grid button:active:not(:disabled) { transform: none; }
 .grid button::before, .grid button::after { content: ''; position: absolute; z-index: -1; }
-.grid button::before { inset: 3px 0; background: color-mix(in srgb, var(--sea) 17%, #fff); opacity: 0; transition: opacity .2s; }
-.grid button::after { width: 42px; height: 42px; left: calc(50% - 21px); top: calc(50% - 21px); border-radius: 50%; transform: scale(.4); opacity: 0; transition: transform .4s cubic-bezier(.3, 1.5, .5, 1), opacity .15s, background .2s; }
+.grid button::before { inset: 3px 0; background: color-mix(in srgb, var(--sea) 17%, #fff); opacity: 0; }
+.grid button::after { width: 42px; height: 42px; left: calc(50% - 21px); top: calc(50% - 21px); border-radius: 50%; transform: scale(.4); opacity: 0; }
 .grid button:hover:not(:disabled) { background: none; }
-.grid button:hover:not(:disabled)::after { background: var(--linen); opacity: 1; transform: none; }
+@media (hover: hover) { .grid button:hover:not(:disabled)::after { background: var(--linen); opacity: 1; transform: none; } }
 .grid button:is(.mid, .from, .to)::before { opacity: 1; }
 .grid button.from::before { left: 50%; } .grid button.to::before { right: 50%; }
 .grid button:nth-child(7n+1)::before { border-radius: 999px 0 0 999px; } .grid button:nth-child(7n)::before { border-radius: 0 999px 999px 0; }
-.grid button.tip::after, .grid button.tip:hover:not(:disabled)::after { background: #fff; box-shadow: inset 0 0 0 1.5px var(--sea); opacity: 1; transform: none; }
+.grid button.g-try::after, .grid button.g-try:hover:not(:disabled)::after { background: #fff; box-shadow: inset 0 0 0 1.5px var(--sea); opacity: 1; transform: none; }
 .grid button.g-end { color: #fff; }
-.grid button.g-end::after, .grid button.g-end:hover:not(:disabled)::after { background: var(--sea); opacity: 1; transform: none; }
+.grid button.g-end::after, .grid button.g-end:hover:not(:disabled)::after { background: var(--sea); opacity: 1; transform: none; transition: transform .3s cubic-bezier(.3, 1.5, .5, 1); }
 .grid button:disabled { opacity: .45; }
 .grid button.taken:disabled { text-decoration: line-through; }
 .calfoot { display: flex; justify-content: space-between; align-items: center; gap: 16px; min-height: 46px; margin-top: 14px; }
@@ -451,6 +451,8 @@ figcaption a { text-underline-offset: 3px; text-decoration-color: #9a9184; }
 #book .bk { margin-top: 0; } #book .g-kept { margin: 0 0 14px; }
 #book .g-cal { padding-block: clamp(12px, 1.6vw, 20px); } #book .g-cal header { margin-bottom: 4px; }
 #book .g-say { margin-bottom: 2px; line-height: 1.4; min-height: 2.8em; } #book .grid { row-gap: 0; min-height: 296px; } #book .grid small { padding: 2px 0; } #book .grid button { min-height: 44px; } #book .calfoot { margin-top: 4px; }
+/* Room for the longest message, so the days never move under a finger. */
+@media (max-width: 700px) { #book .g-say { min-height: 4.2em; } }
 .top:not(.solid) :focus-visible { outline-color: #fff; }
 
 /* What guests said. */

@@ -84,7 +84,7 @@ export function HomePage({ site, sites, page }: { site: SiteData; sites: SiteDat
           <Door to={to('building')} name="Pools and building" text="What you can use" shot={view} />
           <Door to={cabo} name="Cabo" text="What to do, and when to come" shot={{ id: 'arch', name: 'The arch', text: '', src: '/cabo/arch.webp' }} />
         </section>
-        {h.hosts && <section id="hosts" className={`band hosts ${h.hostPhoto ? '' : 'alone'}`}><div className="in">{h.hostPhoto && <Photo shot={{ id: 'hosts', name: 'The owners', text: '', src: h.hostPhoto }} />}<div><h2>Meet your hosts</h2>{h.hosts.split(/\n+/).map(t => <p key={t}>{t}</p>)}</div></div></section>}
+        {h.hosts && <section id="hosts" className={`band hosts ${h.hostPhoto ? '' : 'alone'}`}><div className="in">{h.hostPhoto && <Photo shot={{ id: 'hosts', name: h.hostsTitle || 'The owners', text: '', src: h.hostPhoto }} />}<div><h2>{h.hostsTitle || 'Meet your hosts'}</h2>{h.hosts.split(/\n+/).map(t => <p key={t}>{t}</p>)}</div></div></section>}
         {!!loved.length && <section className="band know loved"><div className="in"><h2>Places we love</h2><p>Our own favorites in Cabo.</p><dl><Rows rows={loved} /></dl></div></section>}
         <Reviews list={site.reviews} />
         {!S.sample && <How S={S} name={h.name} to={to('book')} />}</>}
